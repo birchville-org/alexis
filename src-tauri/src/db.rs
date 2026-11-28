@@ -119,6 +119,27 @@ pub struct DeckStats {
     pub due_today: i64,
 }
 
+fn has_column(conn: &Connection, table: &str, column: &str) -> Result<bool> {
+    let pragma = format!("PRAGMA table_info({table})");
+    let mut stmt = conn.prepare(&pragma)?;
+    let cols = stmt.query_map([], |row| row.get::<_, String>(1))?;
+    for col in cols {
+        if col? == column {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn ensure_column(conn: &Connection, table: &str, column: &str, definition: &str) -> Result<bool> {
+    if has_column(conn, table, column)? {
+        return Ok(false);
+    }
+    let sql = format!("ALTER TABLE {table} ADD COLUMN {column} {definition}");
+    conn.execute(&sql, [])?;
+    Ok(true)
+}
+
 pub fn init_db(db_path: &Path) -> Result<Connection> {
     if let Some(parent) = db_path.parent() {
         if !parent.exists() {
@@ -171,7 +192,8 @@ pub fn init_db(db_path: &Path) -> Result<Connection> {
             definitions TEXT NOT NULL,
             tags TEXT,
             context_examples TEXT,
-            dictionary_refs TEXT
+            dictionary_refs TEXT,
+            user_modified INTEGER NOT NULL DEFAULT 0
         );
 
         CREATE TABLE IF NOT EXISTS study_state (
@@ -202,13 +224,52 @@ pub fn init_db(db_path: &Path) -> Result<Connection> {
         ",
     )?;
 
-    // Non-destructive migration for existing databases created before user_note
-    let _ = conn.execute("ALTER TABLE study_state ADD COLUMN user_note TEXT", []);
+    // Non-destructive migrations for existing databases
+    ensure_column(&conn, "study_state", "user_note", "TEXT")?;
+
+    if !has_column(&conn, "entries", "user_modified")? {
+        let existing_count: i64 =
+            conn.query_row("SELECT COUNT(*) FROM entries", [], |row| row.get(0))?;
+        if existing_count > 0 && db_path.is_file() {
+            conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")?;
+            let bak_name = format!(
+                "{}.pre-user-modified.bak",
+                db_path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("alexis.db")
+            );
+            let bak_path = db_path.with_file_name(bak_name);
+            if !bak_path.exists() {
+                if let Err(err) = fs::copy(db_path, &bak_path) {
+                    eprintln!(
+                        "Warnung: Vorab-Sicherung vor user_modified-Migration fehlgeschlagen: {err}"
+                    );
+                }
+            }
+        }
+        conn.execute(
+            "ALTER TABLE entries ADD COLUMN user_modified INTEGER NOT NULL DEFAULT 0",
+            [],
+        )?;
+    }
 
     Ok(conn)
 }
 
 pub fn import_bundle(conn: &mut Connection, bundle: &CorpusBundle) -> Result<usize> {
+    upsert_bundle(conn, bundle, false)
+}
+
+pub fn sync_canonical_bundle(conn: &mut Connection, bundle: &CorpusBundle) -> Result<usize> {
+    upsert_bundle(conn, bundle, true)
+}
+
+fn upsert_bundle(
+    conn: &mut Connection,
+    bundle: &CorpusBundle,
+    preserve_user_modified: bool,
+) -> Result<usize> {
     let tx = conn.transaction()?;
 
     tx.execute(
@@ -262,7 +323,7 @@ pub fn import_bundle(conn: &mut Connection, bundle: &CorpusBundle) -> Result<usi
         let examples_json = entry.context_examples.as_ref().map(|v| v.to_string());
         let dict_refs_json = entry.dictionary_refs.as_ref().map(|v| v.to_string());
 
-        tx.execute(
+        let upsert_entry_sql = if preserve_user_modified {
             "INSERT INTO entries (id, corpus_id, volume_id, lesson_id, lemma_native, lemma_translit, pos, gender, grammar_metadata, definitions, tags, context_examples, dictionary_refs)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
              ON CONFLICT(id) DO UPDATE SET
@@ -274,7 +335,30 @@ pub fn import_bundle(conn: &mut Connection, bundle: &CorpusBundle) -> Result<usi
                 gender=excluded.gender,
                 grammar_metadata=excluded.grammar_metadata,
                 definitions=excluded.definitions,
-                tags=excluded.tags",
+                tags=excluded.tags,
+                context_examples=excluded.context_examples,
+                dictionary_refs=excluded.dictionary_refs
+             WHERE entries.user_modified = 0"
+        } else {
+            "INSERT INTO entries (id, corpus_id, volume_id, lesson_id, lemma_native, lemma_translit, pos, gender, grammar_metadata, definitions, tags, context_examples, dictionary_refs)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+             ON CONFLICT(id) DO UPDATE SET
+                volume_id=excluded.volume_id,
+                lesson_id=excluded.lesson_id,
+                lemma_native=excluded.lemma_native,
+                lemma_translit=excluded.lemma_translit,
+                pos=excluded.pos,
+                gender=excluded.gender,
+                grammar_metadata=excluded.grammar_metadata,
+                definitions=excluded.definitions,
+                tags=excluded.tags,
+                context_examples=excluded.context_examples,
+                dictionary_refs=excluded.dictionary_refs,
+                user_modified=1"
+        };
+
+        tx.execute(
+            upsert_entry_sql,
             params![
                 entry.id,
                 entry.corpus_id,
@@ -324,7 +408,7 @@ pub fn update_entries(conn: &mut Connection, patches: &[EntryPatch]) -> Result<u
     let mut updated = 0;
     for p in patches {
         updated += tx.execute(
-            "UPDATE entries SET lemma_native = ?2, lemma_translit = ?3, pos = ?4, gender = ?5 WHERE id = ?1",
+            "UPDATE entries SET lemma_native = ?2, lemma_translit = ?3, pos = ?4, gender = ?5, user_modified = 1 WHERE id = ?1",
             params![p.id, p.lemma_native, p.lemma_translit, p.pos, p.gender],
         )?;
         if let Some(defs) = &p.definitions {
@@ -1025,5 +1109,267 @@ mod tests {
 
         let _ = fs::remove_file(&db_path);
         let _ = fs::remove_file(&db_path_2);
+    }
+
+    #[test]
+    fn sync_canonical_updates_unmodified_and_preserves_user_modified() {
+        let db_path = temp_db_path("sync_canonical");
+        let mut conn = init_db(&db_path).expect("init_db");
+
+        let make_bundle = |m1: &str, m2: &str| CorpusBundle {
+            corpus: CorpusMeta {
+                id: "hindi-bolo".to_string(),
+                title: "Hindi bolo!".to_string(),
+                lang_code: "hi".to_string(),
+                script: "Deva".to_string(),
+                target_lang: "de".to_string(),
+                description: None,
+            },
+            volumes: vec![VolumeData {
+                id: "hb1".to_string(),
+                corpus_id: "hindi-bolo".to_string(),
+                title: "Band 1".to_string(),
+                sort_order: 1,
+                level: Some("A1".to_string()),
+                entry_count: Some(2),
+            }],
+            lessons: vec![LessonData {
+                id: "hb1_l02".to_string(),
+                volume_id: "hb1".to_string(),
+                lesson_number: 2,
+                title: "Lektion 2".to_string(),
+                sort_order: 2,
+                entry_count: Some(2),
+            }],
+            entries: vec![
+                EntryData {
+                    id: "hb1_l02_027".to_string(),
+                    corpus_id: "hindi-bolo".to_string(),
+                    volume_id: "hb1".to_string(),
+                    lesson_id: Some("hb1_l02".to_string()),
+                    lemma_native: "करोड़".to_string(),
+                    lemma_translit: "karoṛ".to_string(),
+                    pos: Some("num".to_string()),
+                    gender: None,
+                    grammar_metadata: None,
+                    definitions: vec![EntryDefinition {
+                        lang: "de".to_string(),
+                        meaning: m1.to_string(),
+                        notes: None,
+                    }],
+                    tags: None,
+                    context_examples: None,
+                    dictionary_refs: None,
+                },
+                EntryData {
+                    id: "hb1_l02_070".to_string(),
+                    corpus_id: "hindi-bolo".to_string(),
+                    volume_id: "hb1".to_string(),
+                    lesson_id: Some("hb1_l02".to_string()),
+                    lemma_native: "दस".to_string(),
+                    lemma_translit: "das".to_string(),
+                    pos: Some("num".to_string()),
+                    gender: None,
+                    grammar_metadata: None,
+                    definitions: vec![EntryDefinition {
+                        lang: "de".to_string(),
+                        meaning: m2.to_string(),
+                        notes: None,
+                    }],
+                    tags: None,
+                    context_examples: None,
+                    dictionary_refs: None,
+                },
+            ],
+        };
+
+        import_bundle(&mut conn, &make_bundle("zeihn Millionen", "zeihn"))
+            .expect("initial import");
+        record_review(
+            &conn,
+            &ReviewSubmission {
+                entry_id: "hb1_l02_070".to_string(),
+                rating: 4,
+                duration_ms: None,
+                direction: "native_to_target".to_string(),
+            },
+        )
+        .expect("record_review");
+        save_user_note(&conn, "hb1_l02_070", Some("eigene Notiz")).expect("save_user_note");
+
+        // Explicit user edit on entry 1 marks user_modified = 1
+        update_entries(
+            &mut conn,
+            &[EntryPatch {
+                id: "hb1_l02_027".to_string(),
+                lemma_native: "करोड़".to_string(),
+                lemma_translit: "karoṛ".to_string(),
+                pos: Some("num".to_string()),
+                gender: None,
+                definitions: Some(vec![EntryDefinition {
+                    lang: "de".to_string(),
+                    meaning: "eigene Bedeutung".to_string(),
+                    notes: None,
+                }]),
+                tags: None,
+            }],
+        )
+        .expect("update_entries");
+
+        sync_canonical_bundle(&mut conn, &make_bundle("zehn Millionen", "zehn"))
+            .expect("sync_canonical_bundle");
+
+        let queue = query_study_queue(
+            &conn,
+            &StudyQueueQuery {
+                corpus_id: "hindi-bolo".to_string(),
+                volume_ids: None,
+                lesson_ids: None,
+                tags: None,
+                due_only: false,
+                limit: None,
+                shuffle: Some(false),
+            },
+        )
+        .expect("query_study_queue");
+
+        let item1 = queue.iter().find(|i| i.entry_id == "hb1_l02_027").expect("item1");
+        assert_eq!(item1.definitions[0].meaning, "eigene Bedeutung");
+
+        let item2 = queue.iter().find(|i| i.entry_id == "hb1_l02_070").expect("item2");
+        assert_eq!(item2.definitions[0].meaning, "zehn");
+        assert_eq!(item2.box_number, 2);
+        assert_eq!(item2.user_note.as_deref(), Some("eigene Notiz"));
+
+        // Re-importing via import_bundle on an existing entry (e.g. TSV merge) sets user_modified = 1
+        // so subsequent canonical sync preserves the merged content.
+        import_bundle(&mut conn, &make_bundle("eigene Bedeutung", "zehn; Ziffer 10"))
+            .expect("import_bundle merge");
+        sync_canonical_bundle(&mut conn, &make_bundle("zehn Millionen", "zehn"))
+            .expect("sync_canonical_bundle after tsv merge");
+
+        let queue_after_merge = query_study_queue(
+            &conn,
+            &StudyQueueQuery {
+                corpus_id: "hindi-bolo".to_string(),
+                volume_ids: None,
+                lesson_ids: None,
+                tags: None,
+                due_only: false,
+                limit: None,
+                shuffle: Some(false),
+            },
+        )
+        .expect("query_study_queue after merge");
+        let item2_after = queue_after_merge
+            .iter()
+            .find(|i| i.entry_id == "hb1_l02_070")
+            .expect("item2_after");
+        assert_eq!(item2_after.definitions[0].meaning, "zehn; Ziffer 10");
+
+        let _ = fs::remove_file(&db_path);
+    }
+
+    #[test]
+    fn init_db_migrates_legacy_entries_and_creates_backup() {
+        let db_path = temp_db_path("legacy_migration");
+        let bak_path = db_path.with_file_name(format!(
+            "{}.pre-user-modified.bak",
+            db_path.file_name().unwrap().to_str().unwrap()
+        ));
+        let _ = fs::remove_file(&bak_path);
+
+        {
+            let raw = Connection::open(&db_path).expect("open legacy db");
+            raw.execute_batch(
+                "
+                CREATE TABLE corpora (id TEXT PRIMARY KEY, title TEXT NOT NULL, lang_code TEXT NOT NULL, script TEXT NOT NULL, target_lang TEXT NOT NULL, description TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')));
+                CREATE TABLE volumes (id TEXT PRIMARY KEY, corpus_id TEXT NOT NULL, title TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0, level TEXT);
+                CREATE TABLE lessons (id TEXT PRIMARY KEY, volume_id TEXT NOT NULL, lesson_number INTEGER NOT NULL, title TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0);
+                CREATE TABLE entries (id TEXT PRIMARY KEY, corpus_id TEXT NOT NULL, volume_id TEXT NOT NULL, lesson_id TEXT, lemma_native TEXT NOT NULL, lemma_translit TEXT NOT NULL, pos TEXT, gender TEXT, grammar_metadata TEXT, definitions TEXT NOT NULL, tags TEXT, context_examples TEXT, dictionary_refs TEXT);
+                CREATE TABLE study_state (entry_id TEXT PRIMARY KEY, box_number INTEGER NOT NULL DEFAULT 1, interval_days INTEGER NOT NULL DEFAULT 1, ease_factor REAL NOT NULL DEFAULT 2.5, consecutive_successes INTEGER NOT NULL DEFAULT 0, last_reviewed TEXT, next_due TEXT NOT NULL DEFAULT (datetime('now')), review_count INTEGER NOT NULL DEFAULT 0, lapse_count INTEGER NOT NULL DEFAULT 0);
+                INSERT INTO corpora (id, title, lang_code, script, target_lang) VALUES ('hindi-bolo', 'Hindi bolo!', 'hi', 'Deva', 'de');
+                INSERT INTO volumes (id, corpus_id, title, sort_order) VALUES ('hb1', 'hindi-bolo', 'Band 1', 1);
+                INSERT INTO lessons (id, volume_id, lesson_number, title, sort_order) VALUES ('hb1_l02', 'hb1', 2, 'Lektion 2', 2);
+                INSERT INTO entries (id, corpus_id, volume_id, lesson_id, lemma_native, lemma_translit, definitions) VALUES ('hb1_l02_070', 'hindi-bolo', 'hb1', 'hb1_l02', 'दस', 'das', '[{\"lang\":\"de\",\"meaning\":\"zeihn\"}]');
+                INSERT INTO study_state (entry_id, box_number) VALUES ('hb1_l02_070', 3);
+                ",
+            )
+            .expect("seed legacy schema");
+        }
+
+        let mut conn = init_db(&db_path).expect("migrate legacy db");
+        assert!(bak_path.is_file(), "expected pre-migration backup");
+        assert!(has_column(&conn, "entries", "user_modified").expect("has_column user_modified"));
+        assert!(has_column(&conn, "study_state", "user_note").expect("has_column user_note"));
+
+        sync_canonical_bundle(
+            &mut conn,
+            &CorpusBundle {
+                corpus: CorpusMeta {
+                    id: "hindi-bolo".to_string(),
+                    title: "Hindi bolo!".to_string(),
+                    lang_code: "hi".to_string(),
+                    script: "Deva".to_string(),
+                    target_lang: "de".to_string(),
+                    description: None,
+                },
+                volumes: vec![VolumeData {
+                    id: "hb1".to_string(),
+                    corpus_id: "hindi-bolo".to_string(),
+                    title: "Band 1".to_string(),
+                    sort_order: 1,
+                    level: None,
+                    entry_count: Some(1),
+                }],
+                lessons: vec![LessonData {
+                    id: "hb1_l02".to_string(),
+                    volume_id: "hb1".to_string(),
+                    lesson_number: 2,
+                    title: "Lektion 2".to_string(),
+                    sort_order: 2,
+                    entry_count: Some(1),
+                }],
+                entries: vec![EntryData {
+                    id: "hb1_l02_070".to_string(),
+                    corpus_id: "hindi-bolo".to_string(),
+                    volume_id: "hb1".to_string(),
+                    lesson_id: Some("hb1_l02".to_string()),
+                    lemma_native: "दस".to_string(),
+                    lemma_translit: "das".to_string(),
+                    pos: Some("num".to_string()),
+                    gender: None,
+                    grammar_metadata: None,
+                    definitions: vec![EntryDefinition {
+                        lang: "de".to_string(),
+                        meaning: "zehn".to_string(),
+                        notes: None,
+                    }],
+                    tags: None,
+                    context_examples: None,
+                    dictionary_refs: None,
+                }],
+            },
+        )
+        .expect("sync migrated legacy db");
+
+        let queue = query_study_queue(
+            &conn,
+            &StudyQueueQuery {
+                corpus_id: "hindi-bolo".to_string(),
+                volume_ids: None,
+                lesson_ids: None,
+                tags: None,
+                due_only: false,
+                limit: None,
+                shuffle: Some(false),
+            },
+        )
+        .expect("query migrated");
+        assert_eq!(queue[0].definitions[0].meaning, "zehn");
+        assert_eq!(queue[0].box_number, 3);
+
+        let _ = fs::remove_file(&db_path);
+        let _ = fs::remove_file(&bak_path);
     }
 }

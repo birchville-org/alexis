@@ -1,5 +1,16 @@
 # Release Notes — Alexis (Ἀλέξις / Lexis)
 
+## v0.9.1 (2026-11-28)
+
+### Datenintegrität & Kernfunktionen
+- **Automatischer SQLite-Kanon-Sync für die Desktop-App (`src-tauri/src/db.rs`, `src-tauri/src/lib.rs`, `src/services/storage.ts`):** Bestehende Desktop-Datenbanken (`alexis.db`) werden beim App-Start einmalig pro Sitzung über `sync_canonical_corpus_bundle` mit korrigierten Standardkorpora (`hindi-bolo`, `payer-sanskrit`) abgeglichen (`WHERE entries.user_modified = 0`). Dadurch werden auch ältere Korpus-Tippfehler (wie `"zeihn"` -> `"zehn"` / `"zeihn Millionen"` -> `"zehn Millionen"` in `hindi_bolo`) sowie `context_examples` und `dictionary_refs` automatisch nachgezogen, während manuelle Korrekturen (`update_corpus_entries`), per TSV zusammengeführte/importierte Einträge (`import_corpus_bundle` auf Konflikt setzt `user_modified = 1`), Lernstände (`study_state`) und persönliche Notizen (`user_note`) erhalten bleiben.
+- **Sichere Bestands-Migration (`src-tauri/src/db.rs`):** Beim erstmaligen Ergänzen von `entries.user_modified` auf eine nicht-leere Bestandsdatenbank führt `init_db` vorab einen `WAL`-Checkpoint durch und legt einmalig eine Sicherung `<db>.pre-user-modified.bak` an.
+
+### Plattform- & Backend-Stabilität
+- **Dokumentation nachgezogen (`docs/ARCHITECTURE.md`, `docs/BENUTZERHANDBUCH.md`):** Abschnitt 3 der Architektur-Dokumentation und Abschnitt 1.4 des Benutzerhandbuchs beschreiben Kanon-Synchronisation, `user_modified`-Schutz und Pre-Migration-Backup.
+
+---
+
 ## v0.9.0 (2026-11-28)
 
 ### Datenintegrität & Kernfunktionen

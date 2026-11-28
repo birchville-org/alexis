@@ -53,6 +53,12 @@ fn import_corpus_bundle(state: State<AppState>, bundle: CorpusBundle) -> Result<
 }
 
 #[tauri::command]
+fn sync_canonical_corpus_bundle(state: State<AppState>, bundle: CorpusBundle) -> Result<usize, String> {
+    let mut conn = state.db.lock().map_err(|e| e.to_string())?;
+    db::sync_canonical_bundle(&mut conn, &bundle).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn update_corpus_entries(state: State<AppState>, patches: Vec<EntryPatch>) -> Result<usize, String> {
     let mut conn = state.db.lock().map_err(|e| e.to_string())?;
     db::update_entries(&mut conn, &patches).map_err(|e| e.to_string())
@@ -351,6 +357,7 @@ pub fn run() {
             restart_app,
             transliterate,
             import_corpus_bundle,
+            sync_canonical_corpus_bundle,
             update_corpus_entries,
             save_user_note,
             export_study_state,
