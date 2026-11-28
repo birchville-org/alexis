@@ -27,8 +27,8 @@ Alexis unterscheidet sich grundlegend von herkömmlichen Vokabel-Cloud-Diensten 
 
 ### 1.4 Automatische Programm-Updates
 - **Browser & PWA**: Sobald Ihr Endgerät mit dem Internet verbunden ist, prüft der Service Worker (Network-First) im Hintergrund, ob eine neuere Version von Alexis vorliegt, und aktualisiert App-Shell sowie kanonische Wörterbücher.
-- **Desktop-App (Tauri)**: Die Desktop-App prüft 4 Sekunden nach dem Start automatisch (sowie jederzeit manuell über **💾 Offline / Download** -> **🔄 Nach Updates suchen**) gegen GitHub Releases auf signierte Updates und installiert diese direkt in der App.
-- **Erhalt lokaler Daten**: Ihre persönlichen Lernfortschritte, Notizen sowie lokale Korrekturen und importierte Wortlisten (`alexis.db` bzw. `IndexedDB`) bleiben bei jedem Update erhalten.
+- **Desktop-App (Tauri)**: Die Desktop-App prüft 4 Sekunden nach dem Start automatisch (sowie jederzeit manuell über **💾 Offline / Download** -> **🔄 Nach Updates suchen**) gegen GitHub Releases auf signierte Updates und installiert diese direkt in der App. Zudem gleicht sie einmalig pro App-Start unveränderte Standard-Einträge in `alexis.db` über `sync_canonical_corpus_bundle` automatisch mit korrigierten Stammkorpora ab (`user_modified = 0`; vor der erstmaligen Migration älterer Datenbanken wird eine Sicherung `alexis.db.pre-user-modified.bak` angelegt).
+- **Erhalt lokaler Daten**: Ihre persönlichen Lernfortschritte, Notizen sowie manuell bearbeitete oder per TSV zusammengeführte/importierte Einträge (`entries.user_modified = 1` in `alexis.db` bzw. `IndexedDB`) bleiben bei jedem Update und Kanon-Abgleich erhalten.
 
 ### 1.5 Handhabung eigener Wörterverzeichnisse
 - **Warum kein automatisches Teilen?** Viele Lernende erfassen Wortschätze aus urheberrechtlich geschützten Lehrbüchern. Ein automatisches Hochladen auf einen Server würde rechtliche Probleme aufwerfen, Datenschutzvereinbarungen erfordern und zu unkontrolliertem Datenwildwuchs führen.

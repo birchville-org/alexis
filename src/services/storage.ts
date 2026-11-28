@@ -278,6 +278,7 @@ class StorageService {
   > = new Map();
   private entryOverrides: Map<string, EntryPatch> = new Map();
   private dbPromise: Promise<IDBDatabase> | null = null;
+  private tauriCanonicalSyncPromise: Promise<void> | null = null;
 
   constructor() {
     if (
@@ -579,19 +580,18 @@ class StorageService {
   async listCorpora(): Promise<CorpusMeta[]> {
     if (isTauriEnvironment()) {
       const { invoke } = await import("@tauri-apps/api/core");
-      let corpora = await invoke<CorpusMeta[]>("list_corpora");
-      const existingIds = new Set(corpora.map((c) => c.id));
-      let seeded = false;
-      for (const bundle of this.memoryBundles) {
-        if (!existingIds.has(bundle.corpus.id)) {
-          await invoke<number>("import_corpus_bundle", { bundle });
-          seeded = true;
-        }
+      if (!this.tauriCanonicalSyncPromise) {
+        this.tauriCanonicalSyncPromise = (async () => {
+          for (const bundle of CANONICAL_BUNDLES) {
+            await invoke<number>("sync_canonical_corpus_bundle", { bundle });
+          }
+        })().catch((err) => {
+          this.tauriCanonicalSyncPromise = null;
+          throw err;
+        });
       }
-      if (seeded) {
-        corpora = await invoke<CorpusMeta[]>("list_corpora");
-      }
-      return corpora;
+      await this.tauriCanonicalSyncPromise;
+      return invoke<CorpusMeta[]>("list_corpora");
     }
     await this.ensureInitialized();
     return this.memoryBundles.map((b) => b.corpus);
