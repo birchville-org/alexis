@@ -51,6 +51,13 @@
       "lesson_number": 3,
       "title": "Lektion 3",
       "sort_order": 3
+    },
+    {
+      "id": "hb1_l04",
+      "volume_id": "hb1",
+      "lesson_number": 4,
+      "title": "Lektion 4",
+      "sort_order": 4
     }
   ],
   "entries": [
@@ -844,9 +851,13 @@
         {
           "lang": "de",
           "meaning": "zu viel(e), zu (sehr)"
+        },
+        {
+          "lang": "de",
+          "meaning": "zu(viel), mehr"
         }
       ],
-      "tags": ["adjektive", "a1"]
+      "tags": ["adjektive", "a1", "adverbien"]
     },
     {
       "id": "hb1_l01_048",
@@ -6872,6 +6883,2216 @@
         }
       ],
       "tags": ["kleidung", "gegenstand", "a1"]
+    },
+    {
+      "id": "hb1_l04_001",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "अधिक",
+      "lemma_translit": "adhik",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "(zu)viel, mehr"
+        }
+      ],
+      "tags": ["adjektive", "adverbien", "a1"]
+    },
+    {
+      "id": "hb1_l04_002",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "अधिकतम",
+      "lemma_translit": "adhiktam",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "maximal"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_003",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "अधिकतर",
+      "lemma_translit": "adhiktar",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "1. meist; 2. meistens, größtenteils, hauptsächlich"
+        }
+      ],
+      "tags": ["adjektive", "adverbien", "a1"]
+    },
+    {
+      "id": "hb1_l04_004",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "अफ़सोस",
+      "lemma_translit": "afsos",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Bedauern"
+        }
+      ],
+      "tags": ["gefuehle", "abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_005",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "अमीर",
+      "lemma_translit": "amīr",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "reich"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_006",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "अस्पताल",
+      "lemma_translit": "aspatāl",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Krankenhaus"
+        }
+      ],
+      "tags": ["gesundheit", "ort", "a1"]
+    },
+    {
+      "id": "hb1_l04_007",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "आदत",
+      "lemma_translit": "ādat",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Angewohnheit"
+        }
+      ],
+      "tags": ["abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_008",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "आशा",
+      "lemma_translit": "āśā",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Hoffnung"
+        }
+      ],
+      "tags": ["gefuehle", "abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_009",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "आसान",
+      "lemma_translit": "āsān",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "einfach, leicht, unkompliziert"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_010",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "इतना",
+      "lemma_translit": "itnā",
+      "pos": "pron",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "so(viel)"
+        }
+      ],
+      "tags": ["grammatik", "pronomen", "adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_011",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "उम्मीद",
+      "lemma_translit": "ummīd",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Hoffnung"
+        }
+      ],
+      "tags": ["gefuehle", "abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_012",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "एकदम",
+      "lemma_translit": "ekdam",
+      "pos": "adv",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "völlig, ganz und gar, äußerst"
+        }
+      ],
+      "tags": ["adverbien", "a1"]
+    },
+    {
+      "id": "hb1_l04_013",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "ऐसा",
+      "lemma_translit": "aisā",
+      "pos": "pron",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "1. solch; 2. so (ein)"
+        }
+      ],
+      "tags": ["grammatik", "pronomen", "adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_014",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "कढ़ाई",
+      "lemma_translit": "kaṛhāī",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Stickerei"
+        }
+      ],
+      "tags": ["kunst", "kleidung", "a1"]
+    },
+    {
+      "id": "hb1_l04_015",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "कम",
+      "lemma_translit": "kam",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "wenig(er)"
+        }
+      ],
+      "tags": ["adjektive", "adverbien", "a1"]
+    },
+    {
+      "id": "hb1_l04_016",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "कंबल",
+      "lemma_translit": "kambal",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Decke, Wolldecke"
+        }
+      ],
+      "tags": ["haus", "gegenstand", "a1"]
+    },
+    {
+      "id": "hb1_l04_017",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "कि",
+      "lemma_translit": "ki",
+      "pos": "conj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "dass, ob"
+        }
+      ],
+      "tags": ["grammatik", "verbindung", "a1"]
+    },
+    {
+      "id": "hb1_l04_018",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "कुल्लू",
+      "lemma_translit": "kullū",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Kullu (Stadt im Bundesstaat Himachal Pradesh)"
+        }
+      ],
+      "tags": ["staedte", "geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_019",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "क्लास",
+      "lemma_translit": "klās",
+      "pos": "noun",
+      "gender": "m/f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Klasse; Unterrichtsstunde"
+        }
+      ],
+      "tags": ["schule", "a1"]
+    },
+    {
+      "id": "hb1_l04_020",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "खंडहर",
+      "lemma_translit": "khaṇḍahar",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Ruine"
+        }
+      ],
+      "tags": ["haus", "ort", "a1"]
+    },
+    {
+      "id": "hb1_l04_021",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "ख़राब",
+      "lemma_translit": "kharāb",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "schlecht, miserabel"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_022",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "खाँसी",
+      "lemma_translit": "khā̃sī",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Husten"
+        }
+      ],
+      "tags": ["gesundheit", "a1"]
+    },
+    {
+      "id": "hb1_l04_023",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "ख़ुशी",
+      "lemma_translit": "khuśī",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Freude, Zufriedenheit"
+        }
+      ],
+      "tags": ["gefuehle", "abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_024",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "खूबसूरत",
+      "lemma_translit": "khūbsūrat",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "schön, hübsch"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_025",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "गरम",
+      "lemma_translit": "garam",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "warm, heiß"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_026",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "गाना",
+      "lemma_translit": "gānā",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Lied"
+        }
+      ],
+      "tags": ["unterhaltung", "kunst", "a1"]
+    },
+    {
+      "id": "hb1_l04_027",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "गोली",
+      "lemma_translit": "golī",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Tablette"
+        }
+      ],
+      "tags": ["gesundheit", "medizin", "a1"]
+    },
+    {
+      "id": "hb1_l04_028",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "घना",
+      "lemma_translit": "ghanā",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "dicht"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_029",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "घर पर",
+      "lemma_translit": "ghar par",
+      "pos": "adv",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "zu Hause"
+        }
+      ],
+      "tags": ["ort", "a1"]
+    },
+    {
+      "id": "hb1_l04_030",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "घिन",
+      "lemma_translit": "ghin",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Abscheu, Ekel"
+        }
+      ],
+      "tags": ["gefuehle", "abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_031",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "चादर",
+      "lemma_translit": "cādar",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Laken, Betttuch"
+        }
+      ],
+      "tags": ["haus", "gegenstand", "a1"]
+    },
+    {
+      "id": "hb1_l04_032",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "चाहिए",
+      "lemma_translit": "cāhie",
+      "pos": "verb",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "frei: brauchen, benötigen"
+        }
+      ],
+      "tags": ["verben", "grammatik", "a1"]
+    },
+    {
+      "id": "hb1_l04_033",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "चीन",
+      "lemma_translit": "cīn",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "China"
+        }
+      ],
+      "tags": ["laender", "geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_034",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "छेद",
+      "lemma_translit": "ched",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Loch"
+        }
+      ],
+      "tags": ["gegenstand", "a1"]
+    },
+    {
+      "id": "hb1_l04_035",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "ज़रूरत",
+      "lemma_translit": "zarūrat",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Notwendigkeit"
+        }
+      ],
+      "tags": ["abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_036",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "ज़ुकाम",
+      "lemma_translit": "zukām",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Erkältung; Schnupfen"
+        }
+      ],
+      "tags": ["gesundheit", "medizin", "a1"]
+    },
+    {
+      "id": "hb1_l04_037",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "ज्यादातर",
+      "lemma_translit": "zyādātar",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "1. die meisten; 2. meistens, größtenteils, hauptsächlich"
+        }
+      ],
+      "tags": ["adjektive", "adverbien", "a1"]
+    },
+    {
+      "id": "hb1_l04_038",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "झुकना",
+      "lemma_translit": "jhuknā",
+      "pos": "verb",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "sich bücken"
+        }
+      ],
+      "tags": ["verben", "a1"]
+    },
+    {
+      "id": "hb1_l04_039",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "ठंडा",
+      "lemma_translit": "ṭhaṇḍā",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "kalt"
+        }
+      ],
+      "tags": ["adjektive", "wetter", "a1"]
+    },
+    {
+      "id": "hb1_l04_040",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "डार्लिंग",
+      "lemma_translit": "ḍārliṅg",
+      "pos": "noun",
+      "gender": "m/f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Liebling"
+        }
+      ],
+      "tags": ["anrede", "personen", "a1"]
+    },
+    {
+      "id": "hb1_l04_041",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "तकलीफ़",
+      "lemma_translit": "taklīf",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Schwierigkeiten, Beschwerden; Mühe, Umstände"
+        }
+      ],
+      "tags": ["abstrakt", "gesundheit", "a1"]
+    },
+    {
+      "id": "hb1_l04_042",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "तबियत",
+      "lemma_translit": "tabiyat",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Gesundheitszustand, gesundheitliche Verfassung, Befinden"
+        }
+      ],
+      "tags": ["gesundheit", "a1"]
+    },
+    {
+      "id": "hb1_l04_043",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "तो",
+      "lemma_translit": "to",
+      "pos": "conj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "so, dann (am Satzanfang); emph. Ptk."
+        }
+      ],
+      "tags": ["grammatik", "verbindung", "ptk", "a1"]
+    },
+    {
+      "id": "hb1_l04_044",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "थैंक यू",
+      "lemma_translit": "thaiṅk yū",
+      "pos": "interj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "danke"
+        }
+      ],
+      "tags": ["hoeflichkeit", "begruessung", "ausruf", "a1"]
+    },
+    {
+      "id": "hb1_l04_045",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "दर्द",
+      "lemma_translit": "dard",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Schmerz(en)"
+        }
+      ],
+      "tags": ["gesundheit", "koerper", "a1"]
+    },
+    {
+      "id": "hb1_l04_046",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "दवाई",
+      "lemma_translit": "davāī",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Medizin"
+        }
+      ],
+      "tags": ["gesundheit", "medizin", "a1"]
+    },
+    {
+      "id": "hb1_l04_047",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "दादी",
+      "lemma_translit": "dādī",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Großmutter (väterl.)"
+        }
+      ],
+      "tags": ["familie", "personen", "a1"]
+    },
+    {
+      "id": "hb1_l04_048",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "दाम",
+      "lemma_translit": "dām",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Preis"
+        }
+      ],
+      "tags": ["einkaufen", "a1"]
+    },
+    {
+      "id": "hb1_l04_049",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "दिलचस्प",
+      "lemma_translit": "dilcasp",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "interessant"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_050",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "दिलचस्पी",
+      "lemma_translit": "dilcaspī",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Interesse"
+        }
+      ],
+      "tags": ["abstrakt", "gefuehle", "a1"]
+    },
+    {
+      "id": "hb1_l04_051",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "दीदी",
+      "lemma_translit": "dīdī",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "wörtl.: „ältere Schwester“ (beliebte Anredeform)"
+        }
+      ],
+      "tags": ["familie", "anrede", "personen", "a1"]
+    },
+    {
+      "id": "hb1_l04_052",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "दुकानदार",
+      "lemma_translit": "dukāndār",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Ladenbesitzer"
+        }
+      ],
+      "tags": ["beruf", "personen", "einkaufen", "a1"]
+    },
+    {
+      "id": "hb1_l04_053",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "दुख",
+      "lemma_translit": "dukh",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Leid"
+        }
+      ],
+      "tags": ["gefuehle", "abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_054",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "दुनिया",
+      "lemma_translit": "duniyā",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Welt"
+        }
+      ],
+      "tags": ["geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_055",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "दूसरा",
+      "lemma_translit": "dūsrā",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "anderer; zweiter"
+        }
+      ],
+      "tags": ["adjektive", "zahlen", "a1"]
+    },
+    {
+      "id": "hb1_l04_056",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "देश",
+      "lemma_translit": "deś",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Land"
+        }
+      ],
+      "tags": ["laender", "geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_057",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "नफ़रत",
+      "lemma_translit": "nafrat",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Hass"
+        }
+      ],
+      "tags": ["gefuehle", "abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_058",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "नायिका",
+      "lemma_translit": "nāyikā",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Heldin"
+        }
+      ],
+      "tags": ["personen", "a1"]
+    },
+    {
+      "id": "hb1_l04_059",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "नालंदा",
+      "lemma_translit": "nālandā",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Nalanda (Stadt im Bundesstaat Bihar)"
+        }
+      ],
+      "tags": ["staedte", "geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_060",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "नीला",
+      "lemma_translit": "nīlā",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "blau"
+        }
+      ],
+      "tags": ["farben", "adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_061",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "नेपाल",
+      "lemma_translit": "nepāl",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Nepal"
+        }
+      ],
+      "tags": ["laender", "geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_062",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "पतला",
+      "lemma_translit": "patlā",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "dünn"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_063",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "पता",
+      "lemma_translit": "patā",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Adresse; Kenntnis"
+        }
+      ],
+      "tags": ["abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_064",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "पत्नी",
+      "lemma_translit": "patnī",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Ehefrau"
+        }
+      ],
+      "tags": ["familie", "personen", "a1"]
+    },
+    {
+      "id": "hb1_l04_065",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "परसों",
+      "lemma_translit": "parsõ",
+      "pos": "adv",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "vorgestern; übermorgen"
+        }
+      ],
+      "tags": ["zeit", "adverbien", "a1"]
+    },
+    {
+      "id": "hb1_l04_066",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "परिवार",
+      "lemma_translit": "parivār",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Familie"
+        }
+      ],
+      "tags": ["familie", "personen", "a1"]
+    },
+    {
+      "id": "hb1_l04_067",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "परीक्षा",
+      "lemma_translit": "parīkṣā",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Prüfung"
+        }
+      ],
+      "tags": ["schule", "a1"]
+    },
+    {
+      "id": "hb1_l04_068",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "पसंद",
+      "lemma_translit": "pasand",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "zusagend"
+        }
+      ],
+      "tags": ["adjektive", "gefuehle", "a1"]
+    },
+    {
+      "id": "hb1_l04_069",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "पहले",
+      "lemma_translit": "pahle",
+      "pos": "adv",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "früher, vorher; zuerst, erstens"
+        }
+      ],
+      "tags": ["zeit", "adverbien", "a1"]
+    },
+    {
+      "id": "hb1_l04_070",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "पहाड़",
+      "lemma_translit": "pahāṛ",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Berg, Gebirge"
+        }
+      ],
+      "tags": ["natur", "geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_071",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "पाकिस्तान",
+      "lemma_translit": "pākistān",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Pakistan"
+        }
+      ],
+      "tags": ["laender", "geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_072",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "पार्टी",
+      "lemma_translit": "pārṭī",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Party"
+        }
+      ],
+      "tags": ["unterhaltung", "a1"]
+    },
+    {
+      "id": "hb1_l04_073",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "पैसा",
+      "lemma_translit": "paisā",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Paisa (ind. Münze); Geld"
+        }
+      ],
+      "tags": ["einkaufen", "a1"]
+    },
+    {
+      "id": "hb1_l04_074",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "पैसे",
+      "lemma_translit": "paise",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Geld"
+        }
+      ],
+      "tags": ["einkaufen", "a1"]
+    },
+    {
+      "id": "hb1_l04_075",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "प्यार",
+      "lemma_translit": "pyār",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Liebe"
+        }
+      ],
+      "tags": ["gefuehle", "abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_076",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "फ़ुटबॉल",
+      "lemma_translit": "fuṭbôl",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Fußball"
+        }
+      ],
+      "tags": ["unterhaltung", "a1"]
+    },
+    {
+      "id": "hb1_l04_077",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "बांग्लादेश",
+      "lemma_translit": "bā̃glādeś",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Bangladesh"
+        }
+      ],
+      "tags": ["laender", "geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_078",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "बग़ीचा",
+      "lemma_translit": "baġīcā",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Garten"
+        }
+      ],
+      "tags": ["natur", "haus", "a1"]
+    },
+    {
+      "id": "hb1_l04_079",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "बदतर",
+      "lemma_translit": "badtar",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "schlechter"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_080",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "बदतरीन",
+      "lemma_translit": "badtarīn",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "am schlechtesten"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_081",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "बिस्तर",
+      "lemma_translit": "bistar",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Bett"
+        }
+      ],
+      "tags": ["haus", "moebel", "a1"]
+    },
+    {
+      "id": "hb1_l04_082",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "बीमारी",
+      "lemma_translit": "bīmārī",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Krankheit"
+        }
+      ],
+      "tags": ["gesundheit", "a1"]
+    },
+    {
+      "id": "hb1_l04_083",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "बुख़ार",
+      "lemma_translit": "bukhār",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Fieber"
+        }
+      ],
+      "tags": ["gesundheit", "a1"]
+    },
+    {
+      "id": "hb1_l04_084",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "बुरा",
+      "lemma_translit": "burā",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "böse, schlecht, schlimm, übel"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_085",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "बेहतर",
+      "lemma_translit": "behtar",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "besser"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_086",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "बेहतरीन",
+      "lemma_translit": "behtarīn",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "am besten"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_087",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "भूटान",
+      "lemma_translit": "bhūṭān",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Bhutan"
+        }
+      ],
+      "tags": ["laender", "geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_088",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "भैया",
+      "lemma_translit": "bhaiyā",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "wörtl.: „Brüderlein“ (beliebte Anredeform)"
+        }
+      ],
+      "tags": ["familie", "anrede", "personen", "a1"]
+    },
+    {
+      "id": "hb1_l04_089",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "मक़ड़ी",
+      "lemma_translit": "maqṛī",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Spinne"
+        }
+      ],
+      "tags": ["tiere", "a1"]
+    },
+    {
+      "id": "hb1_l04_090",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "मगर",
+      "lemma_translit": "magar",
+      "pos": "conj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "aber"
+        }
+      ],
+      "tags": ["grammatik", "verbindung", "a1"]
+    },
+    {
+      "id": "hb1_l04_091",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "महात्मा गाँधी",
+      "lemma_translit": "mahātmā gā̃dhī",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Mahatma Gandhi"
+        }
+      ],
+      "tags": ["personen", "a1"]
+    },
+    {
+      "id": "hb1_l04_092",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "महा-फ़्लॉप",
+      "lemma_translit": "mahā-flôp",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Mega-Flop"
+        }
+      ],
+      "tags": ["unterhaltung", "abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_093",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "मालदीव",
+      "lemma_translit": "māldīv",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Malediven"
+        }
+      ],
+      "tags": ["laender", "geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_094",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "मालूम",
+      "lemma_translit": "mālūm",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "bekannt"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_095",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "मित्र",
+      "lemma_translit": "mitr",
+      "pos": "noun",
+      "gender": "m/f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Freund, Freundin"
+        }
+      ],
+      "tags": ["personen", "a1"]
+    },
+    {
+      "id": "hb1_l04_096",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "मुग़लई",
+      "lemma_translit": "muġlaī",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Mogul-"
+        }
+      ],
+      "tags": ["adjektive", "geschichte", "a1"]
+    },
+    {
+      "id": "hb1_l04_097",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "मुश्किल",
+      "lemma_translit": "muśkil",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "schwierig"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_098",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "मोहल्ला",
+      "lemma_translit": "mohallā",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "(Stadt-)Viertel"
+        }
+      ],
+      "tags": ["ort", "staedte", "a1"]
+    },
+    {
+      "id": "hb1_l04_099",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "यक़ीन",
+      "lemma_translit": "yaqīn",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Glaube, Vertrauen, Überzeugung"
+        }
+      ],
+      "tags": ["abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_100",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "यही",
+      "lemma_translit": "yahī",
+      "pos": "pron",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "emph. Form von यह"
+        }
+      ],
+      "tags": ["grammatik", "pronomen", "a1"]
+    },
+    {
+      "id": "hb1_l04_101",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "याद",
+      "lemma_translit": "yād",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Erinnerung"
+        }
+      ],
+      "tags": ["abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_102",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "यूरोपियन",
+      "lemma_translit": "yūropiyan",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "europäisch"
+        }
+      ],
+      "tags": ["adjektive", "herkunft", "a1"]
+    },
+    {
+      "id": "hb1_l04_103",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "रवि",
+      "lemma_translit": "ravi",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Ravi (Vorname)"
+        }
+      ],
+      "tags": ["namen", "personen", "a1"]
+    },
+    {
+      "id": "hb1_l04_104",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "रिश्तेदार",
+      "lemma_translit": "riśtedār",
+      "pos": "noun",
+      "gender": "m/f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Verwandte(r)"
+        }
+      ],
+      "tags": ["familie", "personen", "a1"]
+    },
+    {
+      "id": "hb1_l04_105",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "रुचि",
+      "lemma_translit": "ruci",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Interesse"
+        }
+      ],
+      "tags": ["abstrakt", "gefuehle", "a1"]
+    },
+    {
+      "id": "hb1_l04_106",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "रुपया",
+      "lemma_translit": "rupayā",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Rupie"
+        }
+      ],
+      "tags": ["einkaufen", "a1"]
+    },
+    {
+      "id": "hb1_l04_107",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "रूस",
+      "lemma_translit": "rūs",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Russland"
+        }
+      ],
+      "tags": ["laender", "geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_108",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "रोज़",
+      "lemma_translit": "roz",
+      "pos": "adv",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "täglich"
+        }
+      ],
+      "tags": ["zeit", "adverbien", "a1"]
+    },
+    {
+      "id": "hb1_l04_109",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "या",
+      "lemma_translit": "yā",
+      "pos": "conj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "oder"
+        }
+      ],
+      "tags": ["grammatik", "verbindung", "a1"]
+    },
+    {
+      "id": "hb1_l04_110",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "लाहौर",
+      "lemma_translit": "lāhaur",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Lahore (Hauptstadt der Provinz Punjab in Pakistan)"
+        }
+      ],
+      "tags": ["staedte", "geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_111",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "वैरायिटी",
+      "lemma_translit": "vairāyiṭī",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Auswahl"
+        }
+      ],
+      "tags": ["abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_112",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "विश्वविद्यालय",
+      "lemma_translit": "viśvavidyālay",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Universität"
+        }
+      ],
+      "tags": ["schule", "bildung", "ort", "a1"]
+    },
+    {
+      "id": "hb1_l04_113",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "विश्वास",
+      "lemma_translit": "viśvās",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Glaube, Vertrauen, Überzeugung"
+        }
+      ],
+      "tags": ["abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_114",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "व्यापारी",
+      "lemma_translit": "vyāpārī",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Geschäftsmann, Händler"
+        }
+      ],
+      "tags": ["beruf", "personen", "a1"]
+    },
+    {
+      "id": "hb1_l04_115",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "शक",
+      "lemma_translit": "śak",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Zweifel, Misstrauen"
+        }
+      ],
+      "tags": ["gefuehle", "abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_116",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "शाम",
+      "lemma_translit": "śām",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Abend"
+        }
+      ],
+      "tags": ["zeit", "a1"]
+    },
+    {
+      "id": "hb1_l04_117",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "शिमला",
+      "lemma_translit": "śimlā",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Shimla (Hauptstadt des Bundesstaates Himachal Pradesh)"
+        }
+      ],
+      "tags": ["staedte", "geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_118",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "शौक़",
+      "lemma_translit": "śauq",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Vorliebe, Leidenschaft, Hobby"
+        }
+      ],
+      "tags": ["gefuehle", "unterhaltung", "abstrakt", "a1"]
+    },
+    {
+      "id": "hb1_l04_119",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "श्री लंका",
+      "lemma_translit": "śrī laṅkā",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Sri Lanka"
+        }
+      ],
+      "tags": ["laender", "geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_120",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "संगीत",
+      "lemma_translit": "saṅgīt",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Musik"
+        }
+      ],
+      "tags": ["unterhaltung", "kunst", "a1"]
+    },
+    {
+      "id": "hb1_l04_121",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "सख़्त",
+      "lemma_translit": "sakht",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "hart, streng"
+        }
+      ],
+      "tags": ["adjektive", "a1"]
+    },
+    {
+      "id": "hb1_l04_122",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "सस्ता",
+      "lemma_translit": "sastā",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "preiswert, billig"
+        }
+      ],
+      "tags": ["adjektive", "einkaufen", "a1"]
+    },
+    {
+      "id": "hb1_l04_123",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "सहेली",
+      "lemma_translit": "sahelī",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Freundin (einer Frau)"
+        }
+      ],
+      "tags": ["personen", "a1"]
+    },
+    {
+      "id": "hb1_l04_124",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "सामने",
+      "lemma_translit": "sāmne",
+      "pos": "adv",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "gegenüber; vorne"
+        }
+      ],
+      "tags": ["ort", "adverbien", "a1"]
+    },
+    {
+      "id": "hb1_l04_125",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "सामने का",
+      "lemma_translit": "sāmne kā",
+      "pos": "adj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "gegenüberliegend"
+        }
+      ],
+      "tags": ["adjektive", "ort", "a1"]
+    },
+    {
+      "id": "hb1_l04_126",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "सिर",
+      "lemma_translit": "sir",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Kopf"
+        }
+      ],
+      "tags": ["koerper", "a1"]
+    },
+    {
+      "id": "hb1_l04_127",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "सिरदर्द",
+      "lemma_translit": "sirdard",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Kopfschmerz(en)"
+        }
+      ],
+      "tags": ["gesundheit", "koerper", "a1"]
+    },
+    {
+      "id": "hb1_l04_128",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "हिमाचल प्रदेश",
+      "lemma_translit": "himācal pradeś",
+      "pos": "noun",
+      "gender": "m",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Himachal Pradesh (ind. Bundesstaat)"
+        }
+      ],
+      "tags": ["laender", "geografie", "a1"]
+    },
+    {
+      "id": "hb1_l04_129",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "काफ़ी",
+      "lemma_translit": "kāfī",
+      "pos": "noun",
+      "gender": "f",
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "Kaffee"
+        }
+      ],
+      "tags": ["essen", "getraenke", "a1"]
+    },
+    {
+      "id": "hb1_l04_130",
+      "corpus_id": "hindi-bolo",
+      "volume_id": "hb1",
+      "lesson_id": "hb1_l04",
+      "lemma_native": "पर",
+      "lemma_translit": "par",
+      "pos": "conj",
+      "gender": null,
+      "definitions": [
+        {
+          "lang": "de",
+          "meaning": "aber"
+        }
+      ],
+      "tags": ["grammatik", "verbindung", "a1"]
     }
   ]
 }
