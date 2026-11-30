@@ -1,5 +1,12 @@
 # Release Notes — Alexis (Ἀλέξις / Lexis)
 
+## v0.10.0 (2026-11-30)
+
+### Datenintegrität & Kernfunktionen
+- **Hindi bolo 1, Lektion 4 (`data/corpora/hindi_bolo.json`, `data/raw/hb1_l04.tsv`):** 130 neue Einträge in `hb1_l04` (Korpus nun 529 Einträge; Wortschatz zu Gesundheit, Gefühlen, Familie, Ländern/Städten, Einkaufen und Steigerungsformen). Aufnahme über `scripts/validate_and_import_hindi.py`; drei Nukta-Umschriften (`baġīcā`, `maqṛī`, `muġlaī`) sowie `vairāyiṭī` und `khaṇḍahar` nach Prüfung korrigiert. Die Homographen `काफ़ी` (noun f, „Kaffee“) und `पर` (conj, „aber“) sind eigene Einträge; drei Zeilen (`ज़्यादा`, `दादा`, `दीवार`) ergänzen bestehende Einträge. Desktop-Datenbanken übernehmen die neue Lektion beim Start über den kanonischen Sync (`v0.9.1`).
+
+---
+
 ## v0.9.1 (2026-11-28)
 
 ### Datenintegrität & Kernfunktionen
