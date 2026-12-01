@@ -1,5 +1,13 @@
 # Release Notes — Alexis (Ἀλέξις / Lexis)
 
+## v0.10.1 (2026-12-01)
+
+### Plattform- & Backend-Stabilität
+- **Update-Erkennung für installierte PWAs (`src/services/pwaUpdate.ts`, `src/main.ts`, `src/App.vue`):** Eine aus dem Hintergrund fortgesetzte PWA (iPhone, iPad, Android) lud bisher nicht neu und zeigte deshalb weiter die alte Programmversion samt altem Korpus (z. B. nur 3 statt 4 Lektionen in *Hindi bolo 1*). Alexis vergleicht nun beim Start, beim Zurückkehren in die App und alle 30 Minuten den geladenen Bundle-Namen (`assets/index-*.js`) mit der aktuellen `index.html` und zeigt bei Abweichung das Banner **„Neue Version von Alexis verfügbar“** mit **🔄 Jetzt aktualisieren**. Lernstände bleiben erhalten; in der Desktop-App und im Dev-Server ist die Prüfung inaktiv.
+- **Dokumentation (`docs/BENUTZERHANDBUCH.md`):** Abschnitt 1.4 beschreibt das Update-Banner.
+
+---
+
 ## v0.10.0 (2026-11-30)
 
 ### Datenintegrität & Kernfunktionen

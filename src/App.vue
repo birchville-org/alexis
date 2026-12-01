@@ -89,6 +89,17 @@
       </div>
     </div>
 
+    <!-- Web/PWA Update Banner -->
+    <div v-if="!isTauri && pwaUpdateAvailable" class="desktop-update-banner">
+      <div class="desktop-update-text">
+        <strong>Neue Version von Alexis verfügbar</strong>
+        <span> · Neu laden, um aktuelle Lektionen und Korrekturen zu übernehmen (Lernstände bleiben erhalten).</span>
+      </div>
+      <div class="desktop-update-actions">
+        <button class="btn-primary" @click="applyPwaUpdate">🔄 Jetzt aktualisieren</button>
+      </div>
+    </div>
+
     <!-- Desktop Auto-Update Banner (Tauri) -->
     <div
       v-if="isTauri && (desktopUpdateInstalled || (desktopUpdateInfo?.available && !desktopUpdateDismissed))"
@@ -1515,6 +1526,7 @@ import {
   getHindiNounDeclension,
   getHindiVerbParadigm,
 } from "./services/hindiMorphology";
+import { applyPwaUpdate, pwaUpdateAvailable } from "./services/pwaUpdate";
 import {
   SANSKRIT_AUDIO_TOTAL,
   type SanskritAudioCacheStatus,
