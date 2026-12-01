@@ -1,5 +1,6 @@
 import { createApp } from "vue";
 import App from "./App.vue";
+import { initPwaUpdateCheck } from "./services/pwaUpdate";
 import "./styles/birchville.css";
 
 // Register Service Worker for offline PWA capability (skip on localhost dev servers)
@@ -48,3 +49,4 @@ window.addEventListener("vite:preloadError", () => {
 });
 
 createApp(App).mount("#app");
+initPwaUpdateCheck();
