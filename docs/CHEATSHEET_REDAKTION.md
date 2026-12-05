@@ -75,5 +75,7 @@ python3 scripts/validate_and_import_hindi.py --input hb1_l04.tsv --apply
 | Aufgabe | Befehl |
 | :--- | :--- |
 | Gesamtes Korpus offline prüfen | `python3 scripts/validate_and_import_hindi.py --audit-corpus --skip-network` |
+| App-Backup (`alexis-backup-v2.json`) prüfen (Dry-Run) | `python3 scripts/validate_and_import_hindi.py --from-backup pfad/zu/alexis-backup-v2.json` |
+| App-Backup-Delta in `hindi_bolo.json` übernehmen | `python3 scripts/validate_and_import_hindi.py --from-backup pfad/zu/alexis-backup-v2.json --apply` |
 | Mit Gemini-LLM-Zweitprüfung (benötigt `GEMINI_API_KEY`) | `python3 scripts/validate_and_import_hindi.py --input hb1_l04.tsv --llm-check` |
 | Mit Lexicala Genus-API (benötigt `LEXICALA_API_KEY`, max. 50/Lauf) | `python3 scripts/validate_and_import_hindi.py --input hb1_l04.tsv --max-lexicala 50` |

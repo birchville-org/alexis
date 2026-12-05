@@ -25,6 +25,15 @@
           ▶️ Diese Auswahl im Trainer üben ({{ filteredEntries.length }})
         </button>
         <button
+          v-if="canEditCorpora && !isReviewMode"
+          type="button"
+          class="btn-copy-tsv"
+          @click="openAddEntryModal"
+          title="Neues Wort erfassen und gegen McGregor (DSAL) prüfen"
+        >
+          ➕ Wort hinzufügen
+        </button>
+        <button
           v-if="canEditCorpora"
           class="btn-copy-tsv"
           :disabled="filteredEntries.length === 0 || auditRunning"
@@ -496,19 +505,15 @@
                       <span>Wortart</span>
                       <select v-model="editPosDraft" class="entry-edit-input">
                         <option value="">–</option>
-                        <option value="noun">noun (Substantiv)</option>
-                        <option value="verb">verb (Verb)</option>
-                        <option value="adj">adj (Adjektiv)</option>
-                        <option value="adv">adv (Adverb)</option>
-                        <option value="pron">pron (Pronomen)</option>
-                        <option value="num">num (Zahlwort)</option>
-                        <option value="postp">postp (Postposition)</option>
-                        <option value="conj">conj (Konjunktion)</option>
-                        <option value="part">part (Partikel)</option>
-                        <option value="interj">interj (Interjektion)</option>
-                        <option value="ind">ind (Indeklinabile)</option>
                         <option
-                          v-if="editPosDraft && !['noun','verb','adj','adv','pron','num','postp','conj','part','interj','ind'].includes(editPosDraft)"
+                          v-for="opt in POS_OPTIONS"
+                          :key="opt.value"
+                          :value="opt.value"
+                        >
+                          {{ opt.label }}
+                        </option>
+                        <option
+                          v-if="editPosDraft && !POS_OPTION_VALUES.has(editPosDraft)"
                           :value="editPosDraft"
                         >
                           {{ editPosDraft }}
@@ -939,11 +944,229 @@
         </div>
       </div>
     </div>
+
+    <!-- Add New Word Modal (IAST + McGregor Online) -->
+    <div v-if="showAddModal" class="detail-modal-backdrop" @click.self="showAddModal = false">
+      <div class="detail-modal-card audit-modal add-entry-modal">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h3>Neues Wort hinzufügen ({{ corpusTitle }})</h3>
+            <span class="modal-translit">
+              {{ isHindi ? "IAST eingeben → McGregor (DSAL) prüfen → Deutsch ergänzen" : "IAST / Devanāgarī erfassen und lokal speichern" }}
+            </span>
+          </div>
+          <button class="modal-close-btn" @click="showAddModal = false">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div v-if="addFormNotice" class="audit-notice">
+            ✓ {{ addFormNotice }}
+          </div>
+          <div v-if="addFormError" class="add-error-banner">
+            ⚠ {{ addFormError }}
+          </div>
+
+          <div class="entry-edit-form add-entry-form">
+            <div class="add-lookup-row">
+              <label class="entry-edit-field add-lookup-field">
+                <span>Umschrift (IAST oder Harvard-Kyoto) *</span>
+                <input
+                  ref="addTranslitInputRef"
+                  v-model="addFormTranslit"
+                  type="text"
+                  class="entry-edit-input"
+                  placeholder="z. B. kitāb, kṛṣṇa, acchā"
+                  @input="onAddTranslitInput"
+                  @keydown.enter.prevent="isHindi ? runMcGregorLookup() : undefined"
+                />
+              </label>
+              <button
+                v-if="isHindi"
+                type="button"
+                class="btn-outline add-lookup-btn"
+                :disabled="mcgregorLoading || (!addFormTranslit.trim() && !addFormNative.trim())"
+                @click="runMcGregorLookup"
+              >
+                {{ mcgregorLoading ? "Fragt ab…" : "🔍 McGregor abfragen" }}
+              </button>
+            </div>
+
+            <div class="entry-edit-grid">
+              <label class="entry-edit-field">
+                <span>Devanāgarī / Nativschrift *</span>
+                <input
+                  v-model="addFormNative"
+                  type="text"
+                  class="entry-edit-input script-deva"
+                  placeholder="wird automatisch aus IAST gebildet"
+                  @input="addNativeManuallyEdited = true"
+                />
+              </label>
+              <label class="entry-edit-field">
+                <span>Deutsche Übersetzung (mit ; trennen) *</span>
+                <input
+                  v-model="addFormMeaningDe"
+                  type="text"
+                  class="entry-edit-input"
+                  placeholder="z. B. Buch; Schrift"
+                />
+              </label>
+            </div>
+
+            <!-- McGregor Lookup Result Box -->
+            <div v-if="isHindi && (mcgregorResult || mcgregorLoading)" class="mcgregor-box">
+              <div class="mcgregor-box-head">
+                <strong>McGregor (Oxford Hindi-English, DSAL)</strong>
+                <a
+                  v-if="mcgregorResult?.sourceUrl"
+                  :href="mcgregorResult.sourceUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="audit-ext-link"
+                >
+                  ↗ McGregor öffnen
+                </a>
+              </div>
+              <div v-if="mcgregorLoading" class="mcgregor-muted">
+                Lade Wörterbuch-Eintrag von dsal.uchicago.edu…
+              </div>
+              <div v-else-if="mcgregorResult?.error" class="mcgregor-muted">
+                {{ mcgregorResult.error }} Nutze ggf. den Direktlink rechts oben.
+              </div>
+              <div v-else-if="mcgregorResult && mcgregorResult.entries.length === 0" class="mcgregor-muted">
+                Kein direkter Treffer für „{{ mcgregorResult.queryDeva }}“ gefunden. Schreibweise (z. B. Nukta/Vokallänge) prüfen oder über den Direktlink suchen.
+              </div>
+              <div v-else-if="mcgregorResult" class="mcgregor-results">
+                <button
+                  v-for="(entry, idx) in mcgregorResult.entries"
+                  :key="idx"
+                  type="button"
+                  class="mcgregor-hit"
+                  @click="applyMcGregorEntry(entry)"
+                  title="Klicken, um Wortart, Genus und Devanāgarī zu übernehmen"
+                >
+                  <div class="mcgregor-hit-head">
+                    <strong class="deva-text">{{ entry.headwordDeva }}</strong>
+                    <span v-if="entry.headwordTranslit" class="audit-translit">{{ entry.headwordTranslit }}</span>
+                    <span v-if="entry.etymology" class="mcgregor-etym">[{{ entry.etymology }}]</span>
+                    <span v-if="entry.pos || entry.gender" class="mcgregor-gram">
+                      {{ [entry.pos, entry.gender].filter(Boolean).join(" · ") }}
+                    </span>
+                  </div>
+                  <div class="mcgregor-hit-def">
+                    {{ entry.englishSummary || "Siehe Originaleintrag über Link." }}
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <div class="entry-edit-grid">
+              <label class="entry-edit-field">
+                <span>Wortart</span>
+                <select v-model="addFormPos" class="entry-edit-input">
+                  <option value="">–</option>
+                  <option
+                    v-for="opt in POS_OPTIONS"
+                    :key="opt.value"
+                    :value="opt.value"
+                  >
+                    {{ opt.label }}
+                  </option>
+                </select>
+              </label>
+              <label class="entry-edit-field">
+                <span>Genus{{ addFormPos === "noun" ? " *" : "" }}</span>
+                <select v-model="addFormGender" class="entry-edit-input">
+                  <option value="">–</option>
+                  <option value="m">m (Maskulinum)</option>
+                  <option value="f">f (Femininum)</option>
+                  <option value="n">n (Neutrum)</option>
+                  <option value="m/f">m/f (Maskulin / Feminin)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="entry-edit-grid">
+              <label class="entry-edit-field">
+                <span>Band</span>
+                <select v-model="addFormVolumeId" class="entry-edit-input">
+                  <option
+                    v-for="vol in volumesList"
+                    :key="vol.id"
+                    :value="vol.id"
+                  >
+                    {{ vol.title }} ({{ vol.id }})
+                  </option>
+                </select>
+              </label>
+              <label class="entry-edit-field">
+                <span>Lektion (Nummer) *</span>
+                <input
+                  v-model.number="addFormLessonNumber"
+                  type="number"
+                  min="1"
+                  step="1"
+                  class="entry-edit-input"
+                />
+              </label>
+            </div>
+
+            <div class="entry-edit-grid">
+              <label class="entry-edit-field">
+                <span>Hinweis / Spalte notes (optional)</span>
+                <input
+                  v-model="addFormNotes"
+                  type="text"
+                  class="entry-edit-input"
+                  placeholder="z. B. Etymologie, englische Glosse…"
+                />
+              </label>
+              <label class="entry-edit-field">
+                <span>Tags (; getrennt, optional)</span>
+                <input
+                  v-model="addFormTags"
+                  type="text"
+                  class="entry-edit-input"
+                  placeholder="z. B. nomen; a1"
+                />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn-outline"
+            :disabled="savingNewEntry"
+            @click="saveNewEntry(true)"
+          >
+            {{ savingNewEntry ? "Speichert…" : "Speichern & weiteres Wort" }}
+          </button>
+          <button
+            type="button"
+            class="btn-primary"
+            :disabled="savingNewEntry"
+            @click="saveNewEntry(false)"
+          >
+            {{ savingNewEntry ? "Speichert…" : "✓ Speichern & schließen" }}
+          </button>
+          <button type="button" class="btn-outline" @click="showAddModal = false">
+            Abbrechen
+          </button>
+        </div>
+      </div>
+    </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import {
+  type McGregorEntry,
+  type McGregorLookupResult,
+  lookupMcGregor,
+} from "../providers/hindiDictionary";
 import { type AuditFinding, auditEntriesOnline } from "../services/corpusAudit";
 import {
   type HindiNounDeclension,
@@ -968,6 +1191,7 @@ import {
   hkToDevanagariSync,
   hkToIast,
   iastToDevanagariSync,
+  isHarvardKyotoInput,
   toggleTransliteration,
 } from "../services/transliteration";
 import type { LessonData, StudyCardItem, VolumeData } from "../types";
@@ -992,7 +1216,41 @@ const emit = defineEmits<{
   (e: "open-install-info"): void;
 }>();
 
+const POS_OPTIONS = [
+  { value: "noun", label: "noun (Substantiv)" },
+  { value: "verb", label: "verb (Verb)" },
+  { value: "adj", label: "adj (Adjektiv)" },
+  { value: "adv", label: "adv (Adverb)" },
+  { value: "pron", label: "pron (Pronomen)" },
+  { value: "num", label: "num (Zahlwort)" },
+  { value: "postp", label: "postp (Postposition)" },
+  { value: "conj", label: "conj (Konjunktion)" },
+  { value: "part", label: "part (Partikel)" },
+  { value: "interj", label: "interj (Interjektion)" },
+  { value: "ind", label: "ind (Indeklinabile)" },
+] as const;
+const POS_OPTION_VALUES = new Set<string>(POS_OPTIONS.map((o) => o.value));
+
 // State
+const showAddModal = ref(false);
+const addTranslitInputRef = ref<HTMLInputElement | null>(null);
+const addFormTranslit = ref("");
+const addFormNative = ref("");
+const addNativeManuallyEdited = ref(false);
+const addFormMeaningDe = ref("");
+const addFormPos = ref("");
+const addFormGender = ref("");
+const addFormVolumeId = ref("");
+const addFormLessonNumber = ref(1);
+const addFormNotes = ref("");
+const addFormTags = ref("");
+const addFormError = ref("");
+const addFormNotice = ref("");
+const savingNewEntry = ref(false);
+const mcgregorLoading = ref(false);
+const mcgregorResult = ref<McGregorLookupResult | null>(null);
+let mcgregorLookupSeq = 0;
+
 const loading = ref(false);
 const allEntries = ref<StudyCardItem[]>([]);
 const selectedEntry = ref<StudyCardItem | null>(null);
@@ -1745,6 +2003,181 @@ const canSaveEntryEdit = computed(() => {
     editDefinitionsDraft.value.some((d) => d.meaning.trim().length > 0)
   );
 });
+
+function getDefaultAddVolumeAndLesson(): {
+  volumeId: string;
+  lessonNumber: number;
+} {
+  const volumeId =
+    filterVolumeId.value ||
+    props.selectedVolumeIds[0] ||
+    props.volumesList[0]?.id ||
+    "hb1";
+  const volLessons = props.lessonsList.filter((l) => l.volume_id === volumeId);
+  const highest = volLessons.reduce(
+    (max, les) => Math.max(max, les.lesson_number || 1),
+    1,
+  );
+  return { volumeId, lessonNumber: highest };
+}
+
+function resetAddWordFields(keepTarget = false) {
+  addFormTranslit.value = "";
+  addFormNative.value = "";
+  addNativeManuallyEdited.value = false;
+  addFormMeaningDe.value = "";
+  addFormPos.value = "";
+  addFormGender.value = "";
+  addFormNotes.value = "";
+  addFormError.value = "";
+  mcgregorResult.value = null;
+  mcgregorLoading.value = false;
+  mcgregorLookupSeq++;
+  if (!keepTarget) {
+    const def = getDefaultAddVolumeAndLesson();
+    addFormVolumeId.value = def.volumeId;
+    addFormLessonNumber.value = def.lessonNumber;
+    addFormTags.value = "";
+  }
+}
+
+function openAddEntryModal() {
+  if (!props.canEditCorpora || props.isReviewMode) return;
+  addFormNotice.value = "";
+  resetAddWordFields(false);
+  showAddModal.value = true;
+  void nextTick(() => {
+    addTranslitInputRef.value?.focus();
+  });
+}
+
+function onAddTranslitInput() {
+  if (addNativeManuallyEdited.value) return;
+  const clean = addFormTranslit.value.trim();
+  if (!clean) {
+    addFormNative.value = "";
+    return;
+  }
+  const rawDeva = isHarvardKyotoInput(clean, false)
+    ? hkToDevanagariSync(clean)
+    : iastToDevanagariSync(clean.toLowerCase());
+  addFormNative.value = props.isHindi
+    ? rawDeva.replace(/\u094d(?=\s|$)/gu, "")
+    : rawDeva;
+}
+
+function applyMcGregorEntry(entry: McGregorEntry) {
+  if (
+    entry.headwordDeva &&
+    (!addNativeManuallyEdited.value || !addFormNative.value.trim())
+  ) {
+    addFormNative.value = entry.headwordDeva;
+    addNativeManuallyEdited.value = false;
+  }
+  if (entry.pos) {
+    addFormPos.value = entry.pos;
+  }
+  if (entry.gender) {
+    addFormGender.value = entry.gender;
+  } else if (entry.pos && entry.pos !== "noun") {
+    addFormGender.value = "";
+  }
+}
+
+async function runMcGregorLookup() {
+  if (!props.isHindi) return;
+  const query = addFormTranslit.value.trim() || addFormNative.value.trim();
+  if (!query) return;
+
+  const seq = ++mcgregorLookupSeq;
+  mcgregorLoading.value = true;
+  addFormError.value = "";
+  try {
+    const result = await lookupMcGregor(query);
+    if (seq !== mcgregorLookupSeq) return;
+    mcgregorResult.value = result;
+    if (result.queryDeva && !addNativeManuallyEdited.value) {
+      addFormNative.value = result.queryDeva;
+    }
+    if (result.queryIast && !addFormTranslit.value.trim()) {
+      addFormTranslit.value = result.queryIast;
+    }
+    const hit =
+      result.entries.find((e) => e.headwordDeva === result.queryDeva) ?? null;
+    if (hit) {
+      if (hit.pos && !addFormPos.value) {
+        addFormPos.value = hit.pos;
+      }
+      if (hit.gender && !addFormGender.value) {
+        addFormGender.value = hit.gender;
+      }
+    }
+  } finally {
+    if (seq === mcgregorLookupSeq) {
+      mcgregorLoading.value = false;
+    }
+  }
+}
+
+async function saveNewEntry(keepOpen: boolean) {
+  if (!props.canEditCorpora || props.isReviewMode || savingNewEntry.value) {
+    return;
+  }
+  addFormError.value = "";
+  const cleanNative = addFormNative.value.trim();
+  const cleanTranslit = addFormTranslit.value.trim();
+  const cleanMeaning = addFormMeaningDe.value.trim();
+  const cleanPos = addFormPos.value.trim();
+  const cleanGender = addFormGender.value.trim();
+  const lessonNum = Math.max(1, Math.trunc(addFormLessonNumber.value) || 1);
+
+  if (!cleanTranslit || !cleanNative || !cleanMeaning) {
+    addFormError.value =
+      "Bitte Umschrift (IAST), Devanāgarī und mindestens eine deutsche Bedeutung eingeben.";
+    return;
+  }
+  if (props.isHindi && cleanPos === "noun" && !cleanGender) {
+    addFormError.value =
+      "Bei Hindi-Substantiven bitte ein grammatisches Geschlecht (m, f, n oder m/f) wählen.";
+    return;
+  }
+
+  savingNewEntry.value = true;
+  try {
+    const parsedTags = addFormTags.value
+      .split(/[;,]/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const created = await storage.addEntry(props.corpusId, {
+      volume_id: addFormVolumeId.value || props.volumesList[0]?.id || "hb1",
+      lesson_number: lessonNum,
+      lemma_native: cleanNative,
+      lemma_translit: cleanTranslit,
+      pos: cleanPos || null,
+      gender: cleanGender || null,
+      meaning_de: cleanMeaning,
+      notes: addFormNotes.value.trim(),
+      tags: parsedTags,
+    });
+
+    await loadEntries();
+    emit("entries-updated");
+
+    addFormNotice.value = `„${created.lemma_native}“ (${created.lemma_translit}) gespeichert.`;
+    if (keepOpen) {
+      resetAddWordFields(true);
+      await nextTick();
+      addTranslitInputRef.value?.focus();
+    } else {
+      showAddModal.value = false;
+    }
+  } catch (err: unknown) {
+    addFormError.value =
+      err instanceof Error ? err.message : "Speichern fehlgeschlagen.";
+  } finally {
+    savingNewEntry.value = false;
+  }
+}
 
 async function saveEntryEdit() {
   if (
@@ -3064,6 +3497,112 @@ async function copyAsTSV() {
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
+}
+
+.add-entry-modal {
+  max-width: 720px;
+}
+
+.add-entry-form {
+  gap: 0.75rem;
+}
+
+.add-lookup-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: flex-end;
+}
+
+.add-lookup-field {
+  flex: 1 1 240px;
+}
+
+.add-lookup-btn {
+  white-space: nowrap;
+}
+
+.add-error-banner {
+  padding: 0.65rem 0.9rem;
+  margin-bottom: 0.75rem;
+  border-radius: 6px;
+  border: 1px solid var(--btn-again);
+  background: var(--bg-surface);
+  color: var(--btn-again);
+  font-size: 0.9rem;
+}
+
+.mcgregor-box {
+  padding: 0.75rem 0.9rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mcgregor-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+}
+
+.mcgregor-muted {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.mcgregor-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.mcgregor-hit {
+  text-align: left;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  transition: border-color 0.15s ease;
+}
+
+.mcgregor-hit:hover {
+  border-color: var(--accent-gold);
+}
+
+.mcgregor-hit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+}
+
+.mcgregor-etym {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.mcgregor-gram {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent-gold);
+}
+
+.mcgregor-hit-def {
+  margin-top: 0.25rem;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
 }
 
 @media (max-width: 768px) {

@@ -354,6 +354,69 @@ def load_tsv(path: Path) -> list[VocabRow]:
     return rows
 
 
+def load_backup_rows(
+    backup_path: Path, corpus_id: str = "hindi-bolo"
+) -> list[VocabRow]:
+    data = json.loads(backup_path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or data.get("schema") != "alexis-backup-v2":
+        raise ValueError(
+            f"{backup_path} ist kein gültiges alexis-backup-v2-Dokument."
+        )
+
+    rows: list[VocabRow] = []
+    for addition in data.get("custom_corpora") or []:
+        if not isinstance(addition, dict) or addition.get("corpus_id") != corpus_id:
+            continue
+        lessons_by_id = {
+            les["id"]: int(les.get("lesson_number") or 1)
+            for les in (addition.get("lessons") or [])
+            if isinstance(les, dict) and les.get("id")
+        }
+        for e in addition.get("entries") or []:
+            if not isinstance(e, dict):
+                continue
+            native = sanitize_text(e.get("lemma_native", ""))
+            defs = e.get("definitions") or []
+            meaning = "; ".join(
+                sanitize_text(d.get("meaning", ""))
+                for d in defs
+                if isinstance(d, dict) and sanitize_text(d.get("meaning", ""))
+            )
+            if not native or not meaning:
+                continue
+            lesson_id = str(e.get("lesson_id") or "")
+            if lesson_id in lessons_by_id:
+                les_num = lessons_by_id[lesson_id]
+            else:
+                m = re.search(r"_l(\d+)$", lesson_id)
+                les_num = int(m.group(1)) if m else 1
+            gender_raw = sanitize_text(e.get("gender") or "")
+            gender = None if gender_raw in ("", "-") else gender_raw
+            notes = "; ".join(
+                sanitize_text(d.get("notes", ""))
+                for d in defs
+                if isinstance(d, dict) and sanitize_text(d.get("notes", ""))
+            )
+            rows.append(
+                VocabRow(
+                    volume=sanitize_text(e.get("volume_id") or "hb1") or "hb1",
+                    lesson=les_num,
+                    native=native,
+                    translit=sanitize_text(e.get("lemma_translit") or ""),
+                    pos=sanitize_text(e.get("pos") or ""),
+                    gender=gender,
+                    meaning_de=meaning,
+                    tags=[
+                        sanitize_text(str(t))
+                        for t in (e.get("tags") or [])
+                        if sanitize_text(str(t))
+                    ],
+                    notes=notes,
+                )
+            )
+    return rows
+
+
 def load_corpus_rows(corpus: dict[str, Any]) -> list[VocabRow]:
     rows: list[VocabRow] = []
     lessons_by_id = {l["id"]: l["lesson_number"] for l in corpus.get("lessons", [])}
@@ -433,9 +496,13 @@ def validate_rows(
 def apply_rows_to_corpus(rows: list[VocabRow], corpus_path: Path) -> tuple[int, int]:
     corpus = json.loads(corpus_path.read_text(encoding="utf-8"))
     existing_lessons = {l["id"]: l for l in corpus.get("lessons", [])}
-    existing_entries_by_native = {
-        e["lemma_native"]: e for e in corpus.get("entries", [])
-    }
+    existing_entries_by_key: dict[tuple[str, str], dict[str, Any]] = {}
+    for e in corpus.get("entries", []):
+        key = (
+            (e.get("lemma_native") or "").strip(),
+            (e.get("pos") or "").strip().lower(),
+        )
+        existing_entries_by_key.setdefault(key, e)
 
     added = 0
     merged = 0
@@ -452,8 +519,9 @@ def apply_rows_to_corpus(rows: list[VocabRow], corpus_path: Path) -> tuple[int, 
             corpus["lessons"].append(les_obj)
             existing_lessons[lesson_id] = les_obj
 
-        if row.native in existing_entries_by_native:
-            entry = existing_entries_by_native[row.native]
+        row_key = (row.native.strip(), row.pos.strip().lower())
+        if row_key in existing_entries_by_key:
+            entry = existing_entries_by_key[row_key]
             defs = entry.setdefault("definitions", [])
             matching = next((d for d in defs if d.get("meaning") == row.meaning_de), None)
             if row.meaning_de and matching is None:
@@ -486,7 +554,7 @@ def apply_rows_to_corpus(rows: list[VocabRow], corpus_path: Path) -> tuple[int, 
                 "tags": row.tags,
             }
             corpus["entries"].append(new_entry)
-            existing_entries_by_native[row.native] = new_entry
+            existing_entries_by_key[row_key] = new_entry
             added += 1
 
     corpus_path.write_text(
@@ -501,6 +569,11 @@ def main() -> int:
     )
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--input", type=Path, help="Pfad zur neuen Lektions-TSV")
+    group.add_argument(
+        "--from-backup",
+        type=Path,
+        help="Pfad zu einer alexis-backup-v2 JSON-Datei (übernimmt custom_corpora für hindi-bolo)",
+    )
     group.add_argument(
         "--audit-corpus",
         action="store_true",
@@ -535,6 +608,9 @@ def main() -> int:
             corpus = json.loads(CORPUS_PATH.read_text(encoding="utf-8"))
             rows = load_corpus_rows(corpus)
             source_label = str(CORPUS_PATH.relative_to(ROOT_DIR))
+        elif args.from_backup:
+            rows = load_backup_rows(args.from_backup)
+            source_label = str(args.from_backup)
         else:
             rows = load_tsv(args.input)
             source_label = str(args.input)
@@ -566,7 +642,10 @@ def main() -> int:
 
         if args.apply:
             if args.audit_corpus:
-                print("--apply ist nur zusammen mit --input <TSV> zulässig.", file=sys.stderr)
+                print(
+                    "--apply ist nur zusammen mit --input oder --from-backup zulässig.",
+                    file=sys.stderr,
+                )
                 return 2
             if errors:
                 print(

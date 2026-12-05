@@ -94,6 +94,7 @@ Der Reiter **Vokabelliste** bietet eine vollständige tabellarische Übersicht �
   - *Lesehilfe (`अ + IAST Interlinear`):* Optionaler Umschalter für interlineare `<ruby>`-Umschrift direkt unter Devanāgarī-Formen in der Vokabeltabelle, im Detailmodal sowie in den Substantiv-Deklinationen und Verb-Paradigmen (wird lokal im Browser via `localStorage` gespeichert).
 - **Aktionen:**
   - **`▶️ Diese Auswahl im Trainer üben`:** Übergibt exakt die gefilterte Liste an den Trainer, um sofort eine maßgeschneiderte Lerneinheit zu starten.
+  - **`➕ Wort hinzufügen` (PWA & Desktop-App):** Ermöglicht das direkte Erfassen neuer Vokabeln in jedem editierbaren Korpus (Hindi sowie z. B. Sanskrit). Die Umschrift in IAST oder Harvard-Kyoto wird automatisch in Devanāgarī umgewandelt; bei Hindi-Korpora holt **🔍 McGregor abfragen** englische Bedeutungen, Wortart und Genus live vom *Oxford Hindi-English Dictionary (DSAL)* als Referenz (Übernahme per Klick auf einen Treffer bzw. Vorbelegung leerer Felder bei exaktem Lemma-Treffer), während die deutsche Übersetzung direkt eingetragen und lokal gespeichert wird.
   - **`📥 TSV herunterladen`:** Speichert den gefilterten Datenbestand als `.tsv`-Datei.
   - **`📋 Als TSV kopieren`:** Kopiert die Tabelle für Tabellenkalkulationen in die Zwischenablage.
   - **`🔊` in jeder Zeile:** Sofortige Audio-Aussprache des Eintrags.
