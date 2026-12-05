@@ -1,5 +1,17 @@
 # Release Notes — Alexis (Ἀλέξις / Lexis)
 
+## v0.11.0 (2026-12-05)
+
+### Datenintegrität & Kernfunktionen
+- **Direkte Einzel-Worteingabe mit Online-McGregor-Lookup (`src/providers/hindiDictionary.ts`, `src/services/storage.ts`, `src/components/VocabularyExplorer.vue`, `src/App.vue`):** Im Vokabel-Explorer können über **`➕ Wort hinzufügen`** (in PWA, Desktop-App und Dev-Git-Sync) neue Wörter direkt erfasst werden. Umschrift-Eingaben in IAST oder Harvard-Kyoto werden live nach Devanāgarī überführt; für Hindi-Korpora fragt **`🔍 McGregor abfragen`** den DSAL-Endpunkt (`dsal.uchicago.edu/cgi-bin/app/mcgregor_query.py`) ab und liefert englische Bedeutung, Etymologie, Wortart und Genus als anklickbare Referenz (bei exaktem Lemma-Treffer Vorbelegung noch leerer Grammatikfelder), während die deutsche Bedeutung manuell ergänzt wird.
+- **Sichere Einzel-Persistenz (`src/services/storage.ts`):** `StorageService.addEntry` prüft vorab auf Duplikate nach `(lemma_native, pos)`, speichert in Tauri (`SQLite` via 1-Eintrag-Delta), PWA (`IndexedDB`) oder lokalem Dev-`Git-Sync`, rollt In-Memory-Änderungen bei Persistenzfehlern atomar zurück und beschleunigt `importTSV` über wiederverwendete ID-/Lektionszähler.
+- **Backup-Delta-Import ins Repository (`scripts/validate_and_import_hindi.py`):** Die neue Option `--from-backup <alexis-backup-v2.json>` (kombinierbar mit `--apply`) extrahiert lokal hinzugefügte Wörter aus App-Backups, prüft sie durch dieselbe Hindi-/Nukta-/Schwa-/Genus-Validierungspipeline und übernimmt sie über den `(lemma_native, pos)`-Schlüssel in `data/corpora/hindi_bolo.json`.
+
+### Plattform- & Backend-Stabilität
+- **Dokumentation aktualisiert (`docs/BENUTZERHANDBUCH.md`, `docs/REDAKTIONSWORKFLOW.md`, `docs/CHEATSHEET_REDAKTION.md`):** Beschreibt den Nutzer-Workflow zur lokalen Worteingabe (inkl. Harvard-Kyoto und Nicht-Hindi-Korpora) sowie die getrennte Eigentümer-Übernahme aus `alexis-backup-v2` ins Repository.
+
+---
+
 ## v0.10.1 (2026-12-01)
 
 ### Plattform- & Backend-Stabilität

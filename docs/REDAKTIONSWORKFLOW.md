@@ -68,6 +68,10 @@ python3 scripts/validate_and_import_hindi.py --input data/raw/hb1_l04.tsv
 
 # 3. Geprüfte Lektions-TSV in data/corpora/hindi_bolo.json einspielen
 python3 scripts/validate_and_import_hindi.py --input data/raw/hb1_l04.tsv --apply
+
+# 4. Lokal gesammelte Neuzugänge (custom_corpora aus alexis-backup-v2) prüfen & übernehmen
+python3 scripts/validate_and_import_hindi.py --from-backup ~/Downloads/alexis_lernstand.json --skip-network
+python3 scripts/validate_and_import_hindi.py --from-backup ~/Downloads/alexis_lernstand.json --apply
 ```
 
 ---

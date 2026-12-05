@@ -29,6 +29,18 @@ export interface EntryPatch {
   reviewer_comment?: string;
 }
 
+export interface NewEntryInput {
+  volume_id: string;
+  lesson_number: number;
+  lemma_native: string;
+  lemma_translit: string;
+  pos?: string | null;
+  gender?: string | null;
+  meaning_de: string;
+  notes?: string;
+  tags?: string[];
+}
+
 export interface EntrySnapshot {
   lemma_native: string;
   lemma_translit: string;
@@ -948,6 +960,195 @@ class StorageService {
     return updated;
   }
 
+  private isDevGitSyncEnabled(): boolean {
+    return (
+      import.meta.env.DEV &&
+      !isTauriEnvironment() &&
+      !(
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("review") === "1"
+      )
+    );
+  }
+
+  private ensureVolumeAndLesson(
+    bundle: CorpusBundle,
+    volumeId: string,
+    lessonNumber: number,
+  ): {
+    volume: VolumeData;
+    lesson: LessonData;
+    lessonId: string;
+    createdVolume: boolean;
+    createdLesson: boolean;
+  } {
+    const cleanVol = volumeId.trim() || "hb1";
+    const lesNum = Math.max(1, Math.trunc(lessonNumber) || 1);
+    let createdVolume = false;
+    let volume = bundle.volumes.find((v) => v.id === cleanVol);
+    if (!volume) {
+      const volNum = cleanVol.replace(/^[a-zA-Z]+/, "");
+      const volTitle = cleanVol.startsWith("hb")
+        ? `Hindi bolo ${volNum || cleanVol}`
+        : `Band ${volNum || cleanVol}`;
+      volume = {
+        id: cleanVol,
+        corpus_id: bundle.corpus.id,
+        title: volTitle,
+        sort_order: bundle.volumes.length + 1,
+      };
+      bundle.volumes.push(volume);
+      createdVolume = true;
+    }
+
+    const lessonId = `${cleanVol}_l${String(lesNum).padStart(2, "0")}`;
+    let createdLesson = false;
+    let lesson = bundle.lessons.find((l) => l.id === lessonId);
+    if (!lesson) {
+      lesson = {
+        id: lessonId,
+        volume_id: cleanVol,
+        lesson_number: lesNum,
+        title: `Lektion ${lesNum}`,
+        sort_order: lesNum,
+      };
+      bundle.lessons.push(lesson);
+      createdLesson = true;
+    }
+
+    return { volume, lesson, lessonId, createdVolume, createdLesson };
+  }
+
+  private buildNextEntryId(
+    bundle: CorpusBundle,
+    lessonId: string,
+    isDevGitSync: boolean,
+    usedIds?: Set<string>,
+    lessonCounts?: Map<string, number>,
+  ): string {
+    const knownIds = usedIds ?? new Set(bundle.entries.map((e) => e.id));
+    let seq =
+      (lessonCounts
+        ? (lessonCounts.get(lessonId) ?? 0)
+        : bundle.entries.filter((e) => e.lesson_id === lessonId).length) + 1;
+    const idPrefix = isDevGitSync ? lessonId : `usr_${lessonId}`;
+    let id = `${idPrefix}_${String(seq).padStart(3, "0")}`;
+    while (knownIds.has(id)) {
+      seq++;
+      id = `${idPrefix}_${String(seq).padStart(3, "0")}`;
+    }
+    knownIds.add(id);
+    if (lessonCounts) {
+      lessonCounts.set(lessonId, (lessonCounts.get(lessonId) ?? 0) + 1);
+    }
+    return id;
+  }
+
+  async addEntry(
+    corpusId: string,
+    input: NewEntryInput,
+  ): Promise<CorpusBundle["entries"][number]> {
+    await this.ensureInitialized();
+    const bundle = this.memoryBundles.find((b) => b.corpus.id === corpusId);
+    if (!bundle) {
+      throw new Error(`Korpus „${corpusId}“ nicht gefunden.`);
+    }
+
+    const cleanNative = input.lemma_native.trim();
+    const cleanTranslit = input.lemma_translit.trim();
+    const meanings = input.meaning_de
+      .split(";")
+      .map((m) => m.trim())
+      .filter(Boolean);
+    if (!cleanNative || !cleanTranslit || meanings.length === 0) {
+      throw new Error(
+        "Pflichtfelder (Devanāgarī, IAST, deutsche Bedeutung) fehlen.",
+      );
+    }
+
+    const cleanNotes = input.notes?.trim() || "";
+    const cleanPos = input.pos?.trim() || undefined;
+    const normalizedPos = (cleanPos ?? "").toLowerCase();
+    const duplicate = bundle.entries.find(
+      (e) =>
+        e.lemma_native.trim() === cleanNative &&
+        (e.pos ?? "").trim().toLowerCase() === normalizedPos,
+    );
+    if (duplicate) {
+      throw new Error(
+        `Eintrag „${cleanNative}“${cleanPos ? ` (${cleanPos})` : ""} existiert in diesem Korpus bereits.`,
+      );
+    }
+
+    const rawGender = input.gender?.trim() || "";
+    const cleanGender = rawGender && rawGender !== "-" ? rawGender : undefined;
+    const cleanTags = (input.tags ?? []).map((t) => t.trim()).filter(Boolean);
+
+    const isDevGitSync = this.isDevGitSyncEnabled();
+    const { volume, lesson, lessonId, createdVolume, createdLesson } =
+      this.ensureVolumeAndLesson(bundle, input.volume_id, input.lesson_number);
+    const id = this.buildNextEntryId(bundle, lessonId, isDevGitSync);
+
+    const newEntry: CorpusBundle["entries"][number] = {
+      id,
+      corpus_id: corpusId,
+      volume_id: volume.id,
+      lesson_id: lessonId,
+      lemma_native: cleanNative,
+      lemma_translit: cleanTranslit,
+      pos: cleanPos,
+      gender: cleanGender,
+      definitions: meanings.map((m, idx) => ({
+        lang: "de",
+        meaning: m,
+        ...(idx === 0 && cleanNotes ? { notes: cleanNotes } : {}),
+      })),
+      tags: cleanTags,
+    };
+
+    bundle.entries.push(newEntry);
+
+    try {
+      if (isTauriEnvironment()) {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const deltaBundle: CorpusBundle = {
+          corpus: bundle.corpus,
+          volumes: [volume],
+          lessons: [lesson],
+          entries: [newEntry],
+        };
+        await invoke<number>("import_corpus_bundle", { bundle: deltaBundle });
+      } else {
+        const syncedToDisk = isDevGitSync
+          ? await this.syncDevCorpusToDisk({
+              action: "save_bundle",
+              corpusId,
+              bundle,
+            })
+          : false;
+        if (syncedToDisk) {
+          await this.clearPersistedCorpusBundle(corpusId);
+        } else {
+          await this.persistCorpusBundle(corpusId, bundle);
+        }
+      }
+    } catch (err) {
+      const entryIdx = bundle.entries.lastIndexOf(newEntry);
+      if (entryIdx >= 0) bundle.entries.splice(entryIdx, 1);
+      if (createdLesson) {
+        const lesIdx = bundle.lessons.lastIndexOf(lesson);
+        if (lesIdx >= 0) bundle.lessons.splice(lesIdx, 1);
+      }
+      if (createdVolume) {
+        const volIdx = bundle.volumes.lastIndexOf(volume);
+        if (volIdx >= 0) bundle.volumes.splice(volIdx, 1);
+      }
+      throw err;
+    }
+
+    return newEntry;
+  }
+
   async importTSV(
     tsvContent: string,
     targetCorpusId = "hindi-bolo",
@@ -974,15 +1175,15 @@ class StorageService {
     );
     if (!bundle) return 0;
 
-    const usedIds = new Set(bundle.entries.map((e) => e.id));
     const mergedExistingMap = new Map<string, EntryPatch>();
-    const isDevGitSync =
-      import.meta.env.DEV &&
-      !isTauriEnvironment() &&
-      !(
-        typeof window !== "undefined" &&
-        new URLSearchParams(window.location.search).get("review") === "1"
-      );
+    const isDevGitSync = this.isDevGitSyncEnabled();
+    const usedIds = new Set(bundle.entries.map((e) => e.id));
+    const lessonCounts = new Map<string, number>();
+    for (const e of bundle.entries) {
+      if (e.lesson_id) {
+        lessonCounts.set(e.lesson_id, (lessonCounts.get(e.lesson_id) ?? 0) + 1);
+      }
+    }
 
     let count = 0;
     for (let i = 1; i < lines.length; i++) {
@@ -1010,36 +1211,17 @@ class StorageService {
         .map((t) => t.trim())
         .filter(Boolean);
 
-      // Ensure volume is registered in bundle.volumes
-      if (!bundle.volumes.some((v) => v.id === vol)) {
-        const volNum = vol.replace(/^[a-zA-Z]+/, "");
-        const volTitle = vol.startsWith("hb")
-          ? `Hindi bolo ${volNum || vol}`
-          : `Band ${volNum || vol}`;
-        bundle.volumes.push({
-          id: vol,
-          corpus_id: targetCorpusId,
-          title: volTitle,
-          sort_order: bundle.volumes.length + 1,
-        });
-      }
-
-      // Ensure lesson is registered in bundle.lessons
-      const lessonId = `${vol}_l${les.padStart(2, "0")}`;
-      if (!bundle.lessons.some((l) => l.id === lessonId)) {
-        const lesNum = Number.parseInt(les, 10) || bundle.lessons.length + 1;
-        bundle.lessons.push({
-          id: lessonId,
-          volume_id: vol,
-          lesson_number: lesNum,
-          title: `Lektion ${les}`,
-          sort_order: lesNum,
-        });
-      }
+      const lesNum = Number.parseInt(les, 10) || 1;
+      const { volume: targetVol, lessonId } = this.ensureVolumeAndLesson(
+        bundle,
+        vol,
+        lesNum,
+      );
 
       const existing = bundle.entries.find(
         (e) =>
-          e.lemma_native.trim() === cleanNat && (e.volume_id === vol || !vol),
+          e.lemma_native.trim() === cleanNat &&
+          (e.volume_id === targetVol.id || !vol),
       );
 
       if (existing) {
@@ -1088,19 +1270,17 @@ class StorageService {
           count++;
         }
       } else {
-        let seq =
-          bundle.entries.filter((e) => e.lesson_id === lessonId).length + 1;
-        const idPrefix = isDevGitSync ? lessonId : `usr_${lessonId}`;
-        let id = `${idPrefix}_${String(seq).padStart(3, "0")}`;
-        while (usedIds.has(id)) {
-          seq++;
-          id = `${idPrefix}_${String(seq).padStart(3, "0")}`;
-        }
-        usedIds.add(id);
+        const id = this.buildNextEntryId(
+          bundle,
+          lessonId,
+          isDevGitSync,
+          usedIds,
+          lessonCounts,
+        );
         bundle.entries.push({
           id,
           corpus_id: targetCorpusId,
-          volume_id: vol,
+          volume_id: targetVol.id,
           lesson_id: lessonId,
           lemma_native: cleanNat,
           lemma_translit: cleanTrn,

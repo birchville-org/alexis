@@ -82,6 +82,219 @@ function buildExternalLinks(
   ];
 }
 
+export interface McGregorEntry {
+  headwordDeva: string;
+  headwordTranslit: string;
+  etymology: string;
+  pos: string;
+  gender: "m" | "f" | "m/f" | null;
+  englishSummary: string;
+}
+
+export interface McGregorLookupResult {
+  queryDeva: string;
+  queryIast: string;
+  sourceUrl: string;
+  entries: McGregorEntry[];
+  error?: string;
+}
+
+function parseMcGregorGrammar(rawMeta: string): {
+  etymology: string;
+  pos: string;
+  gender: "m" | "f" | "m/f" | null;
+} {
+  let meta = rawMeta;
+  let etymology = "";
+  const etymMatch = /\[([^\]]+)\]/u.exec(meta);
+  if (etymMatch) {
+    etymology = etymMatch[1].replace(/\s+/g, " ").trim();
+    meta = meta.replace(etymMatch[0], " ");
+  }
+
+  let gender: "m" | "f" | "m/f" | null = null;
+  if (/\bm\.\s*f\.|\bm\/f\b/iu.test(meta)) {
+    gender = "m/f";
+  } else if (/\bf\.(?!\w)/iu.test(meta)) {
+    gender = "f";
+  } else if (/\bm\.(?!\w)/iu.test(meta)) {
+    gender = "m";
+  }
+
+  let pos = "";
+  if (/\bv\.\s*[ti]\.|\bv\.(?!\w)/iu.test(meta)) {
+    pos = "verb";
+  } else if (/\badj\./iu.test(meta)) {
+    pos = "adj";
+  } else if (/\badv\./iu.test(meta)) {
+    pos = "adv";
+  } else if (/\bpron\./iu.test(meta)) {
+    pos = "pron";
+  } else if (/\bpostp\./iu.test(meta)) {
+    pos = "postp";
+  } else if (/\bconj\./iu.test(meta)) {
+    pos = "conj";
+  } else if (/\binterj\./iu.test(meta)) {
+    pos = "interj";
+  } else if (/\bnum\./iu.test(meta)) {
+    pos = "num";
+  } else if (gender) {
+    pos = "noun";
+  }
+
+  return { etymology, pos, gender };
+}
+
+function parseMcGregorHtml(html: string): McGregorEntry[] {
+  if (typeof DOMParser === "undefined") return [];
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const blocks = Array.from(doc.querySelectorAll("div.px-4"));
+  const entries: McGregorEntry[] = [];
+
+  for (const block of blocks) {
+    const hw = block.querySelector("hw");
+    if (!hw) continue;
+
+    const headwordDeva = (
+      hw.querySelector("deva")?.textContent ||
+      hw.textContent ||
+      ""
+    )
+      .replace(/\s+/g, " ")
+      .trim();
+    const headwordTranslit = (hw.querySelector("tran")?.textContent || "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!headwordDeva) continue;
+
+    let metaText = "";
+    let defText = "";
+    let seenHw = false;
+    let inDefs = false;
+
+    for (const node of Array.from(block.childNodes)) {
+      if (node === hw) {
+        seenHw = true;
+        continue;
+      }
+      if (!seenHw) continue;
+
+      if (node.nodeType === 1) {
+        const el = node as Element;
+        const tag = el.tagName.toLowerCase();
+        if (tag === "shw") break;
+        if (tag === "def") {
+          inDefs = true;
+        }
+        const txt = (el.textContent || "").replace(/\s+/g, " ");
+        if (inDefs) {
+          const cutIdx = txt.search(/\s+—\s+/u);
+          if (cutIdx >= 0) {
+            defText += ` ${txt.slice(0, cutIdx)}`;
+            break;
+          }
+          defText += ` ${txt}`;
+        } else {
+          metaText += ` ${txt}`;
+        }
+      } else if (node.nodeType === 3) {
+        const txt = node.textContent || "";
+        if (inDefs) {
+          const cutIdx = txt.search(/\s+—\s+/u);
+          if (cutIdx >= 0) {
+            defText += ` ${txt.slice(0, cutIdx)}`;
+            break;
+          }
+          defText += ` ${txt}`;
+        } else {
+          metaText += ` ${txt}`;
+        }
+      }
+    }
+
+    const { etymology, pos, gender } = parseMcGregorGrammar(metaText);
+    const cleanedDef = defText.replace(/\s+/g, " ").trim();
+    const englishSummary =
+      cleanedDef.length > 360
+        ? `${cleanedDef.slice(0, 357).trimEnd()}…`
+        : cleanedDef;
+
+    entries.push({
+      headwordDeva,
+      headwordTranslit,
+      etymology,
+      pos,
+      gender,
+      englishSummary,
+    });
+
+    if (entries.length >= 5) break;
+  }
+
+  return entries;
+}
+
+export async function lookupMcGregor(
+  rawQuery: string,
+): Promise<McGregorLookupResult> {
+  const clean = rawQuery.trim();
+  const queryDeva = await resolveDevanagariQuery(clean);
+  const queryIast = await resolveIastQuery(clean);
+  const searchTerm = queryDeva || clean;
+  const exactUrl = `https://dsal.uchicago.edu/cgi-bin/app/mcgregor_query.py?qs=${encodeURIComponent(searchTerm)}&searchhws=yes&matchtype=exact`;
+  const defaultUrl = `https://dsal.uchicago.edu/cgi-bin/app/mcgregor_query.py?qs=${encodeURIComponent(searchTerm)}&matchtype=default`;
+
+  if (!searchTerm) {
+    return {
+      queryDeva: "",
+      queryIast: "",
+      sourceUrl: exactUrl,
+      entries: [],
+    };
+  }
+
+  try {
+    const exactRes = await fetch(exactUrl);
+    if (!exactRes.ok) {
+      throw new Error(`HTTP ${exactRes.status}`);
+    }
+    const exactHtml = await exactRes.text();
+    let entries = parseMcGregorHtml(exactHtml);
+    if (entries.length > 0) {
+      return {
+        queryDeva: searchTerm,
+        queryIast,
+        sourceUrl: exactUrl,
+        entries,
+      };
+    }
+
+    const fallbackRes = await fetch(defaultUrl);
+    if (!fallbackRes.ok) {
+      throw new Error(`HTTP ${fallbackRes.status}`);
+    }
+    const fallbackHtml = await fallbackRes.text();
+    entries = parseMcGregorHtml(fallbackHtml);
+    return {
+      queryDeva: searchTerm,
+      queryIast,
+      sourceUrl: defaultUrl,
+      entries,
+    };
+  } catch (err: unknown) {
+    return {
+      queryDeva: searchTerm,
+      queryIast,
+      sourceUrl: exactUrl,
+      entries: [],
+      error:
+        err instanceof Error
+          ? `McGregor-Abruf fehlgeschlagen (${err.message}).`
+          : "McGregor-Abruf fehlgeschlagen.",
+    };
+  }
+}
+
 export class HindiDictionaryProvider implements DictionaryProvider {
   id = "hindi-wiktionary-dsal";
   name = "Hindi-Wörterbuch (Wiktionary & DSAL McGregor / Platts)";

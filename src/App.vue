@@ -604,7 +604,7 @@
         :selected-lesson-ids="selectedLessonIds"
         @practice-selection="startSessionWithItems"
         @switch-tab="currentTab = $event as Tab"
-        @entries-updated="reloadQueue(dueOnly)"
+        @entries-updated="handleEntriesUpdated"
         @open-install-info="showInstallModal = true"
       />
 
@@ -2781,6 +2781,12 @@ function startSessionWithItems(items: StudyCardItem[]) {
   currentIndex.value = 0;
   isFlipped.value = false;
   currentTab.value = "trainer";
+}
+
+async function handleEntriesUpdated() {
+  volumesList.value = await storage.listVolumes(selectedCorpusId.value);
+  lessonsList.value = await storage.listLessons(selectedCorpusId.value);
+  await Promise.all([reloadQueue(dueOnly.value), refreshStats()]);
 }
 
 async function reloadQueue(onlyDue: boolean) {
