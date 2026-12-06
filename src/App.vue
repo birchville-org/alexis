@@ -156,7 +156,7 @@
     </div>
 
     <!-- Main Content Area -->
-    <main class="app-main">
+    <main :class="['app-main', { 'app-main-wide': currentTab === 'explorer' }]">
       <!-- 1. TRAINER TAB -->
       <section v-if="currentTab === 'trainer'" class="view-trainer">
         <div class="trainer-header">
@@ -3077,6 +3077,10 @@ async function performDictSearch() {
   padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
   padding-left: max(1rem, env(safe-area-inset-left, 0px));
   padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+.app-main-wide {
+  max-width: 75rem;
 }
 
 /* Trainer View */
