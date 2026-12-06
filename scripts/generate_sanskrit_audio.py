@@ -227,13 +227,13 @@ def main() -> int:
             eta_min = (len(pending) - idx) * per_item / 60.0
             print(
                 f"[{idx}/{len(pending)}] {entry_id} ({deva}, {best_dur:.2f}s) · "
-                f"{per_item:.2f}s/Wort · ETA {eta_min:.1f} Min · Ausreißer: {outliers}",
+                f"{per_item:.2f}s/Wort · ETA {eta_min:.1f} Min · Ausreisser: {outliers}",
                 flush=True,
             )
             write_manifest(entries)
 
     write_manifest(entries)
-    print(f"Fertig in {(time.monotonic() - t_start)/60.0:.1f} Min (Ausreißer: {outliers}).")
+    print(f"Fertig in {(time.monotonic() - t_start)/60.0:.1f} Min (Ausreisser: {outliers}).")
     return 0
 
 

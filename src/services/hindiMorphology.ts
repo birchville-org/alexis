@@ -456,7 +456,7 @@ const IRREGULAR_VERBS: Record<string, Partial<HindiVerbParadigm>> = {
     neBadge: "[-ne] Intransitiv",
     neBadgeClass: "badge-intransitive",
     neExplanation:
-      "Bewegungsverb, niemals ne im Perfekt. Stark unregelmäßiger Perfektstamm gaya-.",
+      "Bewegungsverb, niemals ne im Perfekt. Stark unregelmässiger Perfektstamm gaya-.",
     rootNative: "जा",
     rootTranslit: "jā",
     perfNative: "गया / गई (Pl. गए / गईं)",
@@ -490,7 +490,7 @@ const IRREGULAR_VERBS: Record<string, Partial<HindiVerbParadigm>> = {
     neBadge: "[+ne] Transitiv",
     neBadgeClass: "badge-transitive",
     neExplanation:
-      "Subjekt im Perfekt zwingend mit ne. Unregelmäßiger Imperativ für आप: लीजिए (lījie).",
+      "Subjekt im Perfekt zwingend mit ne. Unregelmässiger Imperativ für आप: लीजिए (lījie).",
     rootNative: "ले",
     rootTranslit: "le",
     perfNative: "लिया / ली (Pl. लिए / लीं)",
@@ -507,7 +507,7 @@ const IRREGULAR_VERBS: Record<string, Partial<HindiVerbParadigm>> = {
     neBadge: "[+ne] Transitiv",
     neBadgeClass: "badge-transitive",
     neExplanation:
-      "Subjekt im Perfekt zwingend mit ne. Unregelmäßiger Imperativ für आप: दीजिए (dījie).",
+      "Subjekt im Perfekt zwingend mit ne. Unregelmässiger Imperativ für आप: दीजिए (dījie).",
     rootNative: "दे",
     rootTranslit: "de",
     perfNative: "दिया / दी (Pl. दिए / दीं)",

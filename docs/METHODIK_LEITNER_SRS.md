@@ -84,7 +84,7 @@ Für jede bewertete Karte wird der nächste Fälligkeitszeitpunkt nach folgender
 next_due = aktuelle_zeit + (intervall_tage x 86400 Sekunden)
 ```
 
-Wird beim Start einer Sitzung der Schalter **„Nur fällige Wiederholungen (Spaced Repetition)“** aktiviert (Standard beim Start), filtert die Datenbankabfrage ausschließlich Einträge mit:
+Wird beim Start einer Sitzung der Schalter **„Nur fällige Wiederholungen (Spaced Repetition)“** aktiviert (Standard beim Start), filtert die Datenbankabfrage ausschliesslich Einträge mit:
 
 ```
 s.next_due <= aktuelle_zeit
@@ -129,14 +129,14 @@ Alexis unterstützt zwei Lernrichtungen, die jederzeit per Klick auf den Schalte
    - **Vorderseite**: Devanagari-Schriftbild (`दुकान`), Umschrift (IAST), Wortart und grammatisches Geschlecht.
    - **Rückseite**: Deutsche Übersetzung mit Geschlechts-Pill (`f. Geschäft, Laden`) und Notizen.
 2. **Deutsch ➔ Zielsprache (z.B. DE ➔ Hindi)**:
-   - **Vorderseite**: Deutsche Bedeutung(en) in großer Serifschrift sowie Wortart (`Substantiv`) und Aufforderung zum Geschlechtsabruf (`Geschlecht: ?`).
+   - **Vorderseite**: Deutsche Bedeutung(en) in grosser Serifschrift sowie Wortart (`Substantiv`) und Aufforderung zum Geschlechtsabruf (`Geschlecht: ?`).
    - **Rückseite**: Das gesuchte Wort in Devanagari (`दुकान`), IAST-Umschrift (`dukān`), zwingende Geschlechtsauflösung (`f. (Femininum)`) und Referenzbedeutung.
 
 ---
 
 ## 8. Abfragereihenfolge: Zufällig (Standard) oder Alphabetisch
 
-Alexis startet standardmäßig im **Zufallsmodus (`Shuffle`)** und erlaubt jederzeit das Umschalten der Abfragereihenfolge:
+Alexis startet standardmässig im **Zufallsmodus (`Shuffle`)** und erlaubt jederzeit das Umschalten der Abfragereihenfolge:
 
 1. **Zufall (Shuffle / Random, Standard)**:
    - Die ausgewählte Vokabelmenge wird nach dem Fisher-Yates-Algorithmus (im SQLite-Backend via `ORDER BY RANDOM()`) gemischt.

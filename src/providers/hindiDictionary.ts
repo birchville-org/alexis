@@ -261,7 +261,7 @@ async function fetchHindiGermanSuggestion(
     const seen = new Set<string>();
     const addTerm = (raw: unknown) => {
       if (typeof raw !== "string") return;
-      const t = raw.trim();
+      const t = raw.trim().replace(/ß/g, "ss").replace(/ẞ/g, "SS");
       if (!t || t === clean) return;
       const key = t.toLowerCase();
       if (seen.has(key)) return;

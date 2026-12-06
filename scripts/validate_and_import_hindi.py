@@ -270,7 +270,7 @@ def check_llm_schwa(
 
     prompt = (
         "Prüfe das folgende Hindi-Wort auf korrekte IAST-Umschrift (insbesondere Hindi-Schwa-Tilgung "
-        "und Nukta) sowie IPA. Antworte ausschließlich als kompaktes JSON mit den Schlüsseln: "
+        "und Nukta) sowie IPA. Antworte ausschliesslich als kompaktes JSON mit den Schlüsseln: "
         '{"ok": true/false, "suggested_iast": "...", "ipa": "...", "note": "..."}.\n'
         f"Devanagari: {row.native}\nAktuelles IAST: {row.translit}\nWortart: {row.pos}"
     )

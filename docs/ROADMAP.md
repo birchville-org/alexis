@@ -12,7 +12,7 @@ Anki ist ein bewährtes, generisches Karteikartenprogramm, erzeugt jedoch im Ler
    - Dutzende Parameter (*Ease Factor*, *Interval Modifier*, *Leech Thresholds*, *Lapse Steps*).
    - Lernende verbringen viel Zeit mit der Programmverwaltung statt mit dem eigentlichen Vokabellernen.
 2. **Karten-Frustration (*Ease Hell*)**:
-   - Häufiges Bewerten mit „Nochmal“ drückt den *Ease Factor* unbarmherzig nach unten, sodass dieselben Karten übermäßig oft vorgelegt werden und Frustration erzeugen.
+   - Häufiges Bewerten mit „Nochmal“ drückt den *Ease Factor* unbarmherzig nach unten, sodass dieselben Karten übermässig oft vorgelegt werden und Frustration erzeugen.
    - Nach einer Lernpause droht ein unüberwindlicher „Kartenberg“ (z. B. 500 fällige Karten).
 3. **Mangelnde Übersicht & starre Deck-Strukturen**:
    - Wer gezielt nur *„Lektion 1 und 2 vor der Klausur durchgehen“* möchte, muss in Anki umständlich gefilterte Decks (*Filtered Decks*) mit komplexer Suchsyntax anlegen.
@@ -44,7 +44,7 @@ Anki ist ein bewährtes, generisches Karteikartenprogramm, erzeugt jedoch im Ler
   - Tabellarische Gesamtschau aller Vokabeln der gewählten Lektionen oder des gesamten Korpus (Devanāgarī, IAST, Genus, deutsche Bedeutung, Tags, Leitner-Status).
   - Echtzeit-Volltextsuche und Sofortfilter nach Umfang, Band, Lektion, Leitner-Box (1–5), Fälligkeit und Wortart (Substantive, Verben, Adjektive).
   - Interaktives Detail-Panel mit vollständigen morphologischen Paradigmen (Hindi-Deklinationstabelle und Verb-Stämme mit Ergativ-Erklärung).
-  - 1-Klick-Aktion *„Diese Auswahl im Trainer üben“*: Startet sofort eine maßgeschneiderte Lerneinheit mit den gefilterten Vokabeln ohne Anki-Deck-Konfigurationsfrust.
+  - 1-Klick-Aktion *„Diese Auswahl im Trainer üben“*: Startet sofort eine massgeschneiderte Lerneinheit mit den gefilterten Vokabeln ohne Anki-Deck-Konfigurationsfrust.
   - 1-Klick TSV-Export in die Zwischenablage für Prüfungsvorbereitung und analoges Lernen.
 
 ### Phase 2: Native Sprachausgabe (✓ Implementiert / Live)

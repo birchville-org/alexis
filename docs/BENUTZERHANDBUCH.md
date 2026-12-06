@@ -11,18 +11,18 @@ Alexis unterscheidet sich grundlegend von herkömmlichen Vokabel-Cloud-Diensten 
 ### 1.1 Der Server als schreibgeschützte Basis (Read-Only)
 - **Kanonischer Datenbestand**: Die auf `docs.birchville.org/alexis/` bereitgestellte Web-App dient als statische Verteilungsbasis. Sie liefert den Programmcode und die verifizierten Kern-Wörterbücher (*Hindi bolo*, *Sanskritkurs Alois Payer*).
 - **Schreibgeschützte Server-Ansicht**: GitHub Pages ist ein rein statischer Webserver ohne Datenbank und ohne Schreib-API. In der reinen Browser-/Server-Ansicht sind Wortschatz-Prüfung (`Online prüfen`), Einzelwort-Editor und TSV-Import bewusst ausgeschaltet, damit Besucher auf einem einheitlichen, unveränderten Referenzbestand lernen.
-- **Inhaber-Kuration (Redaktions-Pipeline)**: Neue offizielle Wörterbücher oder Lektionen werden ausschließlich lokal durch den Redaktor validiert (siehe [REDAKTIONSWORKFLOW.md](REDAKTIONSWORKFLOW.md)) und über authentifizierte Git-Commits (`git push`) eingespielt.
+- **Inhaber-Kuration (Redaktions-Pipeline)**: Neue offizielle Wörterbücher oder Lektionen werden ausschliesslich lokal durch den Redaktor validiert (siehe [REDAKTIONSWORKFLOW.md](REDAKTIONSWORKFLOW.md)) und über authentifizierte Git-Commits (`git push`) eingespielt.
 
 ### 1.2 Welcher Modus passt zu meinem Anwendungsfall? (3 Use Cases)
 - **Use Case 1 — Reiner Online-Betrieb im Browser (Server-Ansicht):**
   Du übst direkt im Browser mit dem vorgegebenen, kuratierten Standard-Wortschatz vom Server (Stammdaten schreibgeschützt; Prüf- und Editierfunktionen am Wortschatz deaktiviert). Dein persönlicher Lernfortschritt (Leitner-Boxen 1–5) sowie persönliche Notizen werden dabei lokal in deinem Browser (`IndexedDB`) gespeichert.
 - **Use Case 2 — Installierte Web-App (PWA) für Offline-Lernen & individuelle Anpassungen:**
-  Du installierst Alexis aus dem Browser heraus als eigenständige App (`standalone`) und kannst komplett offline lernen. Für diesen individuellen Datensatz sind Online-Wörterbuchprüfung, Einzelwort-Editor und TSV-Import lokal freigeschaltet (`IndexedDB` mit Eintrags-Overrides). Sobald das Gerät online ist, aktualisiert sich das Basis-Korpus im Hintergrund, ohne lokale Änderungen oder Lernstände zu überschreiben *(regelmäßiges `.json`-Backup empfohlen)*.
+  Du installierst Alexis aus dem Browser heraus als eigenständige App (`standalone`) und kannst komplett offline lernen. Für diesen individuellen Datensatz sind Online-Wörterbuchprüfung, Einzelwort-Editor und TSV-Import lokal freigeschaltet (`IndexedDB` mit Eintrags-Overrides). Sobald das Gerät online ist, aktualisiert sich das Basis-Korpus im Hintergrund, ohne lokale Änderungen oder Lernstände zu überschreiben *(regelmässiges `.json`-Backup empfohlen)*.
 - **Use Case 3 — Desktop-Applikation (macOS, Windows, Linux) für dauerhafte Eigenbestände:**
   Du lädst und installierst die eigenständige Desktop-App über die [GitHub Releases](https://github.com/birchville-org/alexis/releases/latest). Sie speichert alle Daten, Korrekturen und eigene Wortlisten (`.tsv`) dauerhaft in einer lokalen `SQLite`-Datenbank auf der Festplatte.
 
 ### 1.3 Lokale Datenspeicherung & Datenschutz
-- **100 % lokal auf dem Endgerät**: Lernstände, persönliche Notizen sowie lokale Korrekturen/Importe (in PWA via `IndexedDB` und in der Desktop-App via `SQLite`) bleiben ausschließlich auf Ihrem Gerät.
+- **100 % lokal auf dem Endgerät**: Lernstände, persönliche Notizen sowie lokale Korrekturen/Importe (in PWA via `IndexedDB` und in der Desktop-App via `SQLite`) bleiben ausschliesslich auf Ihrem Gerät.
 - **Keine Server-Synchronisation**: Es werden keinerlei persönliche Lerndaten, Lernstände, Zeitstempel oder selbsterstellte Wortschätze an einen Server übertragen. Sie behalten die uneingeschränkte Kontrolle über Ihre Daten.
 
 ### 1.4 Automatische Programm-Updates
@@ -58,8 +58,8 @@ Nach dem Aufdecken der Karte zeigt eine **5-Fächer-Leiste** direkt über den Be
 
 ### Dynamische Steuerung
 - **Richtungsumkehr (Taste `r` oder Schalter `⇄`):** Schaltet jederzeit zwischen *Zielsprache ➔ Deutsch* (Verständnis) und *Deutsch ➔ Zielsprache* (aktive Reproduktion inkl. Geschlechts-Abfrage) um, ohne Kartendopplungen zu erzeugen.
-- **Reihenfolge (Taste `s` oder Schalter `🔀`):** Startet standardmäßig im Zufallsmodus (*Shuffle*) und wechselt per Klick oder Taste `s` zwischen Zufalls- und alphabetischem/curricularem Ablauf (Einstellung wird lokal gemerkt).
-- **Fälligkeitsfilter (*„Nur fällige Wiederholungen“*):** Beim Start aktiv, sodass ausschließlich nach dem 5-Boxen-Leitner-Zeitplan fällige Karten erscheinen; über das Abwählen in *Korpora & Gliederung* oder *„Alle Karten erneut durchgehen“* lässt sich jederzeit frei üben.
+- **Reihenfolge (Taste `s` oder Schalter `🔀`):** Startet standardmässig im Zufallsmodus (*Shuffle*) und wechselt per Klick oder Taste `s` zwischen Zufalls- und alphabetischem/curricularem Ablauf (Einstellung wird lokal gemerkt).
+- **Fälligkeitsfilter (*„Nur fällige Wiederholungen“*):** Beim Start aktiv, sodass ausschliesslich nach dem 5-Boxen-Leitner-Zeitplan fällige Karten erscheinen; über das Abwählen in *Korpora & Gliederung* oder *„Alle Karten erneut durchgehen“* lässt sich jederzeit frei üben.
 - **Sprachausgabe (Taste `v` oder Button `🔊`):** Liest die aktuelle Vokabel über die native Sprachengine des Betriebssystems vor.
 - **Grammatik-Schublade (Taste `g`):** Klappt bei flektierbaren Wörtern die Deklinationstabelle oder Verbstämme mit Hinweisen zur Ergativ-Syntax (*ne*) auf.
 - **Umschrift (Taste `u` oder `t`):** Blendet die wissenschaftliche IAST-Transliteration ein oder aus.
@@ -85,6 +85,7 @@ Der Reiter **Vokabelliste** bietet eine vollständige tabellarische Übersicht �
 
 - **Echtzeit-Volltextsuche mit Transliterations-Transformer:**
   - Erkennt Eingaben in Devanāgarī, IAST oder Harvard-Kyoto (`kRSNa` ➔ findet `कृष्ण` und `kṛṣṇa`).
+  - Vergleicht Umschriften Unicode-normalisiert (`NFC`) und diakritikaunabhängig (`mahaga` oder `mahãga` ➔ findet `mahãgā`, `ke piche` ➔ findet `ke pīche`).
   - Der Button **`अ ⇄ a`** im Suchfeld konvertiert den Suchbegriff auf Knopfdruck zwischen Schrift und Umschrift.
 - **Filter-Leiste:**
   - *Umfang:* Aktuelle Gliederungsauswahl vs. gesamtes Korpus.
@@ -93,7 +94,7 @@ Der Reiter **Vokabelliste** bietet eine vollständige tabellarische Übersicht �
   - *Wortart:* Filterung nach Substantiven, Verben, Adjektiven oder anderen Wortarten.
   - *Lesehilfe (`अ + IAST Interlinear`):* Optionaler Umschalter für interlineare `<ruby>`-Umschrift direkt unter Devanāgarī-Formen in der Vokabeltabelle, im Detailmodal sowie in den Substantiv-Deklinationen und Verb-Paradigmen (wird lokal im Browser via `localStorage` gespeichert).
 - **Aktionen:**
-  - **`▶️ Diese Auswahl im Trainer üben`:** Übergibt exakt die gefilterte Liste an den Trainer, um sofort eine maßgeschneiderte Lerneinheit zu starten.
+  - **`▶️ Diese Auswahl im Trainer üben`:** Übergibt exakt die gefilterte Liste an den Trainer, um sofort eine massgeschneiderte Lerneinheit zu starten.
   - **`➕ Wort hinzufügen` (PWA & Desktop-App):** Ermöglicht das direkte Erfassen neuer Vokabeln in jedem editierbaren Korpus (Hindi sowie z. B. Sanskrit). Die Umschrift in IAST oder Harvard-Kyoto wird automatisch in Devanāgarī umgewandelt; bei Hindi-Korpora holt **🔍 McGregor abfragen** englische Bedeutungen, Wortart und Genus live vom *Oxford Hindi-English Dictionary (DSAL)* als Referenz (Übernahme per Klick auf einen Treffer bzw. Vorbelegung leerer Felder bei exaktem Lemma-Treffer) sowie einen anklickbaren **DE-Vorschlag** (maschinelle Übersetzung via Google Translate, `translate.googleapis.com`), während **↗ Glosbe (DE)** das Hindi–Deutsch-Wörterbuch direkt im Browser-Tab öffnet und die deutsche Übersetzung direkt eingetragen sowie lokal gespeichert wird.
   - **`📥 TSV herunterladen`:** Speichert den gefilterten Datenbestand als `.tsv`-Datei.
   - **`📋 Als TSV kopieren`:** Kopiert die Tabelle für Tabellenkalkulationen in die Zwischenablage.
@@ -114,7 +115,7 @@ Im Reiter **Korpora & Gliederung** bestimmen Sie, welche Lehrwerke und Lektionen
 
 ## 5. Wörterbuch-Hub
 
-Der Reiter **Wörterbuch** bündelt Online-Wörterbücher für beide Korpussprachen und wählt standardmäßig die Sprache des aktiven Lehrwerks:
+Der Reiter **Wörterbuch** bündelt Online-Wörterbücher für beide Korpussprachen und wählt standardmässig die Sprache des aktiven Lehrwerks:
 - **Hindi (Wiktionary & DSAL)**: Inline-Definitionen über die Wiktionary REST API (inkl. Hybrid-Hindi-Transliteration mit Ohala-Schwa-Tilgung, voller Nukta-Unterstützung und einheitlichem IAST `ṃ`, z. B. `kitāb` -> `किताब`) sowie Direktlinks zu *McGregor (Oxford Hindi-English Dictionary)*, *Glosbe (Hindi–Deutsch)* (`de.glosbe.com/hi/de`) und *Platts (Classical Hindi & Urdu)* auf DSAL Chicago.
 - **Sanskrit (MW, PW, DCS & NWS)**: Parallele Inline-Abfrage von *Monier-Williams (EN)* und *Böhtlingk Petersburger Wörterbuch (DE)* über das *Cologne Sanskrit Lexicon* (inkl. IAST-/HK-/Devanāgarī-zu-SLP1-Normalisierung) sowie Direktlinks zum *Digital Corpus of Sanskrit (DCS)* und zum *Nachtragswörterbuch des Sanskrit (NWS Halle)*.
 
@@ -165,4 +166,4 @@ hb1	1	किताब	kitāb	noun	f	Buch	substantive	< Arab./Pers.
 - **gender:** Grammatisches Geschlecht (`m`, `f`, `n`, `m/f` oder `-`).
 - **meaning_de:** Deutsche Bedeutung (mehrere Bedeutungen durch Semikolon trennen).
 - **tags:** Optionale Schlagworte, durch Semikolon getrennt.
-- **notes:** Optionales Freitextfeld (9. Spalte, z. B. Etymologie, Rektion, Eselsbrücke). Bisherige 8-Spalten-Dateien ohne `notes` bleiben kompatibel; beim Export fließen kuratierte Hinweise und persönliche Lernnotizen hier zusammen (ohne Tabs/Zeilenumbrüche, kompatibel mit Anki).
+- **notes:** Optionales Freitextfeld (9. Spalte, z. B. Etymologie, Rektion, Eselsbrücke). Bisherige 8-Spalten-Dateien ohne `notes` bleiben kompatibel; beim Export fliessen kuratierte Hinweise und persönliche Lernnotizen hier zusammen (ohne Tabs/Zeilenumbrüche, kompatibel mit Anki).

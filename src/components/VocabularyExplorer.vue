@@ -441,7 +441,7 @@
               </svg>
             </button>
           </div>
-          <button class="modal-close-btn" @click="closeEntryDetail" title="Schließen">✕</button>
+          <button class="modal-close-btn" @click="closeEntryDetail" title="Schliessen">✕</button>
         </div>
 
         <div class="modal-body">
@@ -733,7 +733,7 @@
             ▶️ Diese Vokabel im Trainer üben
           </button>
           <button class="btn-outline" @click="closeEntryDetail">
-            Schließen
+            Schliessen
           </button>
         </div>
       </div>
@@ -854,7 +854,7 @@
               {{ auditApplying ? "Speichert…" : `✓ Freigeben & Korrekturen anwenden (${selectedFindingKeys.length})` }}
             </button>
             <button class="btn-outline" @click="closeAuditModal">
-              Schließen
+              Schliessen
             </button>
           </template>
         </div>
@@ -939,7 +939,7 @@
             {{ deltaApplying ? "Speichert…" : `✓ Freigeben & Korrekturen anwenden (${selectedDeltaIds.length})` }}
           </button>
           <button type="button" class="btn-outline" @click="showDeltaModal = false">
-            Schließen
+            Schliessen
           </button>
         </div>
       </div>
@@ -1173,7 +1173,7 @@
             :disabled="savingNewEntry"
             @click="saveNewEntry(false)"
           >
-            {{ savingNewEntry ? "Speichert…" : "✓ Speichern & schließen" }}
+            {{ savingNewEntry ? "Speichert…" : "✓ Speichern & schliessen" }}
           </button>
           <button type="button" class="btn-outline" @click="showAddModal = false">
             Abbrechen
@@ -1430,6 +1430,14 @@ function isDue(item: StudyCardItem): boolean {
   return item.next_due <= nowIso;
 }
 
+function nfcLower(text: string): string {
+  return text.normalize("NFC").toLowerCase();
+}
+
+function foldLatinDiacritics(text: string): string {
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
 // Filtered & Sorted Entries
 const filteredEntries = computed(() => {
   let list = allEntries.value;
@@ -1500,38 +1508,46 @@ const filteredEntries = computed(() => {
     });
   }
 
-  // 7. Full-text Search Query (with automatic IAST/HK <-> Devanagari matching)
+  // 7. Full-text Search Query (with automatic IAST/HK <-> Devanagari & NFC/diacritic folding)
   if (searchQuery.value.trim()) {
     const qRaw = searchQuery.value.trim();
-    const q = qRaw.toLowerCase();
-    const qDevaHk = hkToDevanagariSync(qRaw);
-    const qDevaIast = iastToDevanagariSync(qRaw);
-    const qIast = hkToIast(qRaw).toLowerCase();
+    const q = nfcLower(qRaw);
+    const qDevaHk = hkToDevanagariSync(qRaw).normalize("NFC");
+    const qDevaIast = iastToDevanagariSync(qRaw).normalize("NFC");
+    const qIast = nfcLower(hkToIast(qRaw));
+    const qFolded = !/[\u0900-\u097f]/u.test(qRaw)
+      ? foldLatinDiacritics(qRaw)
+      : "";
 
     list = list.filter((e) => {
+      const nativeNfc = e.lemma_native.normalize("NFC");
       if (
-        e.lemma_native.toLowerCase().includes(q) ||
-        (qDevaHk && e.lemma_native.includes(qDevaHk)) ||
-        (qDevaIast && e.lemma_native.includes(qDevaIast))
+        nativeNfc.toLowerCase().includes(q) ||
+        (qDevaHk && nativeNfc.includes(qDevaHk)) ||
+        (qDevaIast && nativeNfc.includes(qDevaIast))
       ) {
         return true;
       }
+      const translitNfc = nfcLower(e.lemma_translit);
       if (
-        e.lemma_translit.toLowerCase().includes(q) ||
-        (qIast && e.lemma_translit.toLowerCase().includes(qIast))
+        translitNfc.includes(q) ||
+        (qIast && translitNfc.includes(qIast)) ||
+        (qFolded && foldLatinDiacritics(e.lemma_translit).includes(qFolded))
       ) {
         return true;
       }
-      if (e.definitions.some((d) => d.meaning.toLowerCase().includes(q))) {
+      if (e.definitions.some((d) => nfcLower(d.meaning).includes(q))) {
         return true;
       }
       if (
-        e.definitions.some((d) => (d.notes || "").toLowerCase().includes(q)) ||
-        (e.user_note || "").toLowerCase().includes(q)
+        e.definitions.some((d) => nfcLower(d.notes || "").includes(q)) ||
+        nfcLower(e.user_note || "").includes(q)
       ) {
         return true;
       }
-      if (e.tags?.some((t) => t.toLowerCase().includes(q))) return true;
+      if (e.tags?.some((t) => nfcLower(t).includes(q))) {
+        return true;
+      }
       if (e.pos?.toLowerCase().includes(q)) return true;
       return false;
     });
