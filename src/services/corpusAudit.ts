@@ -1,3 +1,7 @@
+import {
+  fetchWithTimeout,
+  lookupMcGregorExact,
+} from "../providers/hindiDictionary";
 import { iastToSlp1 } from "../providers/monierWilliams";
 import type { StudyCardItem } from "../types";
 import {
@@ -94,6 +98,60 @@ const HINDI_REQUIRED_MARKERS: Array<[RegExp, RegExp, string]> = [
   [/फ़/, /f/i, "Nukta f (फ़)"],
 ];
 
+async function resolveHindiFallbackMcGregor(
+  entry: StudyCardItem,
+  headword: string,
+  mcgregorUrl: string,
+  wiktionaryMsg: string,
+  signal?: AbortSignal,
+): Promise<AuditFinding | null> {
+  const mcEntries = await lookupMcGregorExact(headword, signal);
+  if (mcEntries === null) return null;
+  if (mcEntries.length === 0) {
+    return {
+      entryId: entry.entry_id,
+      lemmaNative: entry.lemma_native,
+      lemmaTranslit: entry.lemma_translit,
+      currentPos: entry.pos,
+      currentGender: entry.gender,
+      issueType: "not_found",
+      message: wiktionaryMsg,
+      lookupUrl: mcgregorUrl,
+      lookupLabel: "↗ McGregor (DSAL)",
+    };
+  }
+  const exactHits = mcEntries.filter(
+    (e) => e.headwordDeva.normalize("NFC") === headword.normalize("NFC"),
+  );
+  const mcPosList = [
+    ...new Set(
+      exactHits
+        .flatMap((e) => e.posList)
+        .filter((v): v is string => Boolean(v)),
+    ),
+  ];
+  const currentPos = canonicalPos(entry.pos);
+  if (
+    mcPosList.length === 1 &&
+    currentPos &&
+    !isPosCompatible(currentPos, mcPosList)
+  ) {
+    return {
+      entryId: entry.entry_id,
+      lemmaNative: entry.lemma_native,
+      lemmaTranslit: entry.lemma_translit,
+      currentPos: entry.pos,
+      currentGender: entry.gender,
+      issueType: "pos_mismatch",
+      message: `Wortart „${entry.pos}“ weicht von McGregor (${mcPosList.join(", ")}) ab.`,
+      suggestedPos: mcPosList[0],
+      lookupUrl: mcgregorUrl,
+      lookupLabel: "↗ McGregor (DSAL)",
+    };
+  }
+  return null;
+}
+
 async function auditHindiEntry(
   entry: StudyCardItem,
   signal?: AbortSignal,
@@ -147,22 +205,20 @@ async function auditHindiEntry(
   if (/\s/.test(headword)) return findings;
 
   try {
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(headword)}`,
-      { signal },
+      6000,
+      signal,
     );
     if (!res.ok) {
-      findings.push({
-        entryId: entry.entry_id,
-        lemmaNative: entry.lemma_native,
-        lemmaTranslit: entry.lemma_translit,
-        currentPos: entry.pos,
-        currentGender: entry.gender,
-        issueType: "not_found",
-        message: `„${headword}“ nicht in Wiktionary (hi) gefunden.`,
-        lookupUrl: mcgregorUrl,
-        lookupLabel: "↗ McGregor (DSAL)",
-      });
+      const fallbackFinding = await resolveHindiFallbackMcGregor(
+        entry,
+        headword,
+        mcgregorUrl,
+        `„${headword}“ weder in Wiktionary (hi) noch in McGregor (DSAL) gefunden.`,
+        signal,
+      );
+      if (fallbackFinding) findings.push(fallbackFinding);
       return findings;
     }
 
@@ -172,17 +228,14 @@ async function auditHindiEntry(
     >;
     const hiEntries = data.hi ?? [];
     if (hiEntries.length === 0) {
-      findings.push({
-        entryId: entry.entry_id,
-        lemmaNative: entry.lemma_native,
-        lemmaTranslit: entry.lemma_translit,
-        currentPos: entry.pos,
-        currentGender: entry.gender,
-        issueType: "not_found",
-        message: `Kein Hindi-Abschnitt für „${headword}“ auf Wiktionary.`,
-        lookupUrl: mcgregorUrl,
-        lookupLabel: "↗ McGregor (DSAL)",
-      });
+      const fallbackFinding = await resolveHindiFallbackMcGregor(
+        entry,
+        headword,
+        mcgregorUrl,
+        `Kein Hindi-Abschnitt für „${headword}“ in Wiktionary und kein Treffer in McGregor (DSAL).`,
+        signal,
+      );
+      if (fallbackFinding) findings.push(fallbackFinding);
       return findings;
     }
 
@@ -210,7 +263,13 @@ async function auditHindiEntry(
       });
     }
   } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    if (
+      err instanceof DOMException &&
+      err.name === "AbortError" &&
+      signal?.aborted
+    ) {
+      throw err;
+    }
   }
 
   return findings;
@@ -253,7 +312,7 @@ async function auditSanskritEntry(
 
   try {
     const apiUrl = `https://www.sanskrit-lexicon.uni-koeln.de/scans/csl-apidev/getword.php?dict=mw&key=${encodeURIComponent(slp1Key)}&input=slp1&output=deva`;
-    const res = await fetch(apiUrl, { signal });
+    const res = await fetchWithTimeout(apiUrl, 6000, signal);
     if (!res.ok) return findings;
     const html = await res.text();
     if (/<h2>\s*not found:/i.test(html)) {
@@ -293,7 +352,13 @@ async function auditSanskritEntry(
       }
     }
   } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    if (
+      err instanceof DOMException &&
+      err.name === "AbortError" &&
+      signal?.aborted
+    ) {
+      throw err;
+    }
   }
 
   return findings;

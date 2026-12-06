@@ -95,6 +95,7 @@ export interface McGregorEntry {
   headwordTranslit: string;
   etymology: string;
   pos: string;
+  posList: string[];
   gender: "m" | "f" | "m/f" | null;
   englishSummary: string;
 }
@@ -111,6 +112,7 @@ export interface McGregorLookupResult {
 function parseMcGregorGrammar(rawMeta: string): {
   etymology: string;
   pos: string;
+  posList: string[];
   gender: "m" | "f" | "m/f" | null;
 } {
   let meta = rawMeta;
@@ -130,31 +132,105 @@ function parseMcGregorGrammar(rawMeta: string): {
     gender = "m";
   }
 
-  let pos = "";
-  if (/\bv\.\s*[ti]\.|\bv\.(?!\w)/iu.test(meta)) {
-    pos = "verb";
-  } else if (/\badj\./iu.test(meta)) {
-    pos = "adj";
-  } else if (/\badv\./iu.test(meta)) {
-    pos = "adv";
-  } else if (/\bpron\./iu.test(meta)) {
-    pos = "pron";
-  } else if (/\bpostp\./iu.test(meta)) {
-    pos = "postp";
-  } else if (/\bconj\./iu.test(meta)) {
-    pos = "conj";
-  } else if (/\binterj\./iu.test(meta)) {
-    pos = "interj";
-  } else if (/\bnum\./iu.test(meta)) {
-    pos = "num";
-  } else if (gender) {
-    pos = "noun";
+  const posRules: Array<[RegExp, string]> = [
+    [/\bv\.\s*[ti]\.|\bv\.(?!\w)/iu, "verb"],
+    [/\badj\./iu, "adj"],
+    [/\badv\./iu, "adv"],
+    [/\bpron\./iu, "pron"],
+    [/\bpostp\./iu, "postp"],
+    [/\bconj\./iu, "conj"],
+    [/\binterj\./iu, "interj"],
+    [/\bnum\./iu, "num"],
+  ];
+  const posList: string[] = [];
+  for (const [re, tag] of posRules) {
+    if (re.test(meta) && !posList.includes(tag)) {
+      posList.push(tag);
+    }
+  }
+  if (gender && !posList.includes("noun")) {
+    posList.push("noun");
   }
 
-  return { etymology, pos, gender };
+  return { etymology, pos: posList[0] ?? "", posList, gender };
 }
 
-function parseMcGregorHtml(html: string): McGregorEntry[] {
+function summarizeEnglish(rawDef: string): string {
+  const cleaned = rawDef.replace(/\s+/g, " ").trim();
+  return cleaned.length > 360 ? `${cleaned.slice(0, 357).trimEnd()}…` : cleaned;
+}
+
+function parseDefaultMcGregorBlock(
+  block: Element,
+  targetDeva?: string,
+): McGregorEntry | null {
+  const targetNfc = targetDeva?.trim().normalize("NFC");
+  const childNodes = Array.from(block.childNodes);
+  for (let i = 0; i < childNodes.length; i++) {
+    const node = childNodes[i];
+    if (
+      node.nodeType !== 1 ||
+      (node as Element).tagName.toLowerCase() !== "b"
+    ) {
+      continue;
+    }
+    const bDeva = ((node as Element).textContent || "")
+      .replace(/[,.;।]+$/u, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!bDeva) continue;
+
+    const preText = childNodes
+      .slice(0, i)
+      .map((n) => n.textContent || "")
+      .join("");
+    const isLead = preText.trim() === "";
+    const isSubHead = /(?:^|[.—–;]\s*)$/u.test(preText);
+    if (
+      !isLead &&
+      !(isSubHead && (!targetNfc || bDeva.normalize("NFC") === targetNfc))
+    ) {
+      continue;
+    }
+
+    const afterRaw = childNodes
+      .slice(i + 1)
+      .map((n) => n.textContent || "")
+      .join("")
+      .replace(/\s+/g, " ")
+      .trim();
+    const dashCut = afterRaw.search(/\s+—\s+/u);
+    const snippet = dashCut >= 0 ? afterRaw.slice(0, dashCut) : afterRaw;
+    const gramMatch =
+      /(?:^|[\s,])(?:\[[^\]]+\],?\s*)?(?:(?:m\.\s*f\.|m\/f|m\.|f\.|adj\.|adv\.|v\.\s*[ti]\.|v\.|interj\.|pron\.|postp\.|conj\.|num\.)(?:[,\s]|&\s*|\band\s+)*)+/iu.exec(
+        snippet,
+      );
+    const metaEnd = gramMatch ? gramMatch.index + gramMatch[0].length : 0;
+    const metaText = snippet.slice(0, metaEnd);
+    const defText = snippet.slice(metaEnd);
+    const headwordTranslit =
+      isLead && metaEnd > 0
+        ? snippet
+            .slice(0, gramMatch?.index ?? 0)
+            .replace(/\[[^\]]+\]/g, "")
+            .replace(/[,.;\s]+$/g, "")
+            .trim()
+        : "";
+    const { etymology, pos, posList, gender } = parseMcGregorGrammar(metaText);
+    return {
+      headwordDeva: bDeva,
+      headwordTranslit,
+      etymology,
+      pos,
+      posList,
+      gender,
+      englishSummary: summarizeEnglish(defText),
+    };
+  }
+  return null;
+}
+
+function parseMcGregorHtml(html: string, targetDeva?: string): McGregorEntry[] {
   if (typeof DOMParser === "undefined") return [];
   const doc = new DOMParser().parseFromString(html, "text/html");
   const blocks = Array.from(doc.querySelectorAll("div.px-4"));
@@ -162,7 +238,14 @@ function parseMcGregorHtml(html: string): McGregorEntry[] {
 
   for (const block of blocks) {
     const hw = block.querySelector("hw");
-    if (!hw) continue;
+    if (!hw) {
+      const defaultEntry = parseDefaultMcGregorBlock(block, targetDeva);
+      if (defaultEntry) {
+        entries.push(defaultEntry);
+        if (entries.length >= 5) break;
+      }
+      continue;
+    }
 
     const headwordDeva = (
       hw.querySelector("deva")?.textContent ||
@@ -221,20 +304,16 @@ function parseMcGregorHtml(html: string): McGregorEntry[] {
       }
     }
 
-    const { etymology, pos, gender } = parseMcGregorGrammar(metaText);
-    const cleanedDef = defText.replace(/\s+/g, " ").trim();
-    const englishSummary =
-      cleanedDef.length > 360
-        ? `${cleanedDef.slice(0, 357).trimEnd()}…`
-        : cleanedDef;
+    const { etymology, pos, posList, gender } = parseMcGregorGrammar(metaText);
 
     entries.push({
       headwordDeva,
       headwordTranslit,
       etymology,
       pos,
+      posList,
       gender,
-      englishSummary,
+      englishSummary: summarizeEnglish(defText),
     });
 
     if (entries.length >= 5) break;
@@ -243,16 +322,39 @@ function parseMcGregorHtml(html: string): McGregorEntry[] {
   return entries;
 }
 
+export async function fetchWithTimeout(
+  url: string,
+  timeoutMs: number,
+  externalSignal?: AbortSignal,
+): Promise<Response> {
+  if (externalSignal?.aborted) {
+    throw new DOMException("The operation was aborted.", "AbortError");
+  }
+  const controller = new AbortController();
+  const onExternalAbort = () => controller.abort();
+  externalSignal?.addEventListener("abort", onExternalAbort, { once: true });
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } catch (err: unknown) {
+    if (externalSignal?.aborted) {
+      throw new DOMException("The operation was aborted.", "AbortError");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    externalSignal?.removeEventListener("abort", onExternalAbort);
+  }
+}
+
 async function fetchHindiGermanSuggestion(
   devaQuery: string,
 ): Promise<string | undefined> {
   const clean = devaQuery.trim();
   if (!clean) return undefined;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4000);
   try {
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=hi&tl=de&dt=t&dt=bd&q=${encodeURIComponent(clean)}`;
-    const res = await fetch(url, { signal: controller.signal });
+    const res = await fetchWithTimeout(url, 4000);
     if (!res.ok) return undefined;
     const data = (await res.json()) as unknown;
     if (!Array.isArray(data)) return undefined;
@@ -293,8 +395,57 @@ async function fetchHindiGermanSuggestion(
     return terms.length > 0 ? terms.slice(0, 4).join("; ") : undefined;
   } catch {
     return undefined;
-  } finally {
-    clearTimeout(timer);
+  }
+}
+
+async function fetchMcGregorWithFallback(
+  searchTerm: string,
+  signal?: AbortSignal,
+): Promise<{ entries: McGregorEntry[]; sourceUrl: string }> {
+  const encoded = encodeURIComponent(searchTerm);
+  const exactUrl = `https://dsal.uchicago.edu/cgi-bin/app/mcgregor_query.py?qs=${encoded}&searchhws=yes&matchtype=exact`;
+  const defaultUrl = `https://dsal.uchicago.edu/cgi-bin/app/mcgregor_query.py?qs=${encoded}&matchtype=default`;
+
+  if (typeof DOMParser === "undefined") {
+    throw new Error("DOMParser nicht verfügbar");
+  }
+
+  const exactRes = await fetchWithTimeout(exactUrl, 6000, signal);
+  if (!exactRes.ok) {
+    throw new Error(`HTTP ${exactRes.status}`);
+  }
+  const exactHtml = await exactRes.text();
+  const exactEntries = parseMcGregorHtml(exactHtml, searchTerm);
+  if (exactEntries.length > 0) {
+    return { entries: exactEntries, sourceUrl: exactUrl };
+  }
+
+  const fallbackRes = await fetchWithTimeout(defaultUrl, 6000, signal);
+  if (!fallbackRes.ok) {
+    throw new Error(`HTTP ${fallbackRes.status}`);
+  }
+  const fallbackHtml = await fallbackRes.text();
+  return {
+    entries: parseMcGregorHtml(fallbackHtml, searchTerm),
+    sourceUrl: defaultUrl,
+  };
+}
+
+export async function lookupMcGregorExact(
+  devaQuery: string,
+  signal?: AbortSignal,
+): Promise<McGregorEntry[] | null> {
+  const clean = devaQuery.trim();
+  if (!clean) return [];
+  if (typeof DOMParser === "undefined") return null;
+  try {
+    const { entries } = await fetchMcGregorWithFallback(clean, signal);
+    return entries;
+  } catch (err: unknown) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      if (signal?.aborted) throw err;
+    }
+    return null;
   }
 }
 
@@ -305,14 +456,13 @@ export async function lookupMcGregor(
   const queryDeva = await resolveDevanagariQuery(clean);
   const queryIast = await resolveIastQuery(clean);
   const searchTerm = queryDeva || clean;
-  const exactUrl = `https://dsal.uchicago.edu/cgi-bin/app/mcgregor_query.py?qs=${encodeURIComponent(searchTerm)}&searchhws=yes&matchtype=exact`;
-  const defaultUrl = `https://dsal.uchicago.edu/cgi-bin/app/mcgregor_query.py?qs=${encodeURIComponent(searchTerm)}&matchtype=default`;
+  const fallbackSourceUrl = `https://dsal.uchicago.edu/cgi-bin/app/mcgregor_query.py?qs=${encodeURIComponent(searchTerm)}&searchhws=yes&matchtype=exact`;
 
   if (!searchTerm) {
     return {
       queryDeva: "",
       queryIast: "",
-      sourceUrl: exactUrl,
+      sourceUrl: fallbackSourceUrl,
       entries: [],
     };
   }
@@ -320,34 +470,12 @@ export async function lookupMcGregor(
   const dePromise = fetchHindiGermanSuggestion(searchTerm);
 
   try {
-    const exactRes = await fetch(exactUrl);
-    if (!exactRes.ok) {
-      throw new Error(`HTTP ${exactRes.status}`);
-    }
-    const exactHtml = await exactRes.text();
-    let entries = parseMcGregorHtml(exactHtml);
-    if (entries.length > 0) {
-      const germanSuggestion = await dePromise;
-      return {
-        queryDeva: searchTerm,
-        queryIast,
-        sourceUrl: exactUrl,
-        entries,
-        ...(germanSuggestion ? { germanSuggestion } : {}),
-      };
-    }
-
-    const fallbackRes = await fetch(defaultUrl);
-    if (!fallbackRes.ok) {
-      throw new Error(`HTTP ${fallbackRes.status}`);
-    }
-    const fallbackHtml = await fallbackRes.text();
-    entries = parseMcGregorHtml(fallbackHtml);
+    const { entries, sourceUrl } = await fetchMcGregorWithFallback(searchTerm);
     const germanSuggestion = await dePromise;
     return {
       queryDeva: searchTerm,
       queryIast,
-      sourceUrl: defaultUrl,
+      sourceUrl,
       entries,
       ...(germanSuggestion ? { germanSuggestion } : {}),
     };
@@ -356,7 +484,7 @@ export async function lookupMcGregor(
     return {
       queryDeva: searchTerm,
       queryIast,
-      sourceUrl: exactUrl,
+      sourceUrl: fallbackSourceUrl,
       entries: [],
       ...(germanSuggestion ? { germanSuggestion } : {}),
       error:

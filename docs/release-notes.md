@@ -1,5 +1,17 @@
 # Release Notes — Alexis (Ἀλέξις / Lexis)
 
+## v0.11.4 (2026-12-06)
+
+### Datenintegrität & Kernfunktionen
+- **McGregor-Fallback in der Hindi-Online-Prüfung (`src/providers/hindiDictionary.ts`, `src/services/corpusAudit.ts`):**
+  - Fehlt ein Hindi-Wort im englischen Wiktionary (`not_found` oder fehlender `hi`-Abschnitt), prüft die Online-Prüfung über `lookupMcGregorExact` -> `fetchMcGregorWithFallback` automatisch gegen DSAL McGregor nach (`searchhws=yes&matchtype=exact` mit Fallback auf `matchtype=default` inklusive Sub-Lemma-Erkennung via `parseDefaultMcGregorBlock`, z. B. für `नमस्ते`). Nur wenn beide Quellen keinen Treffer liefern, wird eine Warnung ausgegeben.
+  - `parseMcGregorGrammar` erfasst alle erkannten Wortarten als `posList: string[]`; `resolveHindiFallbackMcGregor` meldet `pos_mismatch` gegen McGregor nur bei exaktem Lemma-Treffer und eindeutiger Wortart (`posList.length === 1`).
+
+### Plattform- & Backend-Stabilität
+- **Netzwerk-Timeouts im Audit & Wörterbuch (`src/providers/hindiDictionary.ts`, `src/services/corpusAudit.ts`):** Gemeinsamer `fetchWithTimeout`-Helfer (6 s für DSAL McGregor, Wiktionary und Cologne MW; 4 s für Google Translate) mit sauberer Weiterleitung externer Abbruchsignale (`AbortError`), sodass hängende Requests keine Prüf-Batches blockieren.
+
+---
+
 ## v0.11.3 (2026-12-06)
 
 ### Datenintegrität & Kernfunktionen
