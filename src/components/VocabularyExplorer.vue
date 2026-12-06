@@ -2448,7 +2448,7 @@ async function copyAsTSV() {
 .vocabulary-explorer {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 1.5rem 1rem 3rem 1rem;
+  padding: 0 0 2rem 0;
 }
 
 /* Header */
@@ -2722,7 +2722,7 @@ async function copyAsTSV() {
 .scholarly-table th {
   background: var(--bg-surface);
   color: var(--text-primary);
-  padding: 0.85rem 1rem;
+  padding: 0.75rem 0.7rem;
   font-weight: 600;
   font-size: 0.85rem;
   border-bottom: 1px solid var(--border-subtle);
@@ -2730,7 +2730,7 @@ async function copyAsTSV() {
 }
 
 .scholarly-table td {
-  padding: 0.85rem 1rem;
+  padding: 0.75rem 0.7rem;
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: middle;
 }
@@ -2856,6 +2856,8 @@ async function copyAsTSV() {
 
 .item-tags {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.35rem;
   margin-top: 0.25rem;
 }
@@ -2866,6 +2868,17 @@ async function copyAsTSV() {
   background: var(--bg-surface);
   padding: 0.1rem 0.35rem;
   border-radius: 3px;
+  white-space: nowrap;
+}
+
+.col-meaning {
+  min-width: 170px;
+}
+
+.col-actions {
+  width: 64px;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .origin-label {
@@ -3213,6 +3226,7 @@ async function copyAsTSV() {
   border: 1px solid var(--border-subtle);
   border-radius: 4px;
   padding: 0.05rem 0.35rem;
+  white-space: nowrap;
 }
 
 .modal-user-note {

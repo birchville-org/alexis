@@ -1,5 +1,14 @@
 # Release Notes — Alexis (Ἀλέξις / Lexis)
 
+## v0.11.2 (2026-12-06)
+
+### Performance & Rendering
+- **Breite & Spalten-Layout im Vokabel-Explorer (`src/App.vue`, `src/components/VocabularyExplorer.vue`):**
+  - Für den Tab **Vokabelliste** nutzt `<main class="app-main">` nun `.app-main-wide` (`max-width: 75rem`), während die übrigen Tabs auf `54rem` bleiben.
+  - Doppeltes horizontales Aussenpadding auf `.vocabulary-explorer` entfernt, Zellenpadding der `.scholarly-table` gestrafft (`0.75rem 0.7rem`), `.col-actions` (`64px`, zentriert) sowie `.col-meaning` (`min-width: 170px`) ergänzt und `.tag-pill`/`.note-pill` mit `white-space: nowrap` (inklusive `flex-wrap: wrap` auf `.item-tags`) versehen, sodass die Spalte **Details** nicht mehr abgeschnitten wird und `📝 Notiz` einzeilig bleibt.
+
+---
+
 ## v0.11.1 (2026-12-06)
 
 ### Datenintegrität & Kernfunktionen
