@@ -1,5 +1,17 @@
 # Release Notes — Alexis (Ἀλέξις / Lexis)
 
+## v0.11.1 (2026-12-06)
+
+### Datenintegrität & Kernfunktionen
+- **Paralleler DE-Vorschlag & Glosbe-Direktlinks (`src/providers/hindiDictionary.ts`, `src/components/VocabularyExplorer.vue`):**
+  - Im Dialog **`➕ Wort hinzufügen`** fragt `lookupMcGregor` parallel den Hindi->Deutsch-Endpunkt (`translate.googleapis.com/translate_a/single?client=gtx`, 4-Sekunden-`AbortController`-Timeout) ab und zeigt bis zu 4 deduplizierte Treffer als anklickbaren Chip **`DE-Vorschlag (Google Translate, maschinell)`**, ohne bestehende Benutzereingaben zu überschreiben.
+  - Direktlink **`↗ Glosbe (DE)`** (`https://de.glosbe.com/hi/de/<Devanāgarī>`) neben **🔍 McGregor abfragen** sowie **`↗ Glosbe (Hindi–Deutsch)`** im **Wörterbuch-Hub**.
+
+### Plattform- & Backend-Stabilität
+- **Dokumentation aktualisiert (`docs/BENUTZERHANDBUCH.md`):** Ergänzt in Abschnitt 3 und Abschnitt 5 den transparenten Hinweis zur maschinellen Quelle des DE-Vorschlags (Google Translate) sowie zu den Glosbe-Direktlinks.
+
+---
+
 ## v0.11.0 (2026-12-05)
 
 ### Datenintegrität & Kernfunktionen

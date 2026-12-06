@@ -59,6 +59,10 @@ async function resolveIastQuery(raw: string): Promise<string> {
     : clean.toLowerCase();
 }
 
+export function buildGlosbeHindiDeUrl(devaTerm: string): string {
+  return `https://de.glosbe.com/hi/de/${encodeURIComponent(devaTerm.trim())}`;
+}
+
 function buildExternalLinks(
   devaQuery: string,
   iastQuery: string,
@@ -70,6 +74,10 @@ function buildExternalLinks(
     {
       label: "↗ McGregor (Oxford Hindi-English, DSAL)",
       url: `https://dsal.uchicago.edu/cgi-bin/app/mcgregor_query.py?qs=${encodeURIComponent(dsalDeva)}&matchtype=default`,
+    },
+    {
+      label: "↗ Glosbe (Hindi–Deutsch)",
+      url: buildGlosbeHindiDeUrl(dsalDeva),
     },
     {
       label: "↗ Platts (Classical Hindi & Urdu, DSAL)",
@@ -96,6 +104,7 @@ export interface McGregorLookupResult {
   queryIast: string;
   sourceUrl: string;
   entries: McGregorEntry[];
+  germanSuggestion?: string;
   error?: string;
 }
 
@@ -234,6 +243,61 @@ function parseMcGregorHtml(html: string): McGregorEntry[] {
   return entries;
 }
 
+async function fetchHindiGermanSuggestion(
+  devaQuery: string,
+): Promise<string | undefined> {
+  const clean = devaQuery.trim();
+  if (!clean) return undefined;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=hi&tl=de&dt=t&dt=bd&q=${encodeURIComponent(clean)}`;
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return undefined;
+    const data = (await res.json()) as unknown;
+    if (!Array.isArray(data)) return undefined;
+
+    const terms: string[] = [];
+    const seen = new Set<string>();
+    const addTerm = (raw: unknown) => {
+      if (typeof raw !== "string") return;
+      const t = raw.trim();
+      if (!t || t === clean) return;
+      const key = t.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      terms.push(t);
+    };
+
+    if (Array.isArray(data[0])) {
+      const primary = data[0]
+        .map((seg) =>
+          Array.isArray(seg) && typeof seg[0] === "string" ? seg[0] : "",
+        )
+        .join("")
+        .trim();
+      addTerm(primary);
+    }
+
+    if (Array.isArray(data[1])) {
+      for (const group of data[1]) {
+        if (!Array.isArray(group) || !Array.isArray(group[1])) continue;
+        for (const cand of group[1]) {
+          addTerm(cand);
+          if (terms.length >= 4) break;
+        }
+        if (terms.length >= 4) break;
+      }
+    }
+
+    return terms.length > 0 ? terms.slice(0, 4).join("; ") : undefined;
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function lookupMcGregor(
   rawQuery: string,
 ): Promise<McGregorLookupResult> {
@@ -253,6 +317,8 @@ export async function lookupMcGregor(
     };
   }
 
+  const dePromise = fetchHindiGermanSuggestion(searchTerm);
+
   try {
     const exactRes = await fetch(exactUrl);
     if (!exactRes.ok) {
@@ -261,11 +327,13 @@ export async function lookupMcGregor(
     const exactHtml = await exactRes.text();
     let entries = parseMcGregorHtml(exactHtml);
     if (entries.length > 0) {
+      const germanSuggestion = await dePromise;
       return {
         queryDeva: searchTerm,
         queryIast,
         sourceUrl: exactUrl,
         entries,
+        ...(germanSuggestion ? { germanSuggestion } : {}),
       };
     }
 
@@ -275,18 +343,22 @@ export async function lookupMcGregor(
     }
     const fallbackHtml = await fallbackRes.text();
     entries = parseMcGregorHtml(fallbackHtml);
+    const germanSuggestion = await dePromise;
     return {
       queryDeva: searchTerm,
       queryIast,
       sourceUrl: defaultUrl,
       entries,
+      ...(germanSuggestion ? { germanSuggestion } : {}),
     };
   } catch (err: unknown) {
+    const germanSuggestion = await dePromise;
     return {
       queryDeva: searchTerm,
       queryIast,
       sourceUrl: exactUrl,
       entries: [],
+      ...(germanSuggestion ? { germanSuggestion } : {}),
       error:
         err instanceof Error
           ? `McGregor-Abruf fehlgeschlagen (${err.message}).`

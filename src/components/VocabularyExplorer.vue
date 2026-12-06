@@ -989,6 +989,16 @@
               >
                 {{ mcgregorLoading ? "Fragt ab…" : "🔍 McGregor abfragen" }}
               </button>
+              <a
+                v-if="isHindi && addGlosbeUrl"
+                :href="addGlosbeUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-outline add-lookup-btn"
+                title="Hindi–Deutsch auf de.glosbe.com im neuen Tab öffnen"
+              >
+                ↗ Glosbe (DE)
+              </a>
             </div>
 
             <div class="entry-edit-grid">
@@ -1026,6 +1036,20 @@
                 >
                   ↗ McGregor öffnen
                 </a>
+              </div>
+              <div
+                v-if="!mcgregorLoading && mcgregorResult?.germanSuggestion"
+                class="mcgregor-de-row"
+              >
+                <span class="mcgregor-de-label">DE-Vorschlag (Google Translate, maschinell):</span>
+                <button
+                  type="button"
+                  class="mcgregor-de-chip"
+                  @click="applyGermanSuggestion(mcgregorResult.germanSuggestion)"
+                  title="Maschinelle Hindi–Deutsch-Übersetzung via Google Translate; klicken zum Übernehmen ins Bedeutungsfeld"
+                >
+                  + {{ mcgregorResult.germanSuggestion }}
+                </button>
               </div>
               <div v-if="mcgregorLoading" class="mcgregor-muted">
                 Lade Wörterbuch-Eintrag von dsal.uchicago.edu…
@@ -1165,6 +1189,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import {
   type McGregorEntry,
   type McGregorLookupResult,
+  buildGlosbeHindiDeUrl,
   lookupMcGregor,
 } from "../providers/hindiDictionary";
 import { type AuditFinding, auditEntriesOnline } from "../services/corpusAudit";
@@ -2004,6 +2029,12 @@ const canSaveEntryEdit = computed(() => {
   );
 });
 
+const addGlosbeUrl = computed(() => {
+  const term =
+    addFormNative.value.trim() || mcgregorResult.value?.queryDeva?.trim() || "";
+  return term ? buildGlosbeHindiDeUrl(term) : "";
+});
+
 function getDefaultAddVolumeAndLesson(): {
   volumeId: string;
   lessonNumber: number;
@@ -2081,6 +2112,29 @@ function applyMcGregorEntry(entry: McGregorEntry) {
     addFormGender.value = entry.gender;
   } else if (entry.pos && entry.pos !== "noun") {
     addFormGender.value = "";
+  }
+}
+
+function applyGermanSuggestion(suggestion: string) {
+  const clean = suggestion.trim();
+  if (!clean) return;
+  const current = addFormMeaningDe.value.trim();
+  if (!current) {
+    addFormMeaningDe.value = clean;
+    return;
+  }
+  const existing = new Set(
+    current
+      .split(";")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  const toAdd = clean
+    .split(";")
+    .map((s) => s.trim())
+    .filter((s) => s && !existing.has(s.toLowerCase()));
+  if (toAdd.length > 0) {
+    addFormMeaningDe.value = `${current}; ${toAdd.join("; ")}`;
   }
 }
 
@@ -3520,6 +3574,10 @@ async function copyAsTSV() {
 
 .add-lookup-btn {
   white-space: nowrap;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .add-error-banner {
@@ -3549,6 +3607,33 @@ async function copyAsTSV() {
   gap: 0.5rem;
   font-size: 0.85rem;
   color: var(--text-primary);
+}
+
+.mcgregor-de-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+}
+
+.mcgregor-de-label {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.mcgregor-de-chip {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  transition: border-color 0.15s ease;
+}
+
+.mcgregor-de-chip:hover {
+  border-color: var(--accent-gold);
 }
 
 .mcgregor-muted {
