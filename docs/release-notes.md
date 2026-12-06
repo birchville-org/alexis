@@ -1,5 +1,13 @@
 # Release Notes — Alexis (Ἀλέξις / Lexis)
 
+## v0.11.3 (2026-12-06)
+
+### Datenintegrität & Kernfunktionen
+- **Schweizer Rechtschreibung (`ss`) in Korpora, UI & Online-Vorschlägen (`data/corpora/hindi_bolo.json`, `data/corpora/payer_sanskrit.json`, `data/raw/hb1_l04.tsv`, `src/providers/hindiDictionary.ts`, `src/`, `scripts/`, `docs/`):** Sämtliche verbliebenen deutschen Wörter und UI-/Doku-Texte sind durchgängig auf `ss` umgestellt (`saṛak` -> `Strasse`, `gross`, `weiss`, `heiss`, `Fussball` usw.). `fetchHindiGermanSuggestion` in `src/providers/hindiDictionary.ts` normalisiert eingehende Google-Translate-Vorschläge ebenfalls auf `ss`/`SS`. Bestehende Desktop-Datenbanken übernehmen die Korpus-Updates für unveränderte Standard-Einträge (`user_modified = 0`) automatisch beim Start.
+- **Unicode-normalisierte & diakritikaunabhängige Suche (`src/components/VocabularyExplorer.vue`, `docs/BENUTZERHANDBUCH.md`):** Die Volltextsuche in der Vokabelliste normalisiert Abfragen und Felder beidseitig per `NFC` (behebt Unterschiede zwischen zusammengesetztem `ã` und vorkomponiertem `ã`, z. B. bei `mahãgā`) und vergleicht lateinische Umschriften zusätzlich diakritikaunabhängig via `foldLatinDiacritics` (`mahaga`, `mahãga`, `ke piche`, `kitab`), ohne Devanāgarī-Vokalzeichen oder Nuktas zu verändern.
+
+---
+
 ## v0.11.2 (2026-12-06)
 
 ### Performance & Rendering
@@ -104,7 +112,7 @@
 ## v0.6.8 (2026-11-26)
 
 ### Plattform- & Backend-Stabilität
-- **Shuffle-Checkbox-Fix & Leitner-/Zufalls-Startmodus (`src/App.vue`, `docs/METHODIK_LEITNER_SRS.md`, `docs/BENUTZERHANDBUCH.md`)**: Behebt den Double-Toggle-Bug an der Shuffle-Checkbox (`:checked="isShuffle" @change="toggleShuffle"` statt doppelter `v-model`-Bindung). Aktiviert zudem standardmäßig beim App-Start den 5-Boxen-Leitner-Fälligkeitsfilter (`dueOnly = true`, konsistent über `onMounted` und `handleFileUpload`) sowie die zufällige Kartenreihenfolge (`isShuffle = true` mit `localStorage`-Persistenz).
+- **Shuffle-Checkbox-Fix & Leitner-/Zufalls-Startmodus (`src/App.vue`, `docs/METHODIK_LEITNER_SRS.md`, `docs/BENUTZERHANDBUCH.md`)**: Behebt den Double-Toggle-Bug an der Shuffle-Checkbox (`:checked="isShuffle" @change="toggleShuffle"` statt doppelter `v-model`-Bindung). Aktiviert zudem standardmässig beim App-Start den 5-Boxen-Leitner-Fälligkeitsfilter (`dueOnly = true`, konsistent über `onMounted` und `handleFileUpload`) sowie die zufällige Kartenreihenfolge (`isShuffle = true` mit `localStorage`-Persistenz).
 
 ---
 
@@ -134,7 +142,7 @@
 - **Dokumentation nachgezogen (`docs/`)**: `BENUTZERHANDBUCH.md`, `CHEATSHEET_REDAKTION.md`, `REDAKTIONSWORKFLOW.md`, `ARCHITECTURE.md` und `ROADMAP.md` (plus In-App-Hilfe) auf 9-Spalten-TSV, 3-Modi-Rollentrennung und Delta-Review aktualisiert.
 
 ### Sicherheit & Sandbox
-- **Server-Read-Only-Härtung & Dev-CSRF-Schutz (`src/App.vue`, `src/components/VocabularyExplorer.vue`, `vite.config.ts`)**: Reine Browser-/Server-Ansichten (inkl. Simulation via `?readonly=1`) blenden `🔎 Online prüfen`, Einzelwort-Editor und TSV-Import konsequent aus und verweisen auf PWA/Desktop-App. Der ausschließlich im lokalen Vite-Dev-Server aktive Redaktions-Sync-Endpunkt erzwingt `POST`, Loopback-Adresse, `X-Alexis-Dev: 1`, `Content-Type: application/json`, lokalen `Host`/`Origin` sowie Bundle-Schema-Validierung und ist nicht im Produktions-Build enthalten.
+- **Server-Read-Only-Härtung & Dev-CSRF-Schutz (`src/App.vue`, `src/components/VocabularyExplorer.vue`, `vite.config.ts`)**: Reine Browser-/Server-Ansichten (inkl. Simulation via `?readonly=1`) blenden `🔎 Online prüfen`, Einzelwort-Editor und TSV-Import konsequent aus und verweisen auf PWA/Desktop-App. Der ausschliesslich im lokalen Vite-Dev-Server aktive Redaktions-Sync-Endpunkt erzwingt `POST`, Loopback-Adresse, `X-Alexis-Dev: 1`, `Content-Type: application/json`, lokalen `Host`/`Origin` sowie Bundle-Schema-Validierung und ist nicht im Produktions-Build enthalten.
 
 ### Plattform- & Backend-Stabilität
 - **TDZ-Fix beim Karten-Watcher (`src/App.vue`)**: `currentCard`-Computed vor dem Notiz-Editor-`watch` initialisiert (`ReferenceError: Cannot access 'currentCard' before initialization` behoben).
@@ -221,7 +229,7 @@
 ## v0.3.2 (2026-11-14)
 
 ### Datenintegrität & Kernfunktionen
-- **Qualitätsbereinigung `hindi_bolo.json`**: 2 fehlende IAST-Makrons ergänzt (`dīvār`, `bagūlā`) und 10 deutschsprachige POS-Kürzel (`konj`, `ptk`) auf kanonische Codes (`conj`, `part`) normalisiert; Korpus-Audit schließt mit 0 Fehlern und 0 Hinweisen ab.
+- **Qualitätsbereinigung `hindi_bolo.json`**: 2 fehlende IAST-Makrons ergänzt (`dīvār`, `bagūlā`) und 10 deutschsprachige POS-Kürzel (`konj`, `ptk`) auf kanonische Codes (`conj`, `part`) normalisiert; Korpus-Audit schliesst mit 0 Fehlern und 0 Hinweisen ab.
 - **Qualitätsbereinigung `payer_sanskrit.json`**: 12 nachgestellte Genus-Marker (`m.`/`f.`/`n.`) aus `lemma_translit` in das Feld `gender` verschoben, 14 fehlklassifizierte `noun`-Einträge korrigiert (13 Indeklinabilia auf `ind`, `पा` auf `verb`) sowie Markdown-Formatierungen (`**…**`, `\*`) aus 18 Bedeutungsfeldern entfernt.
 - **Wortart-Anzeige (`VocabularyExplorer.vue`)**: `formatPosShort` und `formatPosFull` um deutsche Bezeichnungen für `num`, `interj`, `conj`/`konj`, `part`/`ptk` und `ind` ergänzt.
 
@@ -235,7 +243,7 @@
 - **Dokumentation (`REDAKTIONSWORKFLOW.md`, `CHEATSHEET_REDAKTION.md`, `BENUTZERHANDBUCH.md`)**: Vollständige Dokumentation der Redaktions-Pipeline sowie Aktualisierung des eingebetteten VitePress-Hilfe-Overlays.
 
 ### Sicherheit & Sandbox
-- **Online-TSV-Import gesperrt (`src/App.vue`)**: Das Einlesen neuer TSV-Wortschätze ist in der öffentlichen Web-App / PWA deaktiviert (`canImportCorpora`), sodass ausschließlich kuratierte, über Git eingespielte Referenz-Korpora online ausgeliefert werden. Die persönlichen Leitner-Boxen (1–5) bleiben lokal im Browser vollständig aktiv.
+- **Online-TSV-Import gesperrt (`src/App.vue`)**: Das Einlesen neuer TSV-Wortschätze ist in der öffentlichen Web-App / PWA deaktiviert (`canImportCorpora`), sodass ausschliesslich kuratierte, über Git eingespielte Referenz-Korpora online ausgeliefert werden. Die persönlichen Leitner-Boxen (1–5) bleiben lokal im Browser vollständig aktiv.
 
 ### Plattform- & Backend-Stabilität
 - **`.gitignore`-Härtung**: Lokale SQLite-Caches (`scripts/.cache/`, `*.sqlite`, `*.db`) vom Git-Tracking ausgeschlossen.

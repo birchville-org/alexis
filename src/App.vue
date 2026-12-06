@@ -953,7 +953,7 @@
             <span class="doc-badge">DOCS</span>
             <h3>Benutzerhandbuch & Systematik</h3>
           </div>
-          <button class="modal-close-btn" @click="showHelpModal = false" title="Schließen (Esc)">✕</button>
+          <button class="modal-close-btn" @click="showHelpModal = false" title="Schliessen (Esc)">✕</button>
         </div>
 
         <div class="doc-layout">
@@ -998,10 +998,10 @@
               </div>
               <ul class="help-list">
                 <li><strong>Use Case 1 — Reiner Online-Betrieb im Browser (Server-Ansicht):</strong> Du übst direkt im Browser mit dem vorgegebenen, kuratierten Standard-Wortschatz vom Server (Stammdaten schreibgeschützt; Prüf- und Editierfunktionen am Wortschatz ausgeschaltet). Dein persönlicher Lernfortschritt (Leitner-Boxen 1–5) und deine Notizen werden lokal in deinem Browser (<code>IndexedDB</code>) gespeichert.</li>
-                <li><strong>Use Case 2 — Installierte Web-App (PWA) für Offline-Lernen &amp; individuelle Anpassungen:</strong> Du installierst Alexis aus dem Browser heraus als App-Fenster und kannst komplett offline lernen. Für diesen individuellen Datensatz sind Online-Prüfung, Einzelwort-Editor und TSV-Import lokal in <code>IndexedDB</code> freigeschaltet; offizielle Updates überschreiben deine Änderungen nicht <em>(regelmäßiges <code>.json</code>-Backup empfohlen)</em>.</li>
+                <li><strong>Use Case 2 — Installierte Web-App (PWA) für Offline-Lernen &amp; individuelle Anpassungen:</strong> Du installierst Alexis aus dem Browser heraus als App-Fenster und kannst komplett offline lernen. Für diesen individuellen Datensatz sind Online-Prüfung, Einzelwort-Editor und TSV-Import lokal in <code>IndexedDB</code> freigeschaltet; offizielle Updates überschreiben deine Änderungen nicht <em>(regelmässiges <code>.json</code>-Backup empfohlen)</em>.</li>
                 <li><strong>Use Case 3 — Desktop-Applikation (macOS, Windows, Linux) für dauerhafte Eigenbestände:</strong> Du lädst und installierst die eigenständige <a :href="GITHUB_RELEASES_URL" target="_blank" rel="noopener noreferrer" class="dict-link">Desktop-App</a>. Sie speichert alle Daten, Korrekturen und eigene Wortlisten (<code>.tsv</code>) dauerhaft in einer lokalen <code>SQLite</code>-Datenbank auf der Festplatte.</li>
                 <li><strong>Der Server als schreibgeschützte Basis (Read-Only):</strong> Die auf <code>docs.birchville.org/alexis/</code> bereitgestellte Web-App liefert den Programmcode und die kuratierten Kern-Wörterbücher (<em>Hindi bolo</em>, <em>Sanskritkurs Alois Payer</em>). Da GitHub Pages ein rein statischer Webserver ohne Schreib-API ist, kann kein externer Nutzer Dateien auf dem Server verändern. In der Server-Ansicht bleibt der Wortschatz schreibgeschützt; offizielle Korpora pflegt der Repository-Inhaber über die lokale Redaktions-Pipeline.</li>
-                <li><strong>100 % lokale Datenhaltung:</strong> Lernstände, Box-Zuordnungen und Fälligkeitsdaten werden ausschließlich lokal im Browser (<code>IndexedDB</code> / <code>localStorage</code>) bzw. in der Desktop-App (<code>SQLite</code>) gespeichert. Es findet keinerlei Upload persönlicher Lerndaten auf einen Server statt.</li>
+                <li><strong>100 % lokale Datenhaltung:</strong> Lernstände, Box-Zuordnungen und Fälligkeitsdaten werden ausschliesslich lokal im Browser (<code>IndexedDB</code> / <code>localStorage</code>) bzw. in der Desktop-App (<code>SQLite</code>) gespeichert. Es findet keinerlei Upload persönlicher Lerndaten auf einen Server statt.</li>
                 <li><strong>Automatische App-Updates ohne Datenverlust:</strong> Bei Internetverbindung aktualisiert die PWA im Hintergrund automatisch den Programmcode und neue Lektionen der Basis-Korpora. Ihre lokalen Lernfortschritte bleiben davon unberührt erhalten.</li>
                 <li><strong>Souveräner Export:</strong> Sie können einzelne Lektionen oder gefilterte Auswahlen jederzeit über <em>„📥 TSV exportieren“</em> als saubere Textdatei für eigene Notizen oder zur Weitergabe sichern.</li>
               </ul>
@@ -1416,7 +1416,7 @@
           <h4>1. Welcher Modus passt zu meinem Anwendungsfall? (3 Use Cases)</h4>
           <p class="modal-text">
             <strong>Use Case 1 — Reiner Online-Betrieb im Browser (Server-Ansicht):</strong> Du übst online mit dem kuratierten Referenz-Wortschatz (Stammdaten schreibgeschützt; Wortschatz-Prüfung und -Editor ausgeschaltet); dein Lernfortschritt (Boxen 1–5) und persönliche Notizen liegen lokal in <code>IndexedDB</code>.
-            <br><strong>Use Case 2 — Installierte Web-App (PWA) für Offline-Lernen &amp; individuelle Anpassungen:</strong> App-Fenster für kompletten Offline-Betrieb; Online-Wörterbuchprüfung, Einzelwort-Editor und TSV-Import sind lokal in <code>IndexedDB</code> freigeschaltet und bleiben bei App-Updates erhalten <em>(regelmäßiges <code>.json</code>-Backup empfohlen)</em>.
+            <br><strong>Use Case 2 — Installierte Web-App (PWA) für Offline-Lernen &amp; individuelle Anpassungen:</strong> App-Fenster für kompletten Offline-Betrieb; Online-Wörterbuchprüfung, Einzelwort-Editor und TSV-Import sind lokal in <code>IndexedDB</code> freigeschaltet und bleiben bei App-Updates erhalten <em>(regelmässiges <code>.json</code>-Backup empfohlen)</em>.
             <br><strong>Use Case 3 — Desktop-Applikation (macOS, Windows, Linux) für dauerhafte Eigenbestände:</strong> Offline-Betrieb mit lokaler <code>SQLite</code>-Datenbank für dauerhafte Korrekturen, eigene TSV-Importe und unbegrenzte Offline-Wörterbücher.
           </p>
           <div v-if="!isTauri" class="modal-btn-row">
@@ -1628,7 +1628,7 @@ const runtimeModeInfo = computed(() => {
       badge: "PWA · Lokal editierbar (IndexedDB)",
       title: "100% Offline-fähig als installierte PWA",
       detail:
-        "Für deinen individuellen PWA-Datensatz sind Online-Prüfung, Einzelwort-Editor und TSV-Import lokal in IndexedDB freigeschaltet. Bitte regelmäßig ein JSON-Backup sichern.",
+        "Für deinen individuellen PWA-Datensatz sind Online-Prüfung, Einzelwort-Editor und TSV-Import lokal in IndexedDB freigeschaltet. Bitte regelmässig ein JSON-Backup sichern.",
     };
   }
   return {

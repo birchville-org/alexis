@@ -57,7 +57,7 @@ python3 scripts/validate_and_import_hindi.py --input hb1_l04.tsv --apply
 ```
 - Legt neue Lektionen automatisch an und führt Duplikate sauber zusammen.
 - Danach optional lokal testen: `npm run dev`
-- Die temporäre Datei `hb1_l04.tsv` kann anschließend gelöscht werden (nicht committen).
+- Die temporäre Datei `hb1_l04.tsv` kann anschliessend gelöscht werden (nicht committen).
 
 ---
 

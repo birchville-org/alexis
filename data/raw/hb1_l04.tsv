@@ -1,7 +1,7 @@
 volume	lesson	native	transliteration	pos	gender	meaning_de	tags
 hb1	4	अधिक	adhik	adj	-	(zu)viel, mehr	adjektive;adverbien;a1
 hb1	4	अधिकतम	adhiktam	adj	-	maximal	adjektive;a1
-hb1	4	अधिकतर	adhiktar	adj	-	1. meist; 2. meistens, größtenteils, hauptsächlich	adjektive;adverbien;a1
+hb1	4	अधिकतर	adhiktar	adj	-	1. meist; 2. meistens, grösstenteils, hauptsächlich	adjektive;adverbien;a1
 hb1	4	अफ़सोस	afsos	noun	m	Bedauern	gefuehle;abstrakt;a1
 hb1	4	अमीर	amīr	adj	-	reich	adjektive;a1
 hb1	4	अस्पताल	aspatāl	noun	m	Krankenhaus	gesundheit;ort;a1
@@ -10,7 +10,7 @@ hb1	4	आशा	āśā	noun	f	Hoffnung	gefuehle;abstrakt;a1
 hb1	4	आसान	āsān	adj	-	einfach, leicht, unkompliziert	adjektive;a1
 hb1	4	इतना	itnā	pron	-	so(viel)	grammatik;pronomen;adjektive;a1
 hb1	4	उम्मीद	ummīd	noun	f	Hoffnung	gefuehle;abstrakt;a1
-hb1	4	एकदम	ekdam	adv	-	völlig, ganz und gar, äußerst	adverbien;a1
+hb1	4	एकदम	ekdam	adv	-	völlig, ganz und gar, äusserst	adverbien;a1
 hb1	4	ऐसा	aisā	pron	-	1. solch; 2. so (ein)	grammatik;pronomen;adjektive;a1
 hb1	4	कढ़ाई	kaṛhāī	noun	f	Stickerei	kunst;kleidung;a1
 hb1	4	कम	kam	adj	-	wenig(er)	adjektive;adverbien;a1
@@ -24,7 +24,7 @@ hb1	4	ख़राब	kharāb	adj	-	schlecht, miserabel	adjektive;a1
 hb1	4	खाँसी	khā̃sī	noun	f	Husten	gesundheit;a1
 hb1	4	ख़ुशी	khuśī	noun	f	Freude, Zufriedenheit	gefuehle;abstrakt;a1
 hb1	4	खूबसूरत	khūbsūrat	adj	-	schön, hübsch	adjektive;a1
-hb1	4	गरम	garam	adj	-	warm, heiß	adjektive;a1
+hb1	4	गरम	garam	adj	-	warm, heiss	adjektive;a1
 hb1	4	गाना	gānā	noun	m	Lied	unterhaltung;kunst;a1
 hb1	4	गोली	golī	noun	f	Tablette	gesundheit;medizin;a1
 hb1	4	घना	ghanā	adj	-	dicht	adjektive;a1
@@ -37,7 +37,7 @@ hb1	4	छेद	ched	noun	m	Loch	gegenstand;a1
 hb1	4	ज़रूरत	zarūrat	noun	f	Notwendigkeit	abstrakt;a1
 hb1	4	ज़ुकाम	zukām	noun	m	Erkältung; Schnupfen	gesundheit;medizin;a1
 hb1	4	ज़्यादा	zyādā	adj	-	zu(viel), mehr	adjektive;adverbien;a1
-hb1	4	ज्यादातर	zyādātar	adj	-	1. die meisten; 2. meistens, größtenteils, hauptsächlich	adjektive;adverbien;a1
+hb1	4	ज्यादातर	zyādātar	adj	-	1. die meisten; 2. meistens, grösstenteils, hauptsächlich	adjektive;adverbien;a1
 hb1	4	झुकना	jhuknā	verb	-	sich bücken	verben;a1
 hb1	4	ठंडा	ṭhaṇḍā	adj	-	kalt	adjektive;wetter;a1
 hb1	4	डार्लिंग	ḍārliṅg	noun	m/f	Liebling	anrede;personen;a1
@@ -47,8 +47,8 @@ hb1	4	तो	to	conj	-	so, dann (am Satzanfang); emph. Ptk.	grammatik;verbindung
 hb1	4	थैंक यू	thaiṅk yū	interj	-	danke	hoeflichkeit;begruessung;ausruf;a1
 hb1	4	दर्द	dard	noun	m	Schmerz(en)	gesundheit;koerper;a1
 hb1	4	दवाई	davāī	noun	f	Medizin	gesundheit;medizin;a1
-hb1	4	दादा	dādā	noun	m	Großvater (väterl.)	familie;personen;a1
-hb1	4	दादी	dādī	noun	f	Großmutter (väterl.)	familie;personen;a1
+hb1	4	दादा	dādā	noun	m	Grossvater (väterl.)	familie;personen;a1
+hb1	4	दादी	dādī	noun	f	Grossmutter (väterl.)	familie;personen;a1
 hb1	4	दाम	dām	noun	m	Preis	einkaufen;a1
 hb1	4	दिलचस्प	dilcasp	adj	-	interessant	adjektive;a1
 hb1	4	दिलचस्पी	dilcaspī	noun	f	Interesse	abstrakt;gefuehle;a1
@@ -79,7 +79,7 @@ hb1	4	पार्टी	pārṭī	noun	f	Party	unterhaltung;a1
 hb1	4	पैसा	paisā	noun	m	Paisa (ind. Münze); Geld	einkaufen;a1
 hb1	4	पैसे	paise	noun	m	Geld	einkaufen;a1
 hb1	4	प्यार	pyār	noun	m	Liebe	gefuehle;abstrakt;a1
-hb1	4	फ़ुटबॉल	fuṭbôl	noun	m	Fußball	unterhaltung;a1
+hb1	4	फ़ुटबॉल	fuṭbôl	noun	m	Fussball	unterhaltung;a1
 hb1	4	बांग्लादेश	bā̃glādeś	noun	m	Bangladesh	laender;geografie;a1
 hb1	4	बग़ीचा	baġīcā	noun	m	Garten	natur;haus;a1
 hb1	4	बदतर	badtar	adj	-	schlechter	adjektive;a1
