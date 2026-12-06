@@ -94,7 +94,7 @@ Der Reiter **Vokabelliste** bietet eine vollständige tabellarische Übersicht �
   - *Lesehilfe (`अ + IAST Interlinear`):* Optionaler Umschalter für interlineare `<ruby>`-Umschrift direkt unter Devanāgarī-Formen in der Vokabeltabelle, im Detailmodal sowie in den Substantiv-Deklinationen und Verb-Paradigmen (wird lokal im Browser via `localStorage` gespeichert).
 - **Aktionen:**
   - **`▶️ Diese Auswahl im Trainer üben`:** Übergibt exakt die gefilterte Liste an den Trainer, um sofort eine maßgeschneiderte Lerneinheit zu starten.
-  - **`➕ Wort hinzufügen` (PWA & Desktop-App):** Ermöglicht das direkte Erfassen neuer Vokabeln in jedem editierbaren Korpus (Hindi sowie z. B. Sanskrit). Die Umschrift in IAST oder Harvard-Kyoto wird automatisch in Devanāgarī umgewandelt; bei Hindi-Korpora holt **🔍 McGregor abfragen** englische Bedeutungen, Wortart und Genus live vom *Oxford Hindi-English Dictionary (DSAL)* als Referenz (Übernahme per Klick auf einen Treffer bzw. Vorbelegung leerer Felder bei exaktem Lemma-Treffer), während die deutsche Übersetzung direkt eingetragen und lokal gespeichert wird.
+  - **`➕ Wort hinzufügen` (PWA & Desktop-App):** Ermöglicht das direkte Erfassen neuer Vokabeln in jedem editierbaren Korpus (Hindi sowie z. B. Sanskrit). Die Umschrift in IAST oder Harvard-Kyoto wird automatisch in Devanāgarī umgewandelt; bei Hindi-Korpora holt **🔍 McGregor abfragen** englische Bedeutungen, Wortart und Genus live vom *Oxford Hindi-English Dictionary (DSAL)* als Referenz (Übernahme per Klick auf einen Treffer bzw. Vorbelegung leerer Felder bei exaktem Lemma-Treffer) sowie einen anklickbaren **DE-Vorschlag** (maschinelle Übersetzung via Google Translate, `translate.googleapis.com`), während **↗ Glosbe (DE)** das Hindi–Deutsch-Wörterbuch direkt im Browser-Tab öffnet und die deutsche Übersetzung direkt eingetragen sowie lokal gespeichert wird.
   - **`📥 TSV herunterladen`:** Speichert den gefilterten Datenbestand als `.tsv`-Datei.
   - **`📋 Als TSV kopieren`:** Kopiert die Tabelle für Tabellenkalkulationen in die Zwischenablage.
   - **`🔊` in jeder Zeile:** Sofortige Audio-Aussprache des Eintrags.
@@ -115,7 +115,7 @@ Im Reiter **Korpora & Gliederung** bestimmen Sie, welche Lehrwerke und Lektionen
 ## 5. Wörterbuch-Hub
 
 Der Reiter **Wörterbuch** bündelt Online-Wörterbücher für beide Korpussprachen und wählt standardmäßig die Sprache des aktiven Lehrwerks:
-- **Hindi (Wiktionary & DSAL)**: Inline-Definitionen über die Wiktionary REST API (inkl. Hybrid-Hindi-Transliteration mit Ohala-Schwa-Tilgung, voller Nukta-Unterstützung und einheitlichem IAST `ṃ`, z. B. `kitāb` -> `किताब`) sowie Direktlinks zu *McGregor (Oxford Hindi-English Dictionary)* und *Platts (Classical Hindi & Urdu)* auf DSAL Chicago.
+- **Hindi (Wiktionary & DSAL)**: Inline-Definitionen über die Wiktionary REST API (inkl. Hybrid-Hindi-Transliteration mit Ohala-Schwa-Tilgung, voller Nukta-Unterstützung und einheitlichem IAST `ṃ`, z. B. `kitāb` -> `किताब`) sowie Direktlinks zu *McGregor (Oxford Hindi-English Dictionary)*, *Glosbe (Hindi–Deutsch)* (`de.glosbe.com/hi/de`) und *Platts (Classical Hindi & Urdu)* auf DSAL Chicago.
 - **Sanskrit (MW, PW, DCS & NWS)**: Parallele Inline-Abfrage von *Monier-Williams (EN)* und *Böhtlingk Petersburger Wörterbuch (DE)* über das *Cologne Sanskrit Lexicon* (inkl. IAST-/HK-/Devanāgarī-zu-SLP1-Normalisierung) sowie Direktlinks zum *Digital Corpus of Sanskrit (DCS)* und zum *Nachtragswörterbuch des Sanskrit (NWS Halle)*.
 
 ---
