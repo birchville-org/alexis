@@ -1,11 +1,12 @@
 import {
   type DevanagariLangMode,
+  normalizeHindiDevanagariFromRoman,
   transliterateDevanagariText,
 } from "./iastCore";
 import { isTauriEnvironment } from "./storage";
 
 export type TransliterationScheme = "iast" | "hk" | "devanagari";
-export type { DevanagariLangMode };
+export { type DevanagariLangMode, normalizeHindiDevanagariFromRoman };
 
 /**
  * Checks if the string contains Devanagari characters (\u0900-\u097F).

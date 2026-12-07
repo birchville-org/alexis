@@ -5,6 +5,7 @@ import {
   hkToIast,
   iastToDevanagari,
   isHarvardKyotoInput,
+  normalizeHindiDevanagariFromRoman,
 } from "../services/transliteration";
 import type {
   DictionaryLink,
@@ -44,8 +45,7 @@ async function resolveDevanagariQuery(raw: string): Promise<string> {
   const deva = isHarvardKyotoInput(clean, false)
     ? await hkToDevanagari(clean)
     : await iastToDevanagari(clean.toLowerCase());
-  // Hindi schwa-deletion: strip trailing virama at word boundaries
-  return deva.replace(/\u094d(?=\s|$)/gu, "");
+  return normalizeHindiDevanagariFromRoman(deva);
 }
 
 async function resolveIastQuery(raw: string): Promise<string> {

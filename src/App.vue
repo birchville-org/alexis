@@ -1543,6 +1543,7 @@ import {
 } from "./services/storage";
 import {
   containsDevanagari,
+  normalizeHindiDevanagariFromRoman,
   toggleTransliteration,
 } from "./services/transliteration";
 import {
@@ -2848,7 +2849,7 @@ async function convertDictChunk(
   const input = scheme === "iast" ? chunk.toLowerCase() : chunk;
   const deva = await toggleTransliteration(input, scheme);
   if (dictLang.value === "hi") {
-    return deva.replace(/\u094d(?=\s|$)/gu, "");
+    return normalizeHindiDevanagariFromRoman(deva);
   }
   return deva;
 }

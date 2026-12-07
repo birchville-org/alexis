@@ -608,3 +608,48 @@ const DEVANAGARI_TEST_RE = /[\u0900-\u0963\u0966-\u097F]/;
 export function containsDevanagari(text: string): boolean {
   return DEVANAGARI_TEST_RE.test(text);
 }
+
+const HINDI_KEEP_NA_CONJUNCT_EXCEPTIONS = new Set([
+  "गन्ना",
+  "अन्ना",
+  "पन्ना",
+  "मन्ना",
+  "छन्ना",
+  "बन्ना",
+  "मुन्ना",
+  "धन्ना",
+  "सन्ना",
+  "चन्ना",
+  "चुन्नी",
+  "मुन्नी",
+  "छन्नी",
+  "पन्नी",
+  "कन्नी",
+  "बन्नी",
+  "रत्ना",
+  "मग्ना",
+  "पत्नी",
+  "विघ्ना",
+]);
+
+/**
+ * Normalizes Hindi Devanāgarī produced from Roman (IAST/HK) input:
+ * 1. Drops word-final virama (inherent silent schwa in Hindi, e.g. किताब् -> किताब).
+ * 2. Drops the virama before the Hindi infinitive/participle suffix -(ना|नी|ने) so
+ *    stem consonant + nā never forms a conjunct ligature (e.g. निकल्ना -> निकलना,
+ *    निकल्नी -> निकलनी, निकल्ने -> निकलने, कर्ना -> करना, समझ्ना -> समझना),
+ *    while preserving word-initial clusters (स्ना, स्नान) and curated geminate/tatsama
+ *    nouns (e.g. गन्ना, अन्ना, पन्ना, मन्ना, रत्ना, पत्नी).
+ */
+export function normalizeHindiDevanagariFromRoman(deva: string): string {
+  if (!deva) return "";
+  return deva
+    .replace(/\u094d(?=\s|$)/gu, "")
+    .replace(
+      /([\u0900-\u097f]*[\u0901-\u0939\u093c-\u094d\u0958-\u095f][\u0915-\u0939\u0958-\u095f]\u093c?)\u094d(\u0928[\u093e\u0940\u0947])(?=\s|$|[।,.;:?!)\]"'”’„“])/gu,
+      (match, stem: string, suffix: string) =>
+        HINDI_KEEP_NA_CONJUNCT_EXCEPTIONS.has(match)
+          ? match
+          : `${stem}${suffix}`,
+    );
+}

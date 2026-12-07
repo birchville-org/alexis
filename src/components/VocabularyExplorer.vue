@@ -287,6 +287,17 @@
       </div>
     </div>
 
+    <div v-if="explorerSavedNotice" class="explorer-saved-banner">
+      <span>✓ {{ explorerSavedNotice }}</span>
+      <button
+        type="button"
+        class="btn-text-link"
+        @click="explorerSavedNotice = ''"
+      >
+        Ausblenden
+      </button>
+    </div>
+
     <!-- Table Container -->
     <div class="table-card">
       <div v-if="loading" class="empty-state">
@@ -1217,6 +1228,7 @@ import {
   hkToIast,
   iastToDevanagariSync,
   isHarvardKyotoInput,
+  normalizeHindiDevanagariFromRoman,
   toggleTransliteration,
 } from "../services/transliteration";
 import type { LessonData, StudyCardItem, VolumeData } from "../types";
@@ -1271,6 +1283,8 @@ const addFormNotes = ref("");
 const addFormTags = ref("");
 const addFormError = ref("");
 const addFormNotice = ref("");
+const explorerSavedNotice = ref("");
+let explorerSavedTimer: ReturnType<typeof setTimeout> | null = null;
 const savingNewEntry = ref(false);
 const mcgregorLoading = ref(false);
 const mcgregorResult = ref<McGregorLookupResult | null>(null);
@@ -1424,10 +1438,9 @@ onMounted(() => {
   loadEntries();
 });
 
-// Helper for due checking
-const nowIso = new Date().toISOString();
+// Helper for due checking (evaluated dynamically so newly added entries count as due)
 function isDue(item: StudyCardItem): boolean {
-  return item.next_due <= nowIso;
+  return item.next_due <= new Date().toISOString();
 }
 
 function nfcLower(text: string): string {
@@ -1471,7 +1484,8 @@ const filteredEntries = computed(() => {
 
   // 5. Due Only
   if (filterDueOnly.value) {
-    list = list.filter((e) => e.next_due <= nowIso);
+    const now = new Date().toISOString();
+    list = list.filter((e) => e.next_due <= now);
   }
 
   // 6. POS Filter
@@ -1512,8 +1526,16 @@ const filteredEntries = computed(() => {
   if (searchQuery.value.trim()) {
     const qRaw = searchQuery.value.trim();
     const q = nfcLower(qRaw);
-    const qDevaHk = hkToDevanagariSync(qRaw).normalize("NFC");
-    const qDevaIast = iastToDevanagariSync(qRaw).normalize("NFC");
+    const rawDevaHk = hkToDevanagariSync(qRaw);
+    const rawDevaIast = iastToDevanagariSync(qRaw);
+    const qDevaHk = (
+      props.isHindi ? normalizeHindiDevanagariFromRoman(rawDevaHk) : rawDevaHk
+    ).normalize("NFC");
+    const qDevaIast = (
+      props.isHindi
+        ? normalizeHindiDevanagariFromRoman(rawDevaIast)
+        : rawDevaIast
+    ).normalize("NFC");
     const qIast = nfcLower(hkToIast(qRaw));
     const qFolded = !/[\u0900-\u097f]/u.test(qRaw)
       ? foldLatinDiacritics(qRaw)
@@ -1654,6 +1676,7 @@ onUnmounted(() => {
   cancelOnlineAudit();
   if (entryEditSavedTimer) clearTimeout(entryEditSavedTimer);
   if (explorerNoteSavedTimer) clearTimeout(explorerNoteSavedTimer);
+  if (explorerSavedTimer) clearTimeout(explorerSavedTimer);
 });
 
 function closeAuditModal() {
@@ -2109,7 +2132,7 @@ function onAddTranslitInput() {
     ? hkToDevanagariSync(clean)
     : iastToDevanagariSync(clean.toLowerCase());
   addFormNative.value = props.isHindi
-    ? rawDeva.replace(/\u094d(?=\s|$)/gu, "")
+    ? normalizeHindiDevanagariFromRoman(rawDeva)
     : rawDeva;
 }
 
@@ -2231,15 +2254,37 @@ async function saveNewEntry(keepOpen: boolean) {
     });
 
     await loadEntries();
+    if (
+      scopeMode.value === "selected" &&
+      ((props.selectedVolumeIds.length > 0 &&
+        !props.selectedVolumeIds.includes(created.volume_id)) ||
+        (props.selectedLessonIds.length > 0 &&
+          created.lesson_id &&
+          !props.selectedLessonIds.includes(created.lesson_id)))
+    ) {
+      scopeMode.value = "all";
+    }
+    if (filterVolumeId.value && filterVolumeId.value !== created.volume_id) {
+      filterVolumeId.value = "";
+    }
+    if (filterLessonId.value && filterLessonId.value !== created.lesson_id) {
+      filterLessonId.value = "";
+    }
     emit("entries-updated");
 
-    addFormNotice.value = `„${created.lemma_native}“ (${created.lemma_translit}) gespeichert.`;
+    const savedMsg = `„${created.lemma_native}“ (${created.lemma_translit}) gespeichert.`;
     if (keepOpen) {
+      addFormNotice.value = savedMsg;
       resetAddWordFields(true);
       await nextTick();
       addTranslitInputRef.value?.focus();
     } else {
       showAddModal.value = false;
+      explorerSavedNotice.value = savedMsg;
+      if (explorerSavedTimer) clearTimeout(explorerSavedTimer);
+      explorerSavedTimer = setTimeout(() => {
+        explorerSavedNotice.value = "";
+      }, 4000);
     }
   } catch (err: unknown) {
     addFormError.value =
@@ -3617,6 +3662,20 @@ async function copyAsTSV() {
   border: 1px solid var(--btn-again);
   background: var(--bg-surface);
   color: var(--btn-again);
+  font-size: 0.9rem;
+}
+
+.explorer-saved-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.95rem;
+  margin-bottom: 0.9rem;
+  border-radius: 8px;
+  border: 1px solid var(--accent-gold);
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
   font-size: 0.9rem;
 }
 

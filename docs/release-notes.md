@@ -1,5 +1,19 @@
 # Release Notes — Alexis (Ἀλέξις / Lexis)
 
+## v0.11.5 (2026-12-07)
+
+### Datenintegrität & Kernfunktionen
+- **Hindi-Infinitiv-Transliteration IAST/HK -> Devanāgarī (`src/services/iastCore.ts`, `src/services/transliteration.ts`, `src/providers/hindiDictionary.ts`, `src/components/VocabularyExplorer.vue`, `src/App.vue`, `scripts/test-iast.mjs`):** `normalizeHindiDevanagariFromRoman` entfernt im Hindi neben Wortende-Virama auch Halants direkt vor `-(ना|नी|ने)` (z. B. `nikalnā` -> `निकलना` statt `निकल्ना`, `karnā` -> `करना`, `samajhnā` -> `समझना`, `sunnā` -> `सुनना`), während anlautende Cluster (`स्ना`, `स्नान`) sowie echte Geminaten/Tatsama-Nomen über `HINDI_KEEP_NA_CONJUNCT_EXCEPTIONS` (u. a. `गन्ना`, `अन्ना`, `पन्ना`, `चुन्नी`, `पत्नी`, `रत्ना`) erhalten bleiben (`29` Regressions-Checks).
+- **Speicher-Absicherung in Desktop-App & PWA (`src/services/storage.ts`):**
+  - `StorageService.addEntry` liest in Tauri/SQLite den Live-Bestand (`getStudyQueue`), prüft Duplikate und vergibt `usr_*`-IDs ohne Mutation statischer `memoryBundles`, sodass App-Neustarts keine älteren Einträge überschreiben.
+  - `persistCorpusBundle` wartet in der PWA explizit auf `tx.oncomplete` und propagiert Fehler; `addEntry`, `importBundle`, `importTSV` und `restoreStudyBackup` rollen In-Memory-Zustände bei Speicherfehlern (IndexedDB und Tauri `import_corpus_bundle`) atomar via Snapshot zurück.
+- **Sofortige Sichtbarkeit neu erfasster Wörter (`src/components/VocabularyExplorer.vue`):** `isDue` und `filterDueOnly` werten `new Date().toISOString()` dynamisch statt eines starren Mount-Zeitstempels aus; nach dem Speichern passt `saveNewEntry` abweichende `scopeMode`/Band-/Lektionsfilter an und zeigt ein zeitgesteuertes Bestätigungsbanner (inklusive Timer-Cleanup in `onUnmounted`).
+
+### Plattform- & Backend-Stabilität
+- **Dokumentation aktualisiert (`docs/ARCHITECTURE.md`):** Ergänzt IndexedDB-Transaktions-Await/Rollback, Tauri-Live-Hydrierung, dynamisches `isDue` sowie die Beschreibung von `normalizeHindiDevanagariFromRoman`.
+
+---
+
 ## v0.11.4 (2026-12-06)
 
 ### Datenintegrität & Kernfunktionen

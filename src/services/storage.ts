@@ -447,21 +447,23 @@ class StorageService {
   }
 
   private async persistCorpusBundle(corpusId: string, bundle: CorpusBundle) {
-    if (this.dbPromise) {
-      try {
-        const db = await this.dbPromise;
-        if (db.objectStoreNames.contains("corpus_bundles")) {
-          const tx = db.transaction("corpus_bundles", "readwrite");
-          const store = tx.objectStore("corpus_bundles");
-          store.put({
-            corpusId,
-            bundle: JSON.parse(JSON.stringify(bundle)),
-          });
-        }
-      } catch (err) {
-        console.warn("Could not persist bundle to IndexedDB:", err);
-      }
-    }
+    if (!this.dbPromise) return;
+    const db = await this.dbPromise;
+    if (!db.objectStoreNames.contains("corpus_bundles")) return;
+    const serialized = JSON.parse(JSON.stringify(bundle));
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("corpus_bundles", "readwrite");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () =>
+        reject(tx.error ?? new Error("IndexedDB-Transaktion fehlgeschlagen."));
+      tx.onabort = () =>
+        reject(tx.error ?? new Error("IndexedDB-Transaktion abgebrochen."));
+      const store = tx.objectStore("corpus_bundles");
+      store.put({
+        corpusId,
+        bundle: serialized,
+      });
+    });
   }
 
   private async persistEntryOverrides(patches: EntryPatch[]) {
@@ -915,12 +917,22 @@ class StorageService {
     const idx = this.memoryBundles.findIndex(
       (b) => b.corpus.id === bundle.corpus.id,
     );
+    const prevBundle = idx >= 0 ? this.memoryBundles[idx] : undefined;
     if (idx >= 0) {
       this.memoryBundles[idx] = bundle;
     } else {
       this.memoryBundles.push(bundle);
     }
-    await this.persistCorpusBundle(bundle.corpus.id, bundle);
+    try {
+      await this.persistCorpusBundle(bundle.corpus.id, bundle);
+    } catch (err) {
+      if (prevBundle) {
+        this.memoryBundles[idx] = prevBundle;
+      } else {
+        this.memoryBundles.pop();
+      }
+      throw err;
+    }
     return bundle.entries.length;
   }
 
@@ -1069,15 +1081,49 @@ class StorageService {
     const cleanNotes = input.notes?.trim() || "";
     const cleanPos = input.pos?.trim() || undefined;
     const normalizedPos = (cleanPos ?? "").toLowerCase();
-    const duplicate = bundle.entries.find(
-      (e) =>
-        e.lemma_native.trim() === cleanNative &&
-        (e.pos ?? "").trim().toLowerCase() === normalizedPos,
-    );
-    if (duplicate) {
-      throw new Error(
-        `Eintrag „${cleanNative}“${cleanPos ? ` (${cleanPos})` : ""} existiert in diesem Korpus bereits.`,
+
+    const isTauri = isTauriEnvironment();
+    let usedIds: Set<string> | undefined;
+    let lessonCounts: Map<string, number> | undefined;
+
+    if (isTauri) {
+      // Reads live SQLite corpus entries (O(n)) instead of unhydrated memoryBundles so restarts never collide IDs or miss duplicates.
+      const liveEntries = await this.getStudyQueue({
+        corpus_id: corpusId,
+        due_only: false,
+        shuffle: false,
+      });
+      const tauriDup = liveEntries.find(
+        (e) =>
+          e.lemma_native.trim() === cleanNative &&
+          (e.pos ?? "").trim().toLowerCase() === normalizedPos,
       );
+      if (tauriDup) {
+        throw new Error(
+          `Eintrag „${cleanNative}“${cleanPos ? ` (${cleanPos})` : ""} existiert in diesem Korpus bereits.`,
+        );
+      }
+      usedIds = new Set(liveEntries.map((e) => e.entry_id));
+      lessonCounts = new Map<string, number>();
+      for (const e of liveEntries) {
+        if (e.lesson_id) {
+          lessonCounts.set(
+            e.lesson_id,
+            (lessonCounts.get(e.lesson_id) ?? 0) + 1,
+          );
+        }
+      }
+    } else {
+      const duplicate = bundle.entries.find(
+        (e) =>
+          e.lemma_native.trim() === cleanNative &&
+          (e.pos ?? "").trim().toLowerCase() === normalizedPos,
+      );
+      if (duplicate) {
+        throw new Error(
+          `Eintrag „${cleanNative}“${cleanPos ? ` (${cleanPos})` : ""} existiert in diesem Korpus bereits.`,
+        );
+      }
     }
 
     const rawGender = input.gender?.trim() || "";
@@ -1085,9 +1131,21 @@ class StorageService {
     const cleanTags = (input.tags ?? []).map((t) => t.trim()).filter(Boolean);
 
     const isDevGitSync = this.isDevGitSyncEnabled();
+    // In Tauri, derive metadata on a transient clone without mutating stale static memoryBundles
+    const targetBundle = isTauri ? cloneBundle(bundle) : bundle;
     const { volume, lesson, lessonId, createdVolume, createdLesson } =
-      this.ensureVolumeAndLesson(bundle, input.volume_id, input.lesson_number);
-    const id = this.buildNextEntryId(bundle, lessonId, isDevGitSync);
+      this.ensureVolumeAndLesson(
+        targetBundle,
+        input.volume_id,
+        input.lesson_number,
+      );
+    const id = this.buildNextEntryId(
+      targetBundle,
+      lessonId,
+      isDevGitSync,
+      usedIds,
+      lessonCounts,
+    );
 
     const newEntry: CorpusBundle["entries"][number] = {
       id,
@@ -1106,13 +1164,13 @@ class StorageService {
       tags: cleanTags,
     };
 
-    bundle.entries.push(newEntry);
+    targetBundle.entries.push(newEntry);
 
     try {
-      if (isTauriEnvironment()) {
+      if (isTauri) {
         const { invoke } = await import("@tauri-apps/api/core");
         const deltaBundle: CorpusBundle = {
-          corpus: bundle.corpus,
+          corpus: targetBundle.corpus,
           volumes: [volume],
           lessons: [lesson],
           entries: [newEntry],
@@ -1123,25 +1181,27 @@ class StorageService {
           ? await this.syncDevCorpusToDisk({
               action: "save_bundle",
               corpusId,
-              bundle,
+              bundle: targetBundle,
             })
           : false;
         if (syncedToDisk) {
           await this.clearPersistedCorpusBundle(corpusId);
         } else {
-          await this.persistCorpusBundle(corpusId, bundle);
+          await this.persistCorpusBundle(corpusId, targetBundle);
         }
       }
     } catch (err) {
-      const entryIdx = bundle.entries.lastIndexOf(newEntry);
-      if (entryIdx >= 0) bundle.entries.splice(entryIdx, 1);
-      if (createdLesson) {
-        const lesIdx = bundle.lessons.lastIndexOf(lesson);
-        if (lesIdx >= 0) bundle.lessons.splice(lesIdx, 1);
-      }
-      if (createdVolume) {
-        const volIdx = bundle.volumes.lastIndexOf(volume);
-        if (volIdx >= 0) bundle.volumes.splice(volIdx, 1);
+      if (!isTauri) {
+        const entryIdx = bundle.entries.lastIndexOf(newEntry);
+        if (entryIdx >= 0) bundle.entries.splice(entryIdx, 1);
+        if (createdLesson) {
+          const lesIdx = bundle.lessons.lastIndexOf(lesson);
+          if (lesIdx >= 0) bundle.lessons.splice(lesIdx, 1);
+        }
+        if (createdVolume) {
+          const volIdx = bundle.volumes.lastIndexOf(volume);
+          if (volIdx >= 0) bundle.volumes.splice(volIdx, 1);
+        }
       }
       throw err;
     }
@@ -1170,10 +1230,12 @@ class StorageService {
       (h) => h === "notes" || h === "note" || h === "notiz" || h === "notizen",
     );
 
-    const bundle = this.memoryBundles.find(
+    const bundleIdx = this.memoryBundles.findIndex(
       (b) => b.corpus.id === targetCorpusId,
     );
+    const bundle = bundleIdx >= 0 ? this.memoryBundles[bundleIdx] : undefined;
     if (!bundle) return 0;
+    const bundleSnapshot = cloneBundle(bundle);
 
     const mergedExistingMap = new Map<string, EntryPatch>();
     const isDevGitSync = this.isDevGitSyncEnabled();
@@ -1299,28 +1361,37 @@ class StorageService {
       }
     }
 
-    if (isTauriEnvironment()) {
-      const { invoke } = await import("@tauri-apps/api/core");
-      await invoke("import_corpus_bundle", { bundle });
-    } else {
-      const syncedToDisk = await this.syncDevCorpusToDisk({
-        action: "save_bundle",
-        corpusId: targetCorpusId,
-        bundle,
-      });
-      if (syncedToDisk) {
-        await this.clearPersistedCorpusBundle(targetCorpusId);
-        if (mergedExistingMap.size > 0) {
-          await this.clearEntryOverrides(Array.from(mergedExistingMap.keys()));
-        }
+    try {
+      if (isTauriEnvironment()) {
+        const { invoke } = await import("@tauri-apps/api/core");
+        await invoke("import_corpus_bundle", { bundle });
       } else {
-        await this.persistCorpusBundle(targetCorpusId, bundle);
-        if (mergedExistingMap.size > 0) {
-          await this.persistEntryOverrides(
-            Array.from(mergedExistingMap.values()),
-          );
+        const syncedToDisk = await this.syncDevCorpusToDisk({
+          action: "save_bundle",
+          corpusId: targetCorpusId,
+          bundle,
+        });
+        if (syncedToDisk) {
+          await this.clearPersistedCorpusBundle(targetCorpusId);
+          if (mergedExistingMap.size > 0) {
+            await this.clearEntryOverrides(
+              Array.from(mergedExistingMap.keys()),
+            );
+          }
+        } else {
+          await this.persistCorpusBundle(targetCorpusId, bundle);
+          if (mergedExistingMap.size > 0) {
+            await this.persistEntryOverrides(
+              Array.from(mergedExistingMap.values()),
+            );
+          }
         }
       }
+    } catch (err) {
+      if (bundleSnapshot && bundleIdx >= 0) {
+        this.memoryBundles[bundleIdx] = bundleSnapshot;
+      }
+      throw err;
     }
     return count;
   }
@@ -1822,6 +1893,7 @@ class StorageService {
         isNewCorpus = true;
       }
       if (!bundle) continue;
+      const bundleSnapshot = !isNewCorpus ? cloneBundle(bundle) : null;
 
       const deltaVolumes: VolumeData[] = [];
       const volIds = new Set(bundle.volumes.map((v) => v.id));
@@ -1860,17 +1932,26 @@ class StorageService {
         deltaLessons.length > 0 ||
         deltaEntries.length > 0
       ) {
-        if (isTauriEnvironment()) {
-          const { invoke } = await import("@tauri-apps/api/core");
-          const deltaBundle: CorpusBundle = {
-            corpus: addition.corpus_meta ?? bundle.corpus,
-            volumes: deltaVolumes,
-            lessons: deltaLessons,
-            entries: deltaEntries,
-          };
-          await invoke("import_corpus_bundle", { bundle: deltaBundle });
-        } else {
-          await this.persistCorpusBundle(bundle.corpus.id, bundle);
+        try {
+          if (isTauriEnvironment()) {
+            const { invoke } = await import("@tauri-apps/api/core");
+            const deltaBundle: CorpusBundle = {
+              corpus: addition.corpus_meta ?? bundle.corpus,
+              volumes: deltaVolumes,
+              lessons: deltaLessons,
+              entries: deltaEntries,
+            };
+            await invoke("import_corpus_bundle", { bundle: deltaBundle });
+          } else {
+            await this.persistCorpusBundle(bundle.corpus.id, bundle);
+          }
+        } catch (err) {
+          if (isNewCorpus) {
+            this.memoryBundles.pop();
+          } else if (bundleSnapshot) {
+            Object.assign(bundle, bundleSnapshot);
+          }
+          throw err;
         }
       }
     }

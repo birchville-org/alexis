@@ -28,6 +28,7 @@ const compiled = ts.transpileModule(coreSource, {
 
 const {
   containsDevanagari,
+  normalizeHindiDevanagariFromRoman,
   segmentDevanagariForRuby,
   transliterateDevanagariText,
   transliterateDevanagariToIast,
@@ -134,6 +135,46 @@ assert.deepEqual(
 assert.equal(containsDevanagari("Steppe_MLBA"), false);
 assert.equal(containsDevanagari("क़ानून"), true);
 
+const hindiRomanToDevaCases = [
+  ["निकल्ना", "निकलना"],
+  ["निकल्नी", "निकलनी"],
+  ["निकल्ने", "निकलने"],
+  ["„निकल्ना“", "„निकलना“"],
+  ["कर्ना", "करना"],
+  ["बोल्ना", "बोलना"],
+  ["समझ्ना", "समझना"],
+  ["सुन्ना", "सुनना"],
+  ["पढ़्ना", "पढ़ना"],
+  ["बाँट्ना", "बाँटना"],
+  ["प्रार्थ्ना", "प्रार्थना"],
+  ["किताब्", "किताब"],
+  ["स्नान", "स्नान"],
+  ["स्ना", "स्ना"],
+  ["गन्ना", "गन्ना"],
+  ["अन्ना", "अन्ना"],
+  ["पन्ना", "पन्ना"],
+  ["मन्ना", "मन्ना"],
+  ["रत्ना", "रत्ना"],
+  ["पत्नी", "पत्नी"],
+  ["चुन्नी", "चुन्नी"],
+  ["मुन्नी", "मुन्नी"],
+  ["छन्नी", "छन्नी"],
+  ["पन्नी", "पन्नी"],
+  ["कन्नी", "कन्नी"],
+  ["बन्नी", "बन्नी"],
+  ["धन्ना", "धन्ना"],
+  ["सन्ना", "सन्ना"],
+  ["चन्ना", "चन्ना"],
+];
+
+for (const [input, expected] of hindiRomanToDevaCases) {
+  assert.equal(
+    normalizeHindiDevanagariFromRoman(input),
+    expected,
+    `Hindi Roman->Devanagari normalization failed for ${input}`,
+  );
+}
+
 const morphSrc = fs.readFileSync(
   path.join(ROOT_DIR, "src", "services", "hindiMorphology.ts"),
   "utf8",
@@ -147,4 +188,5 @@ assert.equal(
 console.log("=== Alexis IAST Transliteration Tests ===");
 console.log(`Sanskrit assertions: ${sanskritCases.length}`);
 console.log(`Hindi assertions:    ${hindiCases.length}`);
+console.log(`Hindi norm checks:   ${hindiRomanToDevaCases.length}`);
 console.log("✓ All Alexis IAST, Nukta, and morphology checks passed.");
