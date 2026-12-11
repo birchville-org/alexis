@@ -1,9 +1,15 @@
+import { getUiLocale } from "../i18n";
+import {
+  buildAncientGreekLinks,
+  lookupAncientGreekWiktionary,
+} from "../providers/greekDictionary";
 import {
   fetchWithTimeout,
   lookupMcGregorExact,
 } from "../providers/hindiDictionary";
 import { iastToSlp1 } from "../providers/monierWilliams";
 import type { StudyCardItem } from "../types";
+import { greekToLatinTranslit } from "./greekTransliteration";
 import {
   devanagariHindiToIastSync,
   devanagariToIastSync,
@@ -105,6 +111,7 @@ async function resolveHindiFallbackMcGregor(
   wiktionaryMsg: string,
   signal?: AbortSignal,
 ): Promise<AuditFinding | null> {
+  const isEn = getUiLocale() === "en";
   const mcEntries = await lookupMcGregorExact(headword, signal);
   if (mcEntries === null) return null;
   if (mcEntries.length === 0) {
@@ -143,7 +150,9 @@ async function resolveHindiFallbackMcGregor(
       currentPos: entry.pos,
       currentGender: entry.gender,
       issueType: "pos_mismatch",
-      message: `Wortart „${entry.pos}“ weicht von McGregor (${mcPosList.join(", ")}) ab.`,
+      message: isEn
+        ? `Part of speech “${entry.pos}” differs from McGregor (${mcPosList.join(", ")}).`
+        : `Wortart „${entry.pos}“ weicht von McGregor (${mcPosList.join(", ")}) ab.`,
       suggestedPos: mcPosList[0],
       lookupUrl: mcgregorUrl,
       lookupLabel: "↗ McGregor (DSAL)",
@@ -156,6 +165,7 @@ async function auditHindiEntry(
   entry: StudyCardItem,
   signal?: AbortSignal,
 ): Promise<AuditFinding[]> {
+  const isEn = getUiLocale() === "en";
   const findings: AuditFinding[] = [];
   const headword = normalizeLookupHeadword(entry.lemma_native);
   if (!headword) return findings;
@@ -172,7 +182,9 @@ async function auditHindiEntry(
       currentPos: entry.pos,
       currentGender: entry.gender,
       issueType: "translit_mismatch",
-      message: `Umschrift fehlt (Vorschlag: „${derivedIast}“).`,
+      message: isEn
+        ? `Transliteration missing (suggestion: “${derivedIast}”).`
+        : `Umschrift fehlt (Vorschlag: „${derivedIast}“).`,
       suggestedTranslit: derivedIast,
       lookupUrl: mcgregorUrl,
       lookupLabel: "↗ McGregor (DSAL)",
@@ -192,7 +204,9 @@ async function auditHindiEntry(
         currentPos: entry.pos,
         currentGender: entry.gender,
         issueType: "translit_mismatch",
-        message: `Umschrift „${rawTranslit}“ fehlt: ${missingMarkers.join(", ")} (Vorschlag: „${derivedIast}“).`,
+        message: isEn
+          ? `Transliteration “${rawTranslit}” missing: ${missingMarkers.join(", ")} (suggestion: “${derivedIast}”).`
+          : `Umschrift „${rawTranslit}“ fehlt: ${missingMarkers.join(", ")} (Vorschlag: „${derivedIast}“).`,
         suggestedTranslit: derivedIast,
         lookupUrl: mcgregorUrl,
         lookupLabel: "↗ McGregor (DSAL)",
@@ -215,7 +229,9 @@ async function auditHindiEntry(
         entry,
         headword,
         mcgregorUrl,
-        `„${headword}“ weder in Wiktionary (hi) noch in McGregor (DSAL) gefunden.`,
+        isEn
+          ? `“${headword}” not found in Wiktionary (hi) or McGregor (DSAL).`
+          : `„${headword}“ weder in Wiktionary (hi) noch in McGregor (DSAL) gefunden.`,
         signal,
       );
       if (fallbackFinding) findings.push(fallbackFinding);
@@ -232,7 +248,9 @@ async function auditHindiEntry(
         entry,
         headword,
         mcgregorUrl,
-        `Kein Hindi-Abschnitt für „${headword}“ in Wiktionary und kein Treffer in McGregor (DSAL).`,
+        isEn
+          ? `No Hindi section for “${headword}” in Wiktionary and no match in McGregor (DSAL).`
+          : `Kein Hindi-Abschnitt für „${headword}“ in Wiktionary und kein Treffer in McGregor (DSAL).`,
         signal,
       );
       if (fallbackFinding) findings.push(fallbackFinding);
@@ -256,7 +274,9 @@ async function auditHindiEntry(
         currentPos: entry.pos,
         currentGender: entry.gender,
         issueType: "pos_mismatch",
-        message: `Wortart „${entry.pos}“ weicht von Wiktionary (${wikiPosList.join(", ")}) ab.`,
+        message: isEn
+          ? `Part of speech “${entry.pos}” differs from Wiktionary (${wikiPosList.join(", ")}).`
+          : `Wortart „${entry.pos}“ weicht von Wiktionary (${wikiPosList.join(", ")}) ab.`,
         suggestedPos: wikiPosList[0],
         lookupUrl: `https://en.wiktionary.org/wiki/${encodeURIComponent(headword)}#Hindi`,
         lookupLabel: "↗ Wiktionary",
@@ -279,6 +299,7 @@ async function auditSanskritEntry(
   entry: StudyCardItem,
   signal?: AbortSignal,
 ): Promise<AuditFinding[]> {
+  const isEn = getUiLocale() === "en";
   const findings: AuditFinding[] = [];
   const headword = normalizeLookupHeadword(entry.lemma_native);
   if (!headword) return findings;
@@ -299,8 +320,12 @@ async function auditSanskritEntry(
       currentGender: entry.gender,
       issueType: "translit_mismatch",
       message: cleanTranslit
-        ? `Umschrift „${entry.lemma_translit}“ weicht von „${derivedIast}“ ab.`
-        : `Umschrift fehlt (Vorschlag: „${derivedIast}“).`,
+        ? isEn
+          ? `Transliteration “${entry.lemma_translit}” differs from “${derivedIast}”.`
+          : `Umschrift „${entry.lemma_translit}“ weicht von „${derivedIast}“ ab.`
+        : isEn
+          ? `Transliteration missing (suggestion: “${derivedIast}”).`
+          : `Umschrift fehlt (Vorschlag: „${derivedIast}“).`,
       suggestedTranslit: derivedIast,
       lookupUrl: dcsUrl,
       lookupLabel: "↗ DCS",
@@ -323,7 +348,9 @@ async function auditSanskritEntry(
         currentPos: entry.pos,
         currentGender: entry.gender,
         issueType: "not_found",
-        message: `„${cleanTranslit || headword}“ (SLP1: ${slp1Key}) nicht direkt in Monier-Williams gefunden.`,
+        message: isEn
+          ? `“${cleanTranslit || headword}” (SLP1: ${slp1Key}) not directly found in Monier-Williams.`
+          : `„${cleanTranslit || headword}“ (SLP1: ${slp1Key}) nicht direkt in Monier-Williams gefunden.`,
         lookupUrl: dcsUrl,
         lookupLabel: "↗ DCS",
       });
@@ -344,7 +371,9 @@ async function auditSanskritEntry(
           currentPos: entry.pos,
           currentGender: entry.gender,
           issueType: "gender_missing",
-          message: `Genus fehlt; Monier-Williams nennt „${genderMatch[1]}.“.`,
+          message: isEn
+            ? `Gender missing; Monier-Williams lists “${genderMatch[1]}.”.`
+            : `Genus fehlt; Monier-Williams nennt „${genderMatch[1]}.“.`,
           suggestedGender: genderMatch[1],
           lookupUrl: apiUrl,
           lookupLabel: "↗ Cologne MW",
@@ -364,27 +393,126 @@ async function auditSanskritEntry(
   return findings;
 }
 
+async function auditGreekEntry(
+  entry: StudyCardItem,
+  signal?: AbortSignal,
+): Promise<AuditFinding[]> {
+  const isEn = getUiLocale() === "en";
+  const findings: AuditFinding[] = [];
+  const headword = normalizeLookupHeadword(entry.lemma_native).normalize("NFC");
+  if (!headword) return findings;
+
+  const logeionLink =
+    buildAncientGreekLinks(headword)[0]?.url ??
+    `https://logeion.uchicago.edu/${encodeURIComponent(headword)}`;
+  const rawTranslit = entry.lemma_translit?.trim() ?? "";
+
+  if (!rawTranslit && isSimpleSingleWord(headword)) {
+    const derivedLatin = greekToLatinTranslit(headword);
+    if (derivedLatin) {
+      findings.push({
+        entryId: entry.entry_id,
+        lemmaNative: entry.lemma_native,
+        lemmaTranslit: entry.lemma_translit,
+        currentPos: entry.pos,
+        currentGender: entry.gender,
+        issueType: "translit_mismatch",
+        message: isEn
+          ? `Transliteration missing (suggestion: “${derivedLatin}”).`
+          : `Umschrift fehlt (Vorschlag: „${derivedLatin}“).`,
+        suggestedTranslit: derivedLatin,
+        lookupUrl: logeionLink,
+        lookupLabel: "↗ Logeion",
+      });
+    }
+  }
+
+  if (/\s/.test(headword)) return findings;
+
+  try {
+    const hit = await lookupAncientGreekWiktionary(headword, false, signal);
+    if (!hit || hit.entries.length === 0) {
+      findings.push({
+        entryId: entry.entry_id,
+        lemmaNative: entry.lemma_native,
+        lemmaTranslit: entry.lemma_translit,
+        currentPos: entry.pos,
+        currentGender: entry.gender,
+        issueType: "not_found",
+        message: isEn
+          ? `“${headword}” not found directly as an Ancient Greek entry in Wiktionary.`
+          : `„${headword}“ nicht direkt als Altgriechisch-Lemma in Wiktionary gefunden.`,
+        lookupUrl: logeionLink,
+        lookupLabel: "↗ Logeion",
+      });
+      return findings;
+    }
+
+    const wikiPosList = hit.entries
+      .map((e) => WIKTIONARY_POS_MAP[(e.partOfSpeech ?? "").toLowerCase()])
+      .filter((v): v is string => Boolean(v));
+    const currentPos = canonicalPos(entry.pos);
+
+    if (
+      wikiPosList.length > 0 &&
+      currentPos &&
+      !isPosCompatible(currentPos, wikiPosList)
+    ) {
+      findings.push({
+        entryId: entry.entry_id,
+        lemmaNative: entry.lemma_native,
+        lemmaTranslit: entry.lemma_translit,
+        currentPos: entry.pos,
+        currentGender: entry.gender,
+        issueType: "pos_mismatch",
+        message: isEn
+          ? `Part of speech “${entry.pos}” differs from Wiktionary (${wikiPosList.join(", ")}).`
+          : `Wortart „${entry.pos}“ weicht von Wiktionary (${wikiPosList.join(", ")}) ab.`,
+        suggestedPos: wikiPosList[0],
+        lookupUrl: `https://en.wiktionary.org/wiki/${encodeURIComponent(hit.matchedHeadword)}#Ancient_Greek`,
+        lookupLabel: "↗ Wiktionary",
+      });
+    }
+  } catch (err) {
+    if (
+      err instanceof DOMException &&
+      err.name === "AbortError" &&
+      signal?.aborted
+    ) {
+      throw err;
+    }
+  }
+
+  return findings;
+}
+
 export async function auditEntriesOnline(
   entries: StudyCardItem[],
-  isHindi: boolean,
+  langOrIsHindi: string | boolean,
   options: AuditOptions = {},
 ): Promise<AuditFinding[]> {
   const { signal, onProgress } = options;
+  const langCode =
+    typeof langOrIsHindi === "boolean"
+      ? langOrIsHindi
+        ? "hi"
+        : "sa"
+      : langOrIsHindi.toLowerCase().trim();
   const total = entries.length;
   const allFindings: AuditFinding[] = [];
   let done = 0;
   const concurrency = 4;
 
+  const auditOne = (entry: StudyCardItem) => {
+    if (langCode === "hi") return auditHindiEntry(entry, signal);
+    if (langCode === "grc") return auditGreekEntry(entry, signal);
+    return auditSanskritEntry(entry, signal);
+  };
+
   for (let i = 0; i < entries.length; i += concurrency) {
     if (signal?.aborted) break;
     const batch = entries.slice(i, i + concurrency);
-    const batchResults = await Promise.all(
-      batch.map((entry) =>
-        isHindi
-          ? auditHindiEntry(entry, signal)
-          : auditSanskritEntry(entry, signal),
-      ),
-    );
+    const batchResults = await Promise.all(batch.map(auditOne));
     for (const items of batchResults) {
       allFindings.push(...items);
     }

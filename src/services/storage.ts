@@ -10,8 +10,17 @@ import type {
   VolumeData,
 } from "../types";
 
-import defaultHindiBolo from "../../data/corpora/hindi_bolo.json";
-import defaultPayerSanskrit from "../../data/corpora/payer_sanskrit.json";
+import { getLanguageProfile } from "../config/languages";
+import { getUiLocale } from "../i18n";
+import {
+  type CustomDictionaryLinksMap,
+  exportCustomDictionaryLinks,
+  importCustomDictionaryLinks,
+  sanitizeDictionaryLinkTemplates,
+} from "./dictionaryLinks";
+
+const msg = (de: string, en: string): string =>
+  getUiLocale() === "en" ? en : de;
 
 // Detect if running inside Tauri native webview
 export function isTauriEnvironment(): boolean {
@@ -27,6 +36,13 @@ export interface EntryPatch {
   definitions?: EntryDefinition[];
   tags?: string[];
   reviewer_comment?: string;
+}
+
+export interface CreateCorpusInput {
+  title: string;
+  lang_code: string;
+  description?: string;
+  initial_volume_title?: string;
 }
 
 export interface NewEntryInput {
@@ -90,6 +106,7 @@ export interface FullStudyBackupDocument {
   study_state: Record<string, StudyStateBackupEntry>;
   entry_overrides?: EntryPatch[];
   custom_corpora?: CustomCorpusAddition[];
+  custom_dictionary_links?: CustomDictionaryLinksMap;
 }
 
 export interface BackupInspection {
@@ -104,6 +121,7 @@ export interface BackupInspection {
   studyState: Record<string, StudyStateBackupEntry>;
   entryOverrides: EntryPatch[];
   customCorpora: CustomCorpusAddition[];
+  customDictionaryLinks: CustomDictionaryLinksMap;
 }
 
 export interface LastBackupMeta {
@@ -142,10 +160,44 @@ export function snapshotsEqual(a: EntrySnapshot, b: EntrySnapshot): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-const CANONICAL_BUNDLES: CorpusBundle[] = [
-  defaultHindiBolo as unknown as CorpusBundle,
-  defaultPayerSanskrit as unknown as CorpusBundle,
-];
+const CANONICAL_CORPUS_LOADERS: Record<string, () => Promise<CorpusBundle>> = {
+  "hindi-bolo": async () =>
+    (await import("../../data/corpora/hindi_bolo.json"))
+      .default as unknown as CorpusBundle,
+  "payer-sanskrit": async () =>
+    (await import("../../data/corpora/payer_sanskrit.json"))
+      .default as unknown as CorpusBundle,
+  kantharos_grc: async () =>
+    (await import("../../data/corpora/kantharos_greek.json"))
+      .default as unknown as CorpusBundle,
+};
+
+const CANONICAL_CORPUS_IDS = new Set(Object.keys(CANONICAL_CORPUS_LOADERS));
+const canonicalBundleCache = new Map<string, Promise<CorpusBundle>>();
+
+export function loadCanonicalBundle(
+  corpusId: string,
+): Promise<CorpusBundle | undefined> {
+  const loader = CANONICAL_CORPUS_LOADERS[corpusId];
+  if (!loader) return Promise.resolve(undefined);
+  let pending = canonicalBundleCache.get(corpusId);
+  if (!pending) {
+    pending = loader();
+    canonicalBundleCache.set(corpusId, pending);
+  }
+  return pending;
+}
+
+export async function loadCanonicalBundles(): Promise<CorpusBundle[]> {
+  const loaded = await Promise.all(
+    Object.keys(CANONICAL_CORPUS_LOADERS).map((id) => loadCanonicalBundle(id)),
+  );
+  return loaded.filter((b): b is CorpusBundle => Boolean(b));
+}
+
+export function isCanonicalCorpus(corpusId: string): boolean {
+  return CANONICAL_CORPUS_IDS.has(corpusId);
+}
 
 function cloneBundle(bundle: CorpusBundle): CorpusBundle {
   return JSON.parse(JSON.stringify(bundle)) as CorpusBundle;
@@ -190,7 +242,8 @@ function normalizeToIsoTimestamp(raw: unknown): string {
 
 function extractCorpusDiffs(
   bundles: CorpusBundle[],
-  overrideSource?: Map<string, EntryPatch>,
+  overrideSource: Map<string, EntryPatch> | undefined,
+  canonicalBundles: CorpusBundle[],
 ): {
   entry_overrides: EntryPatch[];
   custom_corpora: CustomCorpusAddition[];
@@ -207,7 +260,7 @@ function extractCorpusDiffs(
       string,
       ReturnType<typeof toEntrySnapshot>
     >();
-    for (const cb of CANONICAL_BUNDLES) {
+    for (const cb of canonicalBundles) {
       for (const ce of cb.entries) {
         canonicalEntryMap.set(ce.id, toEntrySnapshot(ce));
       }
@@ -230,10 +283,11 @@ function extractCorpusDiffs(
     }
   }
 
+  const canonicalById = new Map(
+    canonicalBundles.map((c) => [c.corpus.id, c] as const),
+  );
   for (const bundle of bundles) {
-    const canon = CANONICAL_BUNDLES.find(
-      (c) => c.corpus.id === bundle.corpus.id,
-    );
+    const canon = canonicalById.get(bundle.corpus.id);
     if (!canon) {
       custom_corpora.push({
         corpus_id: bundle.corpus.id,
@@ -277,7 +331,7 @@ function extractCorpusDiffs(
 }
 
 class StorageService {
-  private memoryBundles: CorpusBundle[] = CANONICAL_BUNDLES.map(cloneBundle);
+  private memoryBundles: CorpusBundle[] = [];
   private localStudyState: Map<
     string,
     {
@@ -290,19 +344,16 @@ class StorageService {
   > = new Map();
   private entryOverrides: Map<string, EntryPatch> = new Map();
   private dbPromise: Promise<IDBDatabase> | null = null;
+  private initPromise: Promise<void> | null = null;
   private tauriCanonicalSyncPromise: Promise<void> | null = null;
 
   constructor() {
-    if (
-      !isTauriEnvironment() &&
-      typeof window !== "undefined" &&
-      "indexedDB" in window
-    ) {
-      this.initIndexedDB();
+    if (!isTauriEnvironment() && typeof window !== "undefined") {
+      void this.ensureInitialized();
     }
   }
 
-  private initIndexedDB() {
+  private openAndHydrateIndexedDB(): Promise<IDBDatabase> {
     this.dbPromise = new Promise((resolve, reject) => {
       const request = indexedDB.open("alexis_db", 3);
       request.onupgradeneeded = (e: any) => {
@@ -394,13 +445,20 @@ class StorageService {
             const storeOv = txOv.objectStore("entry_overrides");
             const getAllOv = storeOv.getAll();
             getAllOv.onsuccess = () => {
+              const entryById = new Map<
+                string,
+                CorpusBundle["entries"][number]
+              >();
+              for (const bundle of this.memoryBundles) {
+                for (const entry of bundle.entries) {
+                  entryById.set(entry.id, entry);
+                }
+              }
               for (const ov of getAllOv.result as EntryPatch[]) {
                 this.entryOverrides.set(ov.id, ov);
-                for (const bundle of this.memoryBundles) {
-                  const target = bundle.entries.find((e) => e.id === ov.id);
-                  if (target) {
-                    applyPatchToEntry(target, ov);
-                  }
+                const target = entryById.get(ov.id);
+                if (target) {
+                  applyPatchToEntry(target, ov);
                 }
               }
               resOverrides();
@@ -413,12 +471,26 @@ class StorageService {
       };
       request.onerror = () => reject(request.error);
     });
+    return this.dbPromise;
+  }
+
+  private async initializeBrowserStore(): Promise<void> {
+    const canonical = await loadCanonicalBundles();
+    this.memoryBundles = canonical.map(cloneBundle);
+    if (typeof window !== "undefined" && "indexedDB" in window) {
+      await this.openAndHydrateIndexedDB();
+    }
   }
 
   private async ensureInitialized(): Promise<void> {
-    if (this.dbPromise) {
-      await this.dbPromise;
+    if (isTauriEnvironment()) return;
+    if (!this.initPromise) {
+      this.initPromise = this.initializeBrowserStore().catch((err) => {
+        this.initPromise = null;
+        throw err;
+      });
     }
+    await this.initPromise;
   }
 
   private async persistStudyState(
@@ -471,6 +543,20 @@ class StorageService {
     const toPersist: EntryPatch[] = [];
     const toClear: string[] = [];
 
+    const canonicalBundles = await loadCanonicalBundles();
+    const canonById = new Map<string, CorpusBundle["entries"][number]>();
+    for (const cb of canonicalBundles) {
+      for (const ce of cb.entries) {
+        canonById.set(ce.id, ce);
+      }
+    }
+    const liveById = new Map<string, CorpusBundle["entries"][number]>();
+    for (const lb of this.memoryBundles) {
+      for (const le of lb.entries) {
+        liveById.set(le.id, le);
+      }
+    }
+
     for (const patch of patches) {
       const prev = this.entryOverrides.get(patch.id);
       const reviewer_comment =
@@ -478,16 +564,8 @@ class StorageService {
           ? patch.reviewer_comment.trim() || undefined
           : prev?.reviewer_comment;
 
-      let canonEntry: CorpusBundle["entries"][number] | undefined;
-      for (const cb of CANONICAL_BUNDLES) {
-        canonEntry = cb.entries.find((e) => e.id === patch.id);
-        if (canonEntry) break;
-      }
-      let liveEntry: CorpusBundle["entries"][number] | undefined;
-      for (const lb of this.memoryBundles) {
-        liveEntry = lb.entries.find((e) => e.id === patch.id);
-        if (liveEntry) break;
-      }
+      const canonEntry = canonById.get(patch.id);
+      const liveEntry = liveById.get(patch.id);
 
       if (
         canonEntry &&
@@ -581,13 +659,40 @@ class StorageService {
       try {
         const db = await this.dbPromise;
         if (db.objectStoreNames.contains("corpus_bundles")) {
-          const tx = db.transaction("corpus_bundles", "readwrite");
-          const store = tx.objectStore("corpus_bundles");
-          store.delete(corpusId);
+          await new Promise<void>((resolve, reject) => {
+            const tx = db.transaction("corpus_bundles", "readwrite");
+            tx.oncomplete = () => resolve();
+            tx.onerror = () =>
+              reject(
+                tx.error ?? new Error("IndexedDB-Transaktion fehlgeschlagen."),
+              );
+            tx.onabort = () =>
+              reject(
+                tx.error ?? new Error("IndexedDB-Transaktion abgebrochen."),
+              );
+            const store = tx.objectStore("corpus_bundles");
+            store.delete(corpusId);
+          });
         }
       } catch (err) {
         console.warn("Could not clear bundle from IndexedDB:", err);
       }
+    }
+  }
+
+  private async ensureTauriCorpusBundle(
+    corpusId: string,
+  ): Promise<CorpusBundle | undefined> {
+    if (!isTauriEnvironment()) {
+      return this.memoryBundles.find((b) => b.corpus.id === corpusId);
+    }
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      const all = await invoke<CorpusBundle[]>("export_corpus_bundles");
+      return all.find((item) => item.corpus.id === corpusId);
+    } catch (err) {
+      console.warn("Could not hydrate Tauri corpus bundle:", err);
+      return undefined;
     }
   }
 
@@ -596,7 +701,8 @@ class StorageService {
       const { invoke } = await import("@tauri-apps/api/core");
       if (!this.tauriCanonicalSyncPromise) {
         this.tauriCanonicalSyncPromise = (async () => {
-          for (const bundle of CANONICAL_BUNDLES) {
+          const canonicalBundles = await loadCanonicalBundles();
+          for (const bundle of canonicalBundles) {
             await invoke<number>("sync_canonical_corpus_bundle", { bundle });
           }
         })().catch((err) => {
@@ -619,12 +725,14 @@ class StorageService {
     await this.ensureInitialized();
     const bundle = this.memoryBundles.find((b) => b.corpus.id === corpusId);
     if (!bundle) return [];
-    return bundle.volumes.map((v) => {
-      const entry_count = bundle.entries.filter(
-        (e) => e.volume_id === v.id,
-      ).length;
-      return { ...v, entry_count };
-    });
+    const countsByVol = new Map<string, number>();
+    for (const e of bundle.entries) {
+      countsByVol.set(e.volume_id, (countsByVol.get(e.volume_id) ?? 0) + 1);
+    }
+    return bundle.volumes.map((v) => ({
+      ...v,
+      entry_count: countsByVol.get(v.id) ?? 0,
+    }));
   }
 
   async listLessons(
@@ -641,16 +749,22 @@ class StorageService {
     await this.ensureInitialized();
     const bundle = this.memoryBundles.find((b) => b.corpus.id === corpusId);
     if (!bundle) return [];
-    let lessons = bundle.lessons;
-    if (volumeId) {
-      lessons = lessons.filter((l) => l.volume_id === volumeId);
+    const countsByLesson = new Map<string, number>();
+    for (const e of bundle.entries) {
+      if (e.lesson_id) {
+        countsByLesson.set(
+          e.lesson_id,
+          (countsByLesson.get(e.lesson_id) ?? 0) + 1,
+        );
+      }
     }
-    return lessons.map((l) => {
-      const entry_count = bundle.entries.filter(
-        (e) => e.lesson_id === l.id,
-      ).length;
-      return { ...l, entry_count };
-    });
+    const lessons = volumeId
+      ? bundle.lessons.filter((l) => l.volume_id === volumeId)
+      : bundle.lessons;
+    return lessons.map((l) => ({
+      ...l,
+      entry_count: countsByLesson.get(l.id) ?? 0,
+    }));
   }
 
   async getStudyQueue(query: StudyQueueQuery): Promise<StudyCardItem[]> {
@@ -908,6 +1022,148 @@ class StorageService {
     };
   }
 
+  async createCorpus(input: CreateCorpusInput): Promise<CorpusMeta> {
+    const cleanTitle = input.title.trim();
+    if (!cleanTitle) {
+      throw new Error(
+        msg(
+          "Bitte einen Titel für das Korpus angeben.",
+          "Please enter a title for the corpus.",
+        ),
+      );
+    }
+    const profile = getLanguageProfile(input.lang_code);
+    const cleanLang = profile.code;
+    const rawSlug = cleanTitle
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/\p{Mn}/gu, "")
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 32);
+    const baseSlug = `usr_${cleanLang}_${rawSlug || "korpus"}`;
+
+    const existingIds = new Set((await this.listCorpora()).map((c) => c.id));
+    let corpusId = baseSlug;
+    let suffix = 2;
+    while (existingIds.has(corpusId)) {
+      corpusId = `${baseSlug}_${suffix}`;
+      suffix += 1;
+    }
+
+    const volId = `${corpusId}_v1`;
+    const lessonId = `${volId}_l01`;
+    const bundle: CorpusBundle = {
+      corpus: {
+        id: corpusId,
+        title: cleanTitle,
+        lang_code: cleanLang,
+        script: profile.script,
+        target_lang: "de",
+        description:
+          input.description?.trim() ||
+          msg(
+            `${profile.label}-Korpus (benutzerdefiniert).`,
+            `${profile.label} corpus (custom).`,
+          ),
+      },
+      volumes: [
+        {
+          id: volId,
+          corpus_id: corpusId,
+          title:
+            input.initial_volume_title?.trim() || msg("Band 1", "Volume 1"),
+          sort_order: 1,
+        },
+      ],
+      lessons: [
+        {
+          id: lessonId,
+          volume_id: volId,
+          lesson_number: 1,
+          title: msg("Lektion 1", "Lesson 1"),
+          sort_order: 1,
+        },
+      ],
+      entries: [],
+    };
+
+    await this.importBundle(bundle);
+    if (
+      !isTauriEnvironment() &&
+      !this.memoryBundles.some((b) => b.corpus.id === corpusId)
+    ) {
+      this.memoryBundles.push(cloneBundle(bundle));
+    }
+    return bundle.corpus;
+  }
+
+  async deleteCorpus(corpusId: string): Promise<void> {
+    if (isCanonicalCorpus(corpusId)) {
+      throw new Error(
+        msg(
+          "Mitgelieferte Standard-Korpora können nicht gelöscht werden.",
+          "Built-in canonical corpora cannot be deleted.",
+        ),
+      );
+    }
+
+    if (isTauriEnvironment()) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke<number>("delete_corpus", { corpusId });
+      return;
+    }
+
+    await this.ensureInitialized();
+    const target = this.memoryBundles.find((b) => b.corpus.id === corpusId);
+    const entryIds = target ? target.entries.map((e) => e.id) : [];
+
+    this.memoryBundles = this.memoryBundles.filter(
+      (b) => b.corpus.id !== corpusId,
+    );
+    await this.clearPersistedCorpusBundle(corpusId);
+
+    if (entryIds.length > 0) {
+      await this.clearEntryOverrides(entryIds);
+      for (const id of entryIds) {
+        this.localStudyState.delete(id);
+      }
+      if (this.dbPromise) {
+        const db = await this.dbPromise;
+        if (db.objectStoreNames.contains("study_state")) {
+          await new Promise<void>((resolve, reject) => {
+            const tx = db.transaction("study_state", "readwrite");
+            tx.oncomplete = () => resolve();
+            tx.onerror = () =>
+              reject(
+                tx.error ??
+                  new Error(
+                    msg(
+                      "IndexedDB-Löschung fehlgeschlagen.",
+                      "IndexedDB deletion failed.",
+                    ),
+                  ),
+              );
+            tx.onabort = () =>
+              reject(
+                tx.error ??
+                  new Error(
+                    msg(
+                      "IndexedDB-Löschung abgebrochen.",
+                      "IndexedDB deletion aborted.",
+                    ),
+                  ),
+              );
+            const store = tx.objectStore("study_state");
+            for (const id of entryIds) {
+              store.delete(id);
+            }
+          });
+        }
+      }
+    }
+  }
+
   async importBundle(bundle: CorpusBundle): Promise<number> {
     if (isTauriEnvironment()) {
       const { invoke } = await import("@tauri-apps/api/core");
@@ -941,6 +1197,11 @@ class StorageService {
     patches: EntryPatch[],
   ): Promise<number> {
     if (patches.length === 0) return 0;
+    if (isTauriEnvironment()) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      return invoke<number>("update_corpus_entries", { patches });
+    }
+    await this.ensureInitialized();
     const bundle = this.memoryBundles.find((b) => b.corpus.id === corpusId);
     const patchMap = new Map(patches.map((p) => [p.id, p]));
     let updated = 0;
@@ -952,11 +1213,6 @@ class StorageService {
         updated++;
       }
     }
-    if (isTauriEnvironment()) {
-      const { invoke } = await import("@tauri-apps/api/core");
-      return invoke<number>("update_corpus_entries", { patches });
-    }
-    await this.ensureInitialized();
     if (updated > 0) {
       const syncedToDisk = await this.syncDevCorpusToDisk({
         action: "patch",
@@ -994,7 +1250,7 @@ class StorageService {
     createdVolume: boolean;
     createdLesson: boolean;
   } {
-    const cleanVol = volumeId.trim() || "hb1";
+    const cleanVol = volumeId.trim() || bundle.volumes[0]?.id || "v1";
     const lesNum = Math.max(1, Math.trunc(lessonNumber) || 1);
     let createdVolume = false;
     let volume = bundle.volumes.find((v) => v.id === cleanVol);
@@ -1061,9 +1317,14 @@ class StorageService {
     input: NewEntryInput,
   ): Promise<CorpusBundle["entries"][number]> {
     await this.ensureInitialized();
-    const bundle = this.memoryBundles.find((b) => b.corpus.id === corpusId);
+    const bundle = await this.ensureTauriCorpusBundle(corpusId);
     if (!bundle) {
-      throw new Error(`Korpus „${corpusId}“ nicht gefunden.`);
+      throw new Error(
+        msg(
+          `Korpus „${corpusId}“ nicht gefunden.`,
+          `Corpus “${corpusId}” not found.`,
+        ),
+      );
     }
 
     const cleanNative = input.lemma_native.trim();
@@ -1074,7 +1335,10 @@ class StorageService {
       .filter(Boolean);
     if (!cleanNative || !cleanTranslit || meanings.length === 0) {
       throw new Error(
-        "Pflichtfelder (Devanāgarī, IAST, deutsche Bedeutung) fehlen.",
+        msg(
+          "Pflichtfelder (Originalschrift, Umschrift, deutsche Bedeutung) fehlen.",
+          "Required fields (native script, transliteration, meaning) are missing.",
+        ),
       );
     }
 
@@ -1100,7 +1364,10 @@ class StorageService {
       );
       if (tauriDup) {
         throw new Error(
-          `Eintrag „${cleanNative}“${cleanPos ? ` (${cleanPos})` : ""} existiert in diesem Korpus bereits.`,
+          msg(
+            `Eintrag „${cleanNative}“${cleanPos ? ` (${cleanPos})` : ""} existiert in diesem Korpus bereits.`,
+            `Entry “${cleanNative}”${cleanPos ? ` (${cleanPos})` : ""} already exists in this corpus.`,
+          ),
         );
       }
       usedIds = new Set(liveEntries.map((e) => e.entry_id));
@@ -1121,7 +1388,10 @@ class StorageService {
       );
       if (duplicate) {
         throw new Error(
-          `Eintrag „${cleanNative}“${cleanPos ? ` (${cleanPos})` : ""} existiert in diesem Korpus bereits.`,
+          msg(
+            `Eintrag „${cleanNative}“${cleanPos ? ` (${cleanPos})` : ""} existiert in diesem Korpus bereits.`,
+            `Entry “${cleanNative}”${cleanPos ? ` (${cleanPos})` : ""} already exists in this corpus.`,
+          ),
         );
       }
     }
@@ -1230,12 +1500,21 @@ class StorageService {
       (h) => h === "notes" || h === "note" || h === "notiz" || h === "notizen",
     );
 
-    const bundleIdx = this.memoryBundles.findIndex(
-      (b) => b.corpus.id === targetCorpusId,
-    );
-    const bundle = bundleIdx >= 0 ? this.memoryBundles[bundleIdx] : undefined;
+    const isTauri = isTauriEnvironment();
+    let bundleIdx = -1;
+    let bundle: CorpusBundle | undefined;
+    let bundleSnapshot: CorpusBundle | undefined;
+    if (isTauri) {
+      bundle = await this.ensureTauriCorpusBundle(targetCorpusId);
+    } else {
+      bundleIdx = this.memoryBundles.findIndex(
+        (b) => b.corpus.id === targetCorpusId,
+      );
+      bundle = bundleIdx >= 0 ? this.memoryBundles[bundleIdx] : undefined;
+      bundleSnapshot = bundle ? cloneBundle(bundle) : undefined;
+    }
     if (!bundle) return 0;
-    const bundleSnapshot = cloneBundle(bundle);
+    const defaultVolId = bundle.volumes[0]?.id || "hb1";
 
     const mergedExistingMap = new Map<string, EntryPatch>();
     const isDevGitSync = this.isDevGitSyncEnabled();
@@ -1251,7 +1530,8 @@ class StorageService {
     for (let i = 1; i < lines.length; i++) {
       const parts = lines[i].split("\t");
       if (parts.length < 4) continue;
-      const vol = colVol >= 0 ? parts[colVol]?.trim() : "hb1";
+      const vol =
+        colVol >= 0 ? parts[colVol]?.trim() || defaultVolId : defaultVolId;
       const les = colLes >= 0 ? parts[colLes]?.trim() : "1";
       const nat = colNat >= 0 ? parts[colNat]?.trim() : "";
       const trn = colTrn >= 0 ? parts[colTrn]?.trim() : "";
@@ -1402,7 +1682,7 @@ class StorageService {
     lessonIds?: string[],
   ): Promise<string> {
     await this.ensureInitialized();
-    const bundle = this.memoryBundles.find((b) => b.corpus.id === corpusId);
+    const bundle = await this.ensureTauriCorpusBundle(corpusId);
     if (!bundle) return "";
 
     let userNoteMap: Record<string, { userNote?: string }> = {};
@@ -1434,10 +1714,11 @@ class StorageService {
       );
     }
 
+    const lessonById = new Map(bundle.lessons.map((l) => [l.id, l] as const));
     const header =
       "volume\tlesson\tnative\ttransliteration\tpos\tgender\tmeaning_de\ttags\tnotes";
     const rows = entries.map((e) => {
-      const les = bundle.lessons.find((l) => l.id === e.lesson_id);
+      const les = e.lesson_id ? lessonById.get(e.lesson_id) : undefined;
       const lesNum = les
         ? String(les.lesson_number)
         : e.lesson_id
@@ -1470,8 +1751,11 @@ class StorageService {
     return [header, ...rows].join("\n");
   }
 
-  getCorpusBundle(corpusId: string): CorpusBundle | undefined {
-    return this.memoryBundles.find((b) => b.corpus.id === corpusId);
+  async getCorpusBundleAsync(
+    corpusId: string,
+  ): Promise<CorpusBundle | undefined> {
+    await this.ensureInitialized();
+    return this.ensureTauriCorpusBundle(corpusId);
   }
 
   getEntryOverride(entryId: string): EntryPatch | undefined {
@@ -1483,10 +1767,10 @@ class StorageService {
     liveItems?: StudyCardItem[],
   ): Promise<ReviewDeltaDocument> {
     await this.ensureInitialized();
-    const canonicalBundle = CANONICAL_BUNDLES.find(
-      (b) => b.corpus.id === corpusId,
-    );
-    const liveBundle = this.memoryBundles.find((b) => b.corpus.id === corpusId);
+    const canonicalBundle = await loadCanonicalBundle(corpusId);
+    const liveBundle = isTauriEnvironment()
+      ? (canonicalBundle ?? (await this.ensureTauriCorpusBundle(corpusId)))
+      : this.memoryBundles.find((b) => b.corpus.id === corpusId);
     const canonicalMap = new Map(
       (canonicalBundle?.entries ?? []).map((e) => [e.id, e]),
     );
@@ -1547,9 +1831,7 @@ class StorageService {
 
   async resetCorpusOverrides(corpusId: string): Promise<void> {
     await this.ensureInitialized();
-    const canonicalBundle = CANONICAL_BUNDLES.find(
-      (b) => b.corpus.id === corpusId,
-    );
+    const canonicalBundle = await loadCanonicalBundle(corpusId);
     const liveBundle = this.memoryBundles.find((b) => b.corpus.id === corpusId);
     if (!liveBundle) return;
 
@@ -1610,6 +1892,8 @@ class StorageService {
     let entry_overrides: EntryPatch[] = [];
     let custom_corpora: CustomCorpusAddition[] = [];
 
+    const canonicalBundles = await loadCanonicalBundles();
+
     if (isTauriEnvironment()) {
       const { invoke } = await import("@tauri-apps/api/core");
       const rawStates =
@@ -1631,7 +1915,11 @@ class StorageService {
       const sqliteBundles = await invoke<CorpusBundle[]>(
         "export_corpus_bundles",
       );
-      const diffs = extractCorpusDiffs(sqliteBundles);
+      const diffs = extractCorpusDiffs(
+        sqliteBundles,
+        undefined,
+        canonicalBundles,
+      );
       entry_overrides = diffs.entry_overrides;
       custom_corpora = diffs.custom_corpora;
     } else {
@@ -1645,10 +1933,16 @@ class StorageService {
           ...(val.userNote ? { userNote: val.userNote } : {}),
         };
       }
-      const diffs = extractCorpusDiffs(this.memoryBundles, this.entryOverrides);
+      const diffs = extractCorpusDiffs(
+        this.memoryBundles,
+        this.entryOverrides,
+        canonicalBundles,
+      );
       entry_overrides = diffs.entry_overrides;
       custom_corpora = diffs.custom_corpora;
     }
+
+    const custom_dictionary_links = exportCustomDictionaryLinks();
 
     return {
       schema: "alexis-backup-v2",
@@ -1656,35 +1950,57 @@ class StorageService {
       study_state,
       ...(entry_overrides.length > 0 ? { entry_overrides } : {}),
       ...(custom_corpora.length > 0 ? { custom_corpora } : {}),
+      ...(Object.keys(custom_dictionary_links).length > 0
+        ? { custom_dictionary_links }
+        : {}),
     };
   }
 
   async inspectStudyBackup(rawPayload: unknown): Promise<BackupInspection> {
     if (!isPlainObject(rawPayload)) {
-      throw new Error("Ungültiges Backup-Format (JSON-Objekt erwartet).");
+      throw new Error(
+        msg(
+          "Ungültiges Backup-Format (JSON-Objekt erwartet).",
+          "Invalid backup format (JSON object expected).",
+        ),
+      );
     }
 
     const obj = rawPayload;
     if (obj.schema === "alexis-review-delta-v1") {
       throw new Error(
-        "Dies ist ein Gutachter-Delta, kein Lernstand-Backup. Bitte „📥 Delta prüfen“ in der Vokabelliste nutzen.",
+        msg(
+          "Dies ist ein Gutachter-Delta, kein Lernstand-Backup. Bitte „📥 Delta prüfen“ in der Vokabelliste nutzen.",
+          "This is a review delta file, not a study backup. Use “📥 Check Delta” in the vocabulary list.",
+        ),
       );
     }
 
     if ("corpus" in obj && ("volumes" in obj || "entries" in obj)) {
       throw new Error(
-        "Dies ist eine Korpus-Datei, kein Lernstand-Backup. Bitte über „Korpus hochladen“ oder die Vokabelliste importieren.",
+        msg(
+          "Dies ist eine Korpus-Datei, kein Lernstand-Backup. Bitte über „Korpus hochladen“ oder die Vokabelliste importieren.",
+          "This is a corpus file, not a study backup. Please import it via the corpus or vocabulary view.",
+        ),
       );
     }
 
     const isV2 = obj.schema === "alexis-backup-v2";
     if (!isV2 && obj.schema !== undefined) {
-      throw new Error(`Unbekanntes Backup-Schema: ${String(obj.schema)}.`);
+      throw new Error(
+        msg(
+          `Unbekanntes Backup-Schema: ${String(obj.schema)}.`,
+          `Unknown backup schema: ${String(obj.schema)}.`,
+        ),
+      );
     }
 
     if (isV2 && !isPlainObject(obj.study_state)) {
       throw new Error(
-        "Ungültiges v2-Backup: 'study_state' fehlt oder ist ungültig.",
+        msg(
+          "Ungültiges v2-Backup: 'study_state' fehlt oder ist ungültig.",
+          "Invalid v2 backup: 'study_state' is missing or invalid.",
+        ),
       );
     }
 
@@ -1694,19 +2010,30 @@ class StorageService {
 
     const studyEntries = Object.entries(rawStudyState);
     if (!isV2 && studyEntries.length === 0) {
-      throw new Error("Die Backup-Datei enthält keine Lernstände.");
+      throw new Error(
+        msg(
+          "Die Backup-Datei enthält keine Lernstände.",
+          "The backup file does not contain any study state.",
+        ),
+      );
     }
 
     const studyState: Record<string, StudyStateBackupEntry> = {};
     for (const [entryId, val] of studyEntries) {
       if (!entryId.trim() || !isPlainObject(val)) {
         throw new Error(
-          `Ungültiger Lernstand-Eintrag für ID '${entryId || "?"}'.`,
+          msg(
+            `Ungültiger Lernstand-Eintrag für ID '${entryId || "?"}'.`,
+            `Invalid study-state entry for ID '${entryId || "?"}'.`,
+          ),
         );
       }
       if (typeof val.box !== "number" || !Number.isFinite(val.box)) {
         throw new Error(
-          `Ungültiger Leitner-Status für ID '${entryId}': numerisches Feld 'box' fehlt.`,
+          msg(
+            `Ungültiger Leitner-Status für ID '${entryId}': numerisches Feld 'box' fehlt.`,
+            `Invalid Leitner status for ID '${entryId}': numeric 'box' field is missing.`,
+          ),
         );
       }
       const box = Math.min(5, Math.max(1, Math.round(val.box)));
@@ -1742,7 +2069,10 @@ class StorageService {
     if (isV2 && obj.entry_overrides !== undefined) {
       if (!Array.isArray(obj.entry_overrides)) {
         throw new Error(
-          "Ungültiges v2-Backup: 'entry_overrides' muss ein Array sein.",
+          msg(
+            "Ungültiges v2-Backup: 'entry_overrides' muss ein Array sein.",
+            "Invalid v2 backup: 'entry_overrides' must be an array.",
+          ),
         );
       }
       for (const patch of obj.entry_overrides) {
@@ -1754,7 +2084,10 @@ class StorageService {
           typeof patch.lemma_translit !== "string"
         ) {
           throw new Error(
-            "Ungültiges v2-Backup: 'entry_overrides' enthält ungültige Einträge.",
+            msg(
+              "Ungültiges v2-Backup: 'entry_overrides' enthält ungültige Einträge.",
+              "Invalid v2 backup: 'entry_overrides' contains invalid entries.",
+            ),
           );
         }
         entryOverrides.push(patch as EntryPatch);
@@ -1765,7 +2098,10 @@ class StorageService {
     if (isV2 && obj.custom_corpora !== undefined) {
       if (!Array.isArray(obj.custom_corpora)) {
         throw new Error(
-          "Ungültiges v2-Backup: 'custom_corpora' muss ein Array sein.",
+          msg(
+            "Ungültiges v2-Backup: 'custom_corpora' muss ein Array sein.",
+            "Invalid v2 backup: 'custom_corpora' must be an array.",
+          ),
         );
       }
       for (const addition of obj.custom_corpora) {
@@ -1775,7 +2111,10 @@ class StorageService {
           !addition.corpus_id.trim()
         ) {
           throw new Error(
-            "Ungültiges v2-Backup: 'custom_corpora' ist beschädigt.",
+            msg(
+              "Ungültiges v2-Backup: 'custom_corpora' ist beschädigt.",
+              "Invalid v2 backup: 'custom_corpora' is malformed.",
+            ),
           );
         }
         const volumes = addition.volumes ?? [];
@@ -1795,7 +2134,10 @@ class StorageService {
           )
         ) {
           throw new Error(
-            `Ungültiges v2-Backup: ungültige Struktur in custom_corpora ('${addition.corpus_id}').`,
+            msg(
+              `Ungültiges v2-Backup: ungültige Struktur in custom_corpora ('${addition.corpus_id}').`,
+              `Invalid v2 backup: invalid structure in custom_corpora ('${addition.corpus_id}').`,
+            ),
           );
         }
         if (
@@ -1805,7 +2147,10 @@ class StorageService {
             typeof addition.corpus_meta.title !== "string")
         ) {
           throw new Error(
-            `Ungültiges v2-Backup: ungültige Metadaten für '${addition.corpus_id}'.`,
+            msg(
+              `Ungültiges v2-Backup: ungültige Metadaten für '${addition.corpus_id}'.`,
+              `Invalid v2 backup: invalid metadata for '${addition.corpus_id}'.`,
+            ),
           );
         }
         customCorpora.push({
@@ -1817,6 +2162,33 @@ class StorageService {
           lessons: lessons as LessonData[],
           entries: entries as CorpusBundle["entries"],
         });
+      }
+    }
+
+    const customDictionaryLinks: CustomDictionaryLinksMap = {};
+    if (isV2 && obj.custom_dictionary_links !== undefined) {
+      if (!isPlainObject(obj.custom_dictionary_links)) {
+        throw new Error(
+          msg(
+            "Ungültiges v2-Backup: 'custom_dictionary_links' muss ein Objekt sein.",
+            "Invalid v2 backup: 'custom_dictionary_links' must be an object.",
+          ),
+        );
+      }
+      for (const [langCode, list] of Object.entries(
+        obj.custom_dictionary_links,
+      )) {
+        const cleanLang = langCode.toLowerCase().trim();
+        if (!cleanLang || !Array.isArray(list)) {
+          throw new Error(
+            msg(
+              `Ungültiges v2-Backup: ungültige Wörterbuch-Links für '${langCode}'.`,
+              `Invalid v2 backup: invalid dictionary links for '${langCode}'.`,
+            ),
+          );
+        }
+        customDictionaryLinks[cleanLang] =
+          sanitizeDictionaryLinkTemplates(list);
       }
     }
 
@@ -1863,6 +2235,7 @@ class StorageService {
       studyState,
       entryOverrides,
       customCorpora,
+      customDictionaryLinks,
     };
   }
 
@@ -1872,15 +2245,26 @@ class StorageService {
     restoredCustomEntriesCount: number;
   }> {
     const inspected = await this.inspectStudyBackup(rawPayload);
+    const isTauri = isTauriEnvironment();
 
     let restoredCustomEntriesCount = 0;
     let restoredOverridesCount = 0;
 
     // 1. Restore custom corpora / custom TSV entries (delta-only so canonical overrides stay untouched)
+    const tauriBundleMap = isTauri
+      ? new Map(
+          (
+            await (
+              await import("@tauri-apps/api/core")
+            ).invoke<CorpusBundle[]>("export_corpus_bundles")
+          ).map((b) => [b.corpus.id, b] as const),
+        )
+      : null;
+
     for (const addition of inspected.customCorpora) {
-      let bundle = this.memoryBundles.find(
-        (b) => b.corpus.id === addition.corpus_id,
-      );
+      let bundle = isTauri
+        ? tauriBundleMap?.get(addition.corpus_id)
+        : this.memoryBundles.find((b) => b.corpus.id === addition.corpus_id);
       let isNewCorpus = false;
       if (!bundle && addition.corpus_meta) {
         bundle = {
@@ -1889,11 +2273,16 @@ class StorageService {
           lessons: [],
           entries: [],
         };
-        this.memoryBundles.push(bundle);
+        if (isTauri) {
+          tauriBundleMap?.set(addition.corpus_id, bundle);
+        } else {
+          this.memoryBundles.push(bundle);
+        }
         isNewCorpus = true;
       }
       if (!bundle) continue;
-      const bundleSnapshot = !isNewCorpus ? cloneBundle(bundle) : null;
+      const bundleSnapshot =
+        !isTauri && !isNewCorpus ? cloneBundle(bundle) : null;
 
       const deltaVolumes: VolumeData[] = [];
       const volIds = new Set(bundle.volumes.map((v) => v.id));
@@ -1933,7 +2322,7 @@ class StorageService {
         deltaEntries.length > 0
       ) {
         try {
-          if (isTauriEnvironment()) {
+          if (isTauri) {
             const { invoke } = await import("@tauri-apps/api/core");
             const deltaBundle: CorpusBundle = {
               corpus: addition.corpus_meta ?? bundle.corpus,
@@ -1946,10 +2335,12 @@ class StorageService {
             await this.persistCorpusBundle(bundle.corpus.id, bundle);
           }
         } catch (err) {
-          if (isNewCorpus) {
-            this.memoryBundles.pop();
-          } else if (bundleSnapshot) {
-            Object.assign(bundle, bundleSnapshot);
+          if (!isTauri) {
+            if (isNewCorpus) {
+              this.memoryBundles.pop();
+            } else if (bundleSnapshot) {
+              Object.assign(bundle, bundleSnapshot);
+            }
           }
           throw err;
         }
@@ -1958,22 +2349,24 @@ class StorageService {
 
     // 2. Restore entry overrides
     if (inspected.entryOverrides.length > 0) {
-      const patchMap = new Map(inspected.entryOverrides.map((p) => [p.id, p]));
-      for (const bundle of this.memoryBundles) {
-        for (const entry of bundle.entries) {
-          const p = patchMap.get(entry.id);
-          if (p) {
-            applyPatchToEntry(entry, p);
-            restoredOverridesCount++;
-          }
-        }
-      }
-      if (isTauriEnvironment()) {
+      if (isTauri) {
         const { invoke } = await import("@tauri-apps/api/core");
-        await invoke("update_corpus_entries", {
+        restoredOverridesCount = await invoke<number>("update_corpus_entries", {
           patches: inspected.entryOverrides,
         });
       } else {
+        const patchMap = new Map(
+          inspected.entryOverrides.map((p) => [p.id, p]),
+        );
+        for (const bundle of this.memoryBundles) {
+          for (const entry of bundle.entries) {
+            const p = patchMap.get(entry.id);
+            if (p) {
+              applyPatchToEntry(entry, p);
+              restoredOverridesCount++;
+            }
+          }
+        }
         await this.persistEntryOverrides(inspected.entryOverrides);
       }
     }
@@ -2006,6 +2399,11 @@ class StorageService {
       }
     }
 
+    // 4. Restore custom dictionary link overrides
+    if (Object.keys(inspected.customDictionaryLinks).length > 0) {
+      importCustomDictionaryLinks(inspected.customDictionaryLinks);
+    }
+
     return {
       restoredStudyCount,
       restoredOverridesCount,
@@ -2034,21 +2432,33 @@ export function formatCombinedNotes(
 
 export function sanitizeTsvField(val: string | null | undefined): string {
   if (!val) return "";
-  return val.replace(/[\r\n\t]+/g, " ").trim();
+  const clean = val.replace(/[\r\n\t]+/g, " ").trim();
+  // Neutralize spreadsheet formula triggers without altering `-` placeholders or hyphenated suffixes
+  return clean.replace(/^[=+@]/, "'$&");
 }
 
-export function downloadTSV(content: string, filename: string) {
-  const blob = new Blob([content], {
-    type: "text/tab-separated-values;charset=utf-8",
-  });
+export function downloadBlob(
+  content: BlobPart,
+  filename: string,
+  mimeType: string,
+) {
+  const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = filename.endsWith(".tsv") ? filename : `${filename}.tsv`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function downloadTSV(content: string, filename: string) {
+  downloadBlob(
+    content,
+    filename.endsWith(".tsv") ? filename : `${filename}.tsv`,
+    "text/tab-separated-values;charset=utf-8",
+  );
 }
 
 export const storage = new StorageService();

@@ -3,14 +3,14 @@
     <div class="backup-meccano-card">
       <div class="backup-meccano-head">
         <div>
-          <strong>{{ title }}</strong>
+          <strong>{{ resolvedTitle }}</strong>
           <p class="backup-meccano-meta">
-            Letztes Backup:
+            {{ t("backup.lastLabel") }}
             <template v-if="summary">
               <strong>{{ summary.dateLabel }}</strong> ·
               <code>{{ summary.filename }}</code> ({{ summary.countsLabel }})
             </template>
-            <span v-else>Noch kein Backup auf diesem Gerät ausgelöst.</span>
+            <span v-else>{{ t("backup.noneYet") }}</span>
           </p>
         </div>
         <span :class="['backup-age-pill', ageToneClass]">
@@ -24,7 +24,7 @@
           class="btn-outline download-btn"
           @click="$emit('backup')"
         >
-          💾 Jetzt Backup sichern (.json)
+          {{ t("backup.saveNow") }}
         </button>
         <label class="btn-outline download-btn">
           <input
@@ -33,7 +33,7 @@
             style="display:none"
             @change="$emit('restore', $event)"
           />
-          📂 Backup einspielen (.json)
+          {{ t("backup.restoreNow") }}
         </label>
         <slot name="extra-actions" />
       </div>
@@ -48,7 +48,7 @@
         class="btn-outline download-btn"
         @click="$emit('backup')"
       >
-        💾 Jetzt Backup sichern (.json)
+        {{ t("backup.saveNow") }}
       </button>
       <label class="btn-outline download-btn">
         <input
@@ -57,7 +57,7 @@
           style="display:none"
           @change="$emit('restore', $event)"
         />
-        📂 Backup einspielen (.json)
+        {{ t("backup.restoreNow") }}
       </label>
       <slot name="extra-actions" />
     </div>
@@ -66,6 +66,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "../i18n";
 
 export interface BackupSummaryView {
   dateLabel: string;
@@ -74,6 +75,8 @@ export interface BackupSummaryView {
   daysAgo: number;
   isStale: boolean;
 }
+
+const { t } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -86,7 +89,7 @@ const props = withDefaults(
   {
     notice: "",
     error: "",
-    title: "🛡️ Lokales JSON-Backup (Lernstand, Notizen & lokale Anpassungen)",
+    title: "",
     actionsGrid: false,
   },
 );
@@ -96,11 +99,13 @@ defineEmits<{
   restore: [event: Event];
 }>();
 
+const resolvedTitle = computed(() => props.title || t("backup.defaultTitle"));
+
 const ageBadgeText = computed(() => {
-  if (!props.summary) return "Kein Backup";
-  if (props.summary.daysAgo === 0) return "Heute gesichert";
-  if (props.summary.daysAgo === 1) return "Vor 1 Tag";
-  return `Vor ${props.summary.daysAgo} Tagen`;
+  if (!props.summary) return t("backup.ageNone");
+  if (props.summary.daysAgo === 0) return t("backup.ageToday");
+  if (props.summary.daysAgo === 1) return t("backup.ageYesterday");
+  return t("backup.ageDays", { days: props.summary.daysAgo });
 });
 
 const ageToneClass = computed(() => {

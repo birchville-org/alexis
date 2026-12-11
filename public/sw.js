@@ -1,10 +1,10 @@
-const CACHE_NAME = "alexis-cache-v5";
+const CACHE_NAME = "alexis-cache-v6";
 const AUDIO_CACHE_NAME = "alexis-sanskrit-audio-v1";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
+  "./recovery.js",
   "./manifest.json",
-  "./alexis_logo.png",
   "./icons/icon-180.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

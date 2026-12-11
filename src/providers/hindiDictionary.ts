@@ -1,9 +1,12 @@
+import { getUiLocale } from "../i18n";
+import { resolveDictionaryLinks } from "../services/dictionaryLinks";
 import {
   containsDevanagari,
   devanagariHindiToIastSync,
   hkToDevanagari,
   hkToIast,
   iastToDevanagari,
+  iastToHk,
   isHarvardKyotoInput,
   normalizeHindiDevanagariFromRoman,
 } from "../services/transliteration";
@@ -24,7 +27,7 @@ interface WiktionaryEntry {
   definitions?: WiktionaryDefinitionItem[];
 }
 
-function stripHtml(html: string): string {
+export function stripHtml(html: string): string {
   return html
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
@@ -70,24 +73,14 @@ function buildExternalLinks(
 ): DictionaryLink[] {
   const dsalDeva = devaQuery || rawQuery;
   const plattsTerm = iastQuery || rawQuery;
-  return [
-    {
-      label: "↗ McGregor (Oxford Hindi-English, DSAL)",
-      url: `https://dsal.uchicago.edu/cgi-bin/app/mcgregor_query.py?qs=${encodeURIComponent(dsalDeva)}&matchtype=default`,
-    },
-    {
-      label: "↗ Glosbe (Hindi–Deutsch)",
-      url: buildGlosbeHindiDeUrl(dsalDeva),
-    },
-    {
-      label: "↗ Platts (Classical Hindi & Urdu, DSAL)",
-      url: `https://dsal.uchicago.edu/cgi-bin/app/platts_query.py?qs=${encodeURIComponent(plattsTerm)}&matchtype=default`,
-    },
-    {
-      label: "↗ Wiktionary (Hindi)",
-      url: `https://en.wiktionary.org/wiki/${encodeURIComponent(dsalDeva)}#Hindi`,
-    },
-  ];
+  const hkTerm = iastToHk(plattsTerm);
+  return resolveDictionaryLinks("hi", {
+    query: rawQuery,
+    native: dsalDeva,
+    translit: plattsTerm,
+    stripped: dsalDeva,
+    hk: hkTerm,
+  });
 }
 
 export interface McGregorEntry {
@@ -551,7 +544,9 @@ export class HindiDictionaryProvider implements DictionaryProvider {
           headword: devaQuery,
           transliteration: translitLabel,
           definitions: [
-            `Kein direkter Hindi-Eintrag in Wiktionary für „${devaQuery}“ gefunden. Nutze die Direktlinks zu McGregor und Platts (DSAL).`,
+            getUiLocale() === "en"
+              ? `No direct Hindi entry found on Wiktionary for “${devaQuery}”. Use the direct links to McGregor and Platts (DSAL).`
+              : `Kein direkter Hindi-Eintrag in Wiktionary für „${devaQuery}“ gefunden. Nutze die Direktlinks zu McGregor und Platts (DSAL).`,
           ],
           externalLinks,
         },
@@ -563,7 +558,9 @@ export class HindiDictionaryProvider implements DictionaryProvider {
           headword: devaQuery,
           transliteration: translitLabel,
           definitions: [
-            "Online-Suche direkt über die akademischen Wörterbücher der University of Chicago (DSAL) verfügbar.",
+            getUiLocale() === "en"
+              ? "Direct online search available via the academic dictionaries at University of Chicago (DSAL)."
+              : "Online-Suche direkt über die akademischen Wörterbücher der University of Chicago (DSAL) verfügbar.",
           ],
           externalLinks,
         },

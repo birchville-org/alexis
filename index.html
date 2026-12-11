@@ -3,60 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' tauri: ipc:; img-src 'self' asset: tauri: data: blob: https:; media-src 'self' asset: tauri: blob: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' ipc: tauri: http://ipc.localhost https://ipc.localhost ws://localhost:* http://localhost:* ws://127.0.0.1:* http://127.0.0.1:* https://www.sanskrit-lexicon.uni-koeln.de https://dsal.uchicago.edu https://en.wiktionary.org https://de.wiktionary.org https://logeion.uchicago.edu https://www.sanskrit-linguistics.org https://de.glosbe.com https://translate.googleapis.com https://api.github.com https://github.com; script-src 'self'; object-src 'none'; base-uri 'self'"
+    />
     <title>Alexis — Vokabeltrainer</title>
-    <script>
-      (function () {
-        var RECOVERY_KEY = "alexis_asset_recovery";
-        function recoverFromStaleAssets() {
-          try {
-            if (sessionStorage.getItem(RECOVERY_KEY)) return;
-            sessionStorage.setItem(RECOVERY_KEY, "1");
-          } catch (_) {
-            return;
-          }
-          var tasks = [];
-          if ("serviceWorker" in navigator) {
-            tasks.push(
-              navigator.serviceWorker.getRegistrations().then(function (regs) {
-                return Promise.all(regs.map(function (r) { return r.unregister(); }));
-              })
-            );
-          }
-          if ("caches" in window) {
-            tasks.push(
-              caches.keys().then(function (keys) {
-                return Promise.all(keys.map(function (k) { return caches.delete(k); }));
-              })
-            );
-          }
-          Promise.all(tasks).finally(function () {
-            window.location.reload();
-          });
-        }
-        window.addEventListener(
-          "error",
-          function (ev) {
-            var target = ev.target;
-            if (!target) return;
-            var url = target.src || target.href || "";
-            if (
-              (target.tagName === "SCRIPT" || target.tagName === "LINK") &&
-              url.indexOf("/assets/") !== -1
-            ) {
-              recoverFromStaleAssets();
-            }
-          },
-          true
-        );
-      })();
-    </script>
+    <script src="/recovery.js"></script>
     <meta name="theme-color" content="#03192e" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Alexis" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="./manifest.json" />
-    <link rel="icon" type="image/png" href="./alexis_logo.png" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

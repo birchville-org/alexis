@@ -1,3 +1,5 @@
+import { type UiLocale, getUiLocale } from "../i18n";
+
 export interface NounDeclensionRow {
   kasus: string;
   kasusHelp: string;
@@ -39,7 +41,27 @@ export function getHindiNounDeclension(
   native: string,
   translit: string,
   genderInput?: string,
+  locale: UiLocale = getUiLocale(),
 ): HindiNounDeclension {
+  const isEn = locale === "en";
+  const cases = isEn
+    ? {
+        dir: { name: "Direct", help: "Unmarked subject" },
+        obl: {
+          name: "Oblique",
+          help: "Before postpositions [+ ko, se, meṃ...]",
+        },
+        voc: { name: "Vocative", help: "Direct address" },
+      }
+    : {
+        dir: { name: "Direktus", help: "Unmarkiertes Subjekt" },
+        obl: {
+          name: "Obliquus",
+          help: "Vor Postpositionen [+ ko, se, meṃ...]",
+        },
+        voc: { name: "Vokativ", help: "Anrede" },
+      };
+
   const g = (genderInput || "m").toLowerCase();
   const isFem = g === "f" || g === "fem" || g.includes("fem");
 
@@ -69,8 +91,9 @@ export function getHindiNounDeclension(
     cleanTranslit.endsWith("u") ||
     cleanTranslit.endsWith("oo");
 
-  const postpositionNote =
-    "Der Obliquus wird zwingend vor allen Postpositionen verwendet: को (ko), से (se), में (meṃ), पर (par), का/के/की (kā/ke/kī), ने (ne), लिए (lie).";
+  const postpositionNote = isEn
+    ? "The oblique case is mandatory before all postpositions: को (ko), से (se), में (meṃ), पर (par), का/के/की (kā/ke/kī), ने (ne), लिए (lie)."
+    : "Der Obliquus wird zwingend vor allen Postpositionen verwendet: को (ko), से (se), में (meṃ), पर (par), का/के/की (kā/ke/kī), ने (ne), लिए (lie).";
 
   // Invariable family terms on -ā that do not decline in Sg. Obl.
   const familyAaExceptions = [
@@ -94,30 +117,33 @@ export function getHindiNounDeclension(
       const stemT = cleanTranslit.replace(/[āa]$/, "");
 
       return {
-        declensionType: "Maskulinum markiert auf -ā (लड़का-Typ)",
-        ruleExplanation:
-          "Endung -ā wechselt im Sg. Obliquus und im Pl. Direktus zu -e (z.B. लड़के). Plural Obliquus endet auf -oṃ (-ओं, z.B. लड़कों).",
+        declensionType: isEn
+          ? "Marked masculine in -ā (लड़का type)"
+          : "Maskulinum markiert auf -ā (लड़का-Typ)",
+        ruleExplanation: isEn
+          ? "Ending -ā shifts to -e in Sg. Oblique and Pl. Direct (e.g. लड़के). Pl. Oblique ends in -oṃ (-ओं, e.g. लड़कों)."
+          : "Endung -ā wechselt im Sg. Obliquus und im Pl. Direktus zu -e (z.B. लड़के). Plural Obliquus endet auf -oṃ (-ओं, z.B. लड़कों).",
         postpositionNote,
         rows: [
           {
-            kasus: "Direktus",
-            kasusHelp: "Unmarkiertes Subjekt",
+            kasus: cases.dir.name,
+            kasusHelp: cases.dir.help,
             sgNative: cleanNative,
             sgTranslit: cleanTranslit,
             plNative: `${stemN}े`,
             plTranslit: `${stemT}e`,
           },
           {
-            kasus: "Obliquus",
-            kasusHelp: "Vor Postpositionen [+ ko, se, meṃ...]",
+            kasus: cases.obl.name,
+            kasusHelp: cases.obl.help,
             sgNative: `${stemN}े`,
             sgTranslit: `${stemT}e`,
             plNative: `${stemN}ों`,
             plTranslit: `${stemT}oṃ`,
           },
           {
-            kasus: "Vokativ",
-            kasusHelp: "Anrede",
+            kasus: cases.voc.name,
+            kasusHelp: cases.voc.help,
             sgNative: `${stemN}े!`,
             sgTranslit: `${stemT}e!`,
             plNative: `${stemN}ो!`,
@@ -132,30 +158,33 @@ export function getHindiNounDeclension(
       const stemN = cleanNative;
       const stemT = cleanTranslit;
       return {
-        declensionType: "Maskulinum Familie/Titel auf -ā (पिता/राजा-Typ)",
-        ruleExplanation:
-          "Familienbezeichnungen und Titel auf -ā bleiben im Sg. Obliquus und Pl. Direktus unverändert (z.B. पिता). Plural Obliquus endet auf -āoṃ (-ओं, z.B. पिताओं).",
+        declensionType: isEn
+          ? "Kinship / title masculine in -ā (पिता/राजा type)"
+          : "Maskulinum Familie/Titel auf -ā (पिता/राजा-Typ)",
+        ruleExplanation: isEn
+          ? "Kinship terms and titles in -ā remain unchanged in Sg. Oblique and Pl. Direct (e.g. पिता). Pl. Oblique ends in -āoṃ (-ओं, e.g. पिताओं)."
+          : "Familienbezeichnungen und Titel auf -ā bleiben im Sg. Obliquus und Pl. Direktus unverändert (z.B. पिता). Plural Obliquus endet auf -āoṃ (-ओं, z.B. पिताओं).",
         postpositionNote,
         rows: [
           {
-            kasus: "Direktus",
-            kasusHelp: "Unmarkiertes Subjekt",
+            kasus: cases.dir.name,
+            kasusHelp: cases.dir.help,
             sgNative: cleanNative,
             sgTranslit: cleanTranslit,
             plNative: cleanNative,
             plTranslit: cleanTranslit,
           },
           {
-            kasus: "Obliquus",
-            kasusHelp: "Vor Postpositionen [+ ko, se, meṃ...]",
+            kasus: cases.obl.name,
+            kasusHelp: cases.obl.help,
             sgNative: cleanNative,
             sgTranslit: cleanTranslit,
             plNative: `${stemN}ओं`,
             plTranslit: `${stemT}oṃ`,
           },
           {
-            kasus: "Vokativ",
-            kasusHelp: "Anrede",
+            kasus: cases.voc.name,
+            kasusHelp: cases.voc.help,
             sgNative: `${cleanNative}!`,
             sgTranslit: `${cleanTranslit}!`,
             plNative: `${stemN}ओ!`,
@@ -170,30 +199,33 @@ export function getHindiNounDeclension(
       const stemN = endsWithIiNative ? cleanNative.slice(0, -1) : cleanNative;
       const stemT = cleanTranslit.replace(/[īie]$/, "");
       return {
-        declensionType: "Maskulinum unmarkiert auf -ī (आदमी-Typ)",
-        ruleExplanation:
-          "Bleibt im Sg. Obliquus und Pl. Direktus unverändert (z.B. आदमी). Im Plural Obliquus wird -ī verkürzt zu -iyoṃ (-यों, z.B. आदमियों).",
+        declensionType: isEn
+          ? "Unmarked masculine in -ī (आदमी type)"
+          : "Maskulinum unmarkiert auf -ī (आदमी-Typ)",
+        ruleExplanation: isEn
+          ? "Unchanged in Sg. Oblique and Pl. Direct (e.g. आदमी). In Pl. Oblique, -ī shortens to -iyoṃ (-यों, e.g. आदमियों)."
+          : "Bleibt im Sg. Obliquus und Pl. Direktus unverändert (z.B. आदमी). Im Plural Obliquus wird -ī verkürzt zu -iyoṃ (-यों, z.B. आदमियों).",
         postpositionNote,
         rows: [
           {
-            kasus: "Direktus",
-            kasusHelp: "Unmarkiertes Subjekt",
+            kasus: cases.dir.name,
+            kasusHelp: cases.dir.help,
             sgNative: cleanNative,
             sgTranslit: cleanTranslit,
             plNative: cleanNative,
             plTranslit: cleanTranslit,
           },
           {
-            kasus: "Obliquus",
-            kasusHelp: "Vor Postpositionen [+ ko, se, meṃ...]",
+            kasus: cases.obl.name,
+            kasusHelp: cases.obl.help,
             sgNative: cleanNative,
             sgTranslit: cleanTranslit,
             plNative: `${stemN}ियों`,
             plTranslit: `${stemT}iyoṃ`,
           },
           {
-            kasus: "Vokativ",
-            kasusHelp: "Anrede",
+            kasus: cases.voc.name,
+            kasusHelp: cases.voc.help,
             sgNative: `${cleanNative}!`,
             sgTranslit: `${cleanTranslit}!`,
             plNative: `${stemN}ियो!`,
@@ -208,30 +240,33 @@ export function getHindiNounDeclension(
       const stemN = endsWithUuNative ? cleanNative.slice(0, -1) : cleanNative;
       const stemT = cleanTranslit.replace(/[ūu]$/, "");
       return {
-        declensionType: "Maskulinum unmarkiert auf -ū (चाकू-Typ)",
-        ruleExplanation:
-          "Form bleibt im Sg. und Pl. Direktus gleich (z.B. चाकू). Im Plural Obliquus Verkürzung zu -uoṃ (-ओं, z.B. चाकुओं).",
+        declensionType: isEn
+          ? "Unmarked masculine in -ū (चाकू type)"
+          : "Maskulinum unmarkiert auf -ū (चाकू-Typ)",
+        ruleExplanation: isEn
+          ? "Same form in Sg. and Pl. Direct (e.g. चाकू). Pl. Oblique shortens to -uoṃ (-ओं, e.g. चाकुओं)."
+          : "Form bleibt im Sg. und Pl. Direktus gleich (z.B. चाकू). Im Plural Obliquus Verkürzung zu -uoṃ (-ओं, z.B. चाकुओं).",
         postpositionNote,
         rows: [
           {
-            kasus: "Direktus",
-            kasusHelp: "Unmarkiertes Subjekt",
+            kasus: cases.dir.name,
+            kasusHelp: cases.dir.help,
             sgNative: cleanNative,
             sgTranslit: cleanTranslit,
             plNative: cleanNative,
             plTranslit: cleanTranslit,
           },
           {
-            kasus: "Obliquus",
-            kasusHelp: "Vor Postpositionen [+ ko, se, meṃ...]",
+            kasus: cases.obl.name,
+            kasusHelp: cases.obl.help,
             sgNative: cleanNative,
             sgTranslit: cleanTranslit,
             plNative: `${stemN}ुओं`,
             plTranslit: `${stemT}uoṃ`,
           },
           {
-            kasus: "Vokativ",
-            kasusHelp: "Anrede",
+            kasus: cases.voc.name,
+            kasusHelp: cases.voc.help,
             sgNative: `${cleanNative}!`,
             sgTranslit: `${cleanTranslit}!`,
             plNative: `${stemN}ुओ!`,
@@ -243,30 +278,33 @@ export function getHindiNounDeclension(
 
     // 5. Unmarked consonant masculine (Typ अध्यापक / घर)
     return {
-      declensionType: "Maskulinum unmarkiert konsonantisch (घर/अध्यापक-Typ)",
-      ruleExplanation:
-        "Sg. Direktus, Sg. Obliquus und Pl. Direktus sind identisch (z.B. अध्यापक). Plural Obliquus endet auf -oṃ (-ओं, z.B. अध्यापकों, घरों).",
+      declensionType: isEn
+        ? "Unmarked consonant masculine (घर/अध्यापक type)"
+        : "Maskulinum unmarkiert konsonantisch (घर/अध्यापक-Typ)",
+      ruleExplanation: isEn
+        ? "Sg. Direct, Sg. Oblique, and Pl. Direct are identical (e.g. अध्यापक). Pl. Oblique ends in -oṃ (-ओं, e.g. अध्यापकों, घरों)."
+        : "Sg. Direktus, Sg. Obliquus und Pl. Direktus sind identisch (z.B. अध्यापक). Plural Obliquus endet auf -oṃ (-ओं, z.B. अध्यापकों, घरों).",
       postpositionNote,
       rows: [
         {
-          kasus: "Direktus",
-          kasusHelp: "Unmarkiertes Subjekt",
+          kasus: cases.dir.name,
+          kasusHelp: cases.dir.help,
           sgNative: cleanNative,
           sgTranslit: cleanTranslit,
           plNative: cleanNative,
           plTranslit: cleanTranslit,
         },
         {
-          kasus: "Obliquus",
-          kasusHelp: "Vor Postpositionen [+ ko, se, meṃ...]",
+          kasus: cases.obl.name,
+          kasusHelp: cases.obl.help,
           sgNative: cleanNative,
           sgTranslit: cleanTranslit,
           plNative: `${cleanNative}ों`,
           plTranslit: `${cleanTranslit}oṃ`,
         },
         {
-          kasus: "Vokativ",
-          kasusHelp: "Anrede",
+          kasus: cases.voc.name,
+          kasusHelp: cases.voc.help,
           sgNative: `${cleanNative}!`,
           sgTranslit: `${cleanTranslit}!`,
           plNative: `${cleanNative}ो!`,
@@ -283,30 +321,33 @@ export function getHindiNounDeclension(
     const stemN = cleanNative.slice(0, -1);
     const stemT = cleanTranslit.replace(/ā$/, "");
     return {
-      declensionType: "Femininum auf -iyā (चिड़िया-Typ)",
-      ruleExplanation:
-        "Plural Direktus erhält Vokalnasalierung mit Candrabindu: -iyā̃ (-इयाँ, z.B. चिड़ियाँ). Plural Obliquus endet auf -iyoṃ (-यों, z.B. चिड़ियों).",
+      declensionType: isEn
+        ? "Feminine in -iyā (चिड़िया type)"
+        : "Femininum auf -iyā (चिड़िया-Typ)",
+      ruleExplanation: isEn
+        ? "Pl. Direct nasalizes the final vowel with Candrabindu: -iyā̃ (-इयाँ, e.g. चिड़ियाँ). Pl. Oblique ends in -iyoṃ (-यों, e.g. चिड़ियों)."
+        : "Plural Direktus erhält Vokalnasalierung mit Candrabindu: -iyā̃ (-इयाँ, z.B. चिड़ियाँ). Plural Obliquus endet auf -iyoṃ (-यों, z.B. चिड़ियों).",
       postpositionNote,
       rows: [
         {
-          kasus: "Direktus",
-          kasusHelp: "Unmarkiertes Subjekt",
+          kasus: cases.dir.name,
+          kasusHelp: cases.dir.help,
           sgNative: cleanNative,
           sgTranslit: cleanTranslit,
           plNative: `${cleanNative}ँ`,
           plTranslit: `${cleanTranslit}̃`,
         },
         {
-          kasus: "Obliquus",
-          kasusHelp: "Vor Postpositionen [+ ko, se, meṃ...]",
+          kasus: cases.obl.name,
+          kasusHelp: cases.obl.help,
           sgNative: cleanNative,
           sgTranslit: cleanTranslit,
           plNative: `${stemN}ों`,
           plTranslit: `${stemT}oṃ`,
         },
         {
-          kasus: "Vokativ",
-          kasusHelp: "Anrede",
+          kasus: cases.voc.name,
+          kasusHelp: cases.voc.help,
           sgNative: `${cleanNative}!`,
           sgTranslit: `${cleanTranslit}!`,
           plNative: `${stemN}ो!`,
@@ -321,30 +362,33 @@ export function getHindiNounDeclension(
     const stemN = endsWithIiNative ? cleanNative.slice(0, -1) : cleanNative;
     const stemT = cleanTranslit.replace(/[īi]$/, "");
     return {
-      declensionType: "Femininum auf -ī (लड़की-Typ)",
-      ruleExplanation:
-        "Endung -ī verkürzt sich im Plural Direktus zu -iyā̃ (-इयाँ mit Candrabindu, z.B. लड़कियाँ) und im Plural Obliquus zu -iyoṃ (-यों, z.B. लड़कियों).",
+      declensionType: isEn
+        ? "Feminine in -ī (लड़की type)"
+        : "Femininum auf -ī (लड़की-Typ)",
+      ruleExplanation: isEn
+        ? "Ending -ī shortens in Pl. Direct to -iyā̃ (-इयाँ with Candrabindu, e.g. लड़कियाँ) and in Pl. Oblique to -iyoṃ (-यों, e.g. लड़कियों)."
+        : "Endung -ī verkürzt sich im Plural Direktus zu -iyā̃ (-इयाँ mit Candrabindu, z.B. लड़कियाँ) und im Plural Obliquus zu -iyoṃ (-यों, z.B. लड़कियों).",
       postpositionNote,
       rows: [
         {
-          kasus: "Direktus",
-          kasusHelp: "Unmarkiertes Subjekt",
+          kasus: cases.dir.name,
+          kasusHelp: cases.dir.help,
           sgNative: cleanNative,
           sgTranslit: cleanTranslit,
           plNative: `${stemN}ियाँ`,
           plTranslit: `${stemT}iyā̃`,
         },
         {
-          kasus: "Obliquus",
-          kasusHelp: "Vor Postpositionen [+ ko, se, meṃ...]",
+          kasus: cases.obl.name,
+          kasusHelp: cases.obl.help,
           sgNative: cleanNative,
           sgTranslit: cleanTranslit,
           plNative: `${stemN}ियों`,
           plTranslit: `${stemT}iyoṃ`,
         },
         {
-          kasus: "Vokativ",
-          kasusHelp: "Anrede",
+          kasus: cases.voc.name,
+          kasusHelp: cases.voc.help,
           sgNative: `${cleanNative}!`,
           sgTranslit: `${cleanTranslit}!`,
           plNative: `${stemN}ियो!`,
@@ -362,30 +406,33 @@ export function getHindiNounDeclension(
     endsWithUuTranslit
   ) {
     return {
-      declensionType: "Femininum auf Vokal -ā/-u (भाषा/माता-Typ)",
-      ruleExplanation:
-        "Plural Direktus erhält die Nasalendung -ẽ (-एँ mit Candrabindu, z.B. भाषाएँ, माताएँ). Plural Obliquus erhält -oṃ (-ओं, z.B. भाषाओं).",
+      declensionType: isEn
+        ? "Feminine in vowel -ā/-u (भाषा/माता type)"
+        : "Femininum auf Vokal -ā/-u (भाषा/माता-Typ)",
+      ruleExplanation: isEn
+        ? "Pl. Direct takes nasal ending -ẽ (-एँ with Candrabindu, e.g. भाषाएँ, माताएँ). Pl. Oblique takes -oṃ (-ओं, e.g. भाषाओं)."
+        : "Plural Direktus erhält die Nasalendung -ẽ (-एँ mit Candrabindu, z.B. भाषाएँ, माताएँ). Plural Obliquus erhält -oṃ (-ओं, z.B. भाषाओं).",
       postpositionNote,
       rows: [
         {
-          kasus: "Direktus",
-          kasusHelp: "Unmarkiertes Subjekt",
+          kasus: cases.dir.name,
+          kasusHelp: cases.dir.help,
           sgNative: cleanNative,
           sgTranslit: cleanTranslit,
           plNative: `${cleanNative}एँ`,
           plTranslit: `${cleanTranslit}ẽ`,
         },
         {
-          kasus: "Obliquus",
-          kasusHelp: "Vor Postpositionen [+ ko, se, meṃ...]",
+          kasus: cases.obl.name,
+          kasusHelp: cases.obl.help,
           sgNative: cleanNative,
           sgTranslit: cleanTranslit,
           plNative: `${cleanNative}ओं`,
           plTranslit: `${cleanTranslit}oṃ`,
         },
         {
-          kasus: "Vokativ",
-          kasusHelp: "Anrede",
+          kasus: cases.voc.name,
+          kasusHelp: cases.voc.help,
           sgNative: `${cleanNative}!`,
           sgTranslit: `${cleanTranslit}!`,
           plNative: `${cleanNative}ओ!`,
@@ -397,30 +444,33 @@ export function getHindiNounDeclension(
 
   // 4. Consonant feminine (Typ किताब / औरत)
   return {
-    declensionType: "Femininum konsonantisch (किताब-Typ)",
-    ruleExplanation:
-      "Plural Direktus endet auf nasaliertes -ẽ / -eṃ (-एं, z.B. किताबें, रातें). Plural Obliquus endet auf -oṃ (-ओं, z.B. किताबों, रातों).",
+    declensionType: isEn
+      ? "Consonant feminine (किताब type)"
+      : "Femininum konsonantisch (किताब-Typ)",
+    ruleExplanation: isEn
+      ? "Pl. Direct ends in nasalized -ẽ / -eṃ (-एं, e.g. किताबें, रातें). Pl. Oblique ends in -oṃ (-ओं, e.g. किताबों, रातों)."
+      : "Plural Direktus endet auf nasaliertes -ẽ / -eṃ (-एं, z.B. किताबें, रातें). Plural Obliquus endet auf -oṃ (-ओं, z.B. किताबों, रातों).",
     postpositionNote,
     rows: [
       {
-        kasus: "Direktus",
-        kasusHelp: "Unmarkiertes Subjekt",
+        kasus: cases.dir.name,
+        kasusHelp: cases.dir.help,
         sgNative: cleanNative,
         sgTranslit: cleanTranslit,
         plNative: `${cleanNative}ें`,
         plTranslit: `${cleanTranslit}eṃ`,
       },
       {
-        kasus: "Obliquus",
-        kasusHelp: "Vor Postpositionen [+ ko, se, meṃ...]",
+        kasus: cases.obl.name,
+        kasusHelp: cases.obl.help,
         sgNative: cleanNative,
         sgTranslit: cleanTranslit,
         plNative: `${cleanNative}ों`,
         plTranslit: `${cleanTranslit}oṃ`,
       },
       {
-        kasus: "Vokativ",
-        kasusHelp: "Anrede",
+        kasus: cases.voc.name,
+        kasusHelp: cases.voc.help,
         sgNative: `${cleanNative}!`,
         sgTranslit: `${cleanTranslit}!`,
         plNative: `${cleanNative}ो!`,
@@ -430,16 +480,24 @@ export function getHindiNounDeclension(
   };
 }
 
+interface IrregularVerbSpec extends Partial<HindiVerbParadigm> {
+  neBadgeEn?: string;
+  neExplanationEn?: string;
+}
+
 /**
  * Irregular Hindi verbs repository
  */
-const IRREGULAR_VERBS: Record<string, Partial<HindiVerbParadigm>> = {
+const IRREGULAR_VERBS: Record<string, IrregularVerbSpec> = {
   होना: {
     isTransitive: false,
     neBadge: "[-ne] Intransitiv",
+    neBadgeEn: "[-ne] Intransitive",
     neBadgeClass: "badge-intransitive",
     neExplanation:
       "Kein ne im Perfekt. Das Verb richtet sich in Person/Numerus immer nach dem Subjekt.",
+    neExplanationEn:
+      "No ne in perfective tenses. The verb always agrees in person, gender, and number with the subject.",
     rootNative: "हो",
     rootTranslit: "ho",
     perfNative: "हुआ / हुई (Pl. हुए / हुईं)",
@@ -454,9 +512,12 @@ const IRREGULAR_VERBS: Record<string, Partial<HindiVerbParadigm>> = {
   जाना: {
     isTransitive: false,
     neBadge: "[-ne] Intransitiv",
+    neBadgeEn: "[-ne] Intransitive",
     neBadgeClass: "badge-intransitive",
     neExplanation:
       "Bewegungsverb, niemals ne im Perfekt. Stark unregelmässiger Perfektstamm gaya-.",
+    neExplanationEn:
+      "Verb of motion, never takes ne in perfective tenses. Suppletive perfect stem gaya-.",
     rootNative: "जा",
     rootTranslit: "jā",
     perfNative: "गया / गई (Pl. गए / गईं)",
@@ -471,9 +532,12 @@ const IRREGULAR_VERBS: Record<string, Partial<HindiVerbParadigm>> = {
   करना: {
     isTransitive: true,
     neBadge: "[+ne] Transitiv",
+    neBadgeEn: "[+ne] Transitive",
     neBadgeClass: "badge-transitive",
     neExplanation:
       "Zwingend mit ne im Perfekt: Subjekt steht mit ne, Verb richtet sich nach dem direkten Objekt (oder maskulin Sg. neutral).",
+    neExplanationEn:
+      "Mandatory ne in perfective tenses: subject takes ne and verb agrees with the direct object (or defaults to masc. sg.).",
     rootNative: "कर",
     rootTranslit: "kar",
     perfNative: "किया / की (Pl. किए / कीं)",
@@ -488,9 +552,12 @@ const IRREGULAR_VERBS: Record<string, Partial<HindiVerbParadigm>> = {
   लेना: {
     isTransitive: true,
     neBadge: "[+ne] Transitiv",
+    neBadgeEn: "[+ne] Transitive",
     neBadgeClass: "badge-transitive",
     neExplanation:
       "Subjekt im Perfekt zwingend mit ne. Unregelmässiger Imperativ für आप: लीजिए (lījie).",
+    neExplanationEn:
+      "Subject takes ne in perfective tenses. Irregular polite imperative for आप: लीजिए (lījie).",
     rootNative: "ले",
     rootTranslit: "le",
     perfNative: "लिया / ली (Pl. लिए / लीं)",
@@ -505,9 +572,12 @@ const IRREGULAR_VERBS: Record<string, Partial<HindiVerbParadigm>> = {
   देना: {
     isTransitive: true,
     neBadge: "[+ne] Transitiv",
+    neBadgeEn: "[+ne] Transitive",
     neBadgeClass: "badge-transitive",
     neExplanation:
       "Subjekt im Perfekt zwingend mit ne. Unregelmässiger Imperativ für आप: दीजिए (dījie).",
+    neExplanationEn:
+      "Subject takes ne in perfective tenses. Irregular polite imperative for आप: दीजिए (dījie).",
     rootNative: "दे",
     rootTranslit: "de",
     perfNative: "दिया / दी (Pl. दिए / दीं)",
@@ -522,9 +592,12 @@ const IRREGULAR_VERBS: Record<string, Partial<HindiVerbParadigm>> = {
   पीना: {
     isTransitive: true,
     neBadge: "[+ne] Transitiv",
+    neBadgeEn: "[+ne] Transitive",
     neBadgeClass: "badge-transitive",
     neExplanation:
       "Subjekt im Perfekt mit ne. Vokalverkürzung im Perfekt und Imperativ: पिया (piyā), पीजिए (pījie).",
+    neExplanationEn:
+      "Subject takes ne in perfective tenses. Stem vowel shortening in perfective & imperative: पिया (piyā), पीजिए (pījie).",
     rootNative: "पी",
     rootTranslit: "pī",
     perfNative: "पिया / पी (Pl. पिए / पीं)",
@@ -539,9 +612,12 @@ const IRREGULAR_VERBS: Record<string, Partial<HindiVerbParadigm>> = {
   बोलना: {
     isTransitive: false,
     neBadge: "[-ne] Intransitiv bezügl. ne",
+    neBadgeEn: "[-ne] Exception regarding ne",
     neBadgeClass: "badge-special",
     neExplanation:
       "Wichtigste Ausnahme: Obwohl sprechen oft transitiv erscheint, nimmt बोलना im Perfekt NIEMALS ne! (वह बोला / vah bolā, nicht *usne bolā).",
+    neExplanationEn:
+      "Key exception: although it means ‘to speak’, बोलना NEVER takes ne in perfective tenses (वह बोला / vah bolā, never *usne bolā).",
     rootNative: "बोल",
     rootTranslit: "bol",
     perfNative: "बोला / बोली (Pl. बोले / बोलीं)",
@@ -556,9 +632,12 @@ const IRREGULAR_VERBS: Record<string, Partial<HindiVerbParadigm>> = {
   लाना: {
     isTransitive: false,
     neBadge: "[-ne] Intransitiv bezügl. ne",
+    neBadgeEn: "[-ne] Exception regarding ne",
     neBadgeClass: "badge-special",
     neExplanation:
       "Historisch aus le-ānā (nehmen und kommen) verschmolzen; konstruiert im Perfekt NIEMALS mit ne! (वह लाया / vah lāyā).",
+    neExplanationEn:
+      "Historically fused from le-ānā (‘take and come’); NEVER takes ne in perfective tenses (वह लाया / vah lāyā).",
     rootNative: "ला",
     rootTranslit: "lā",
     perfNative: "लाया / लाई (Pl. लाए / लाईं)",
@@ -573,8 +652,11 @@ const IRREGULAR_VERBS: Record<string, Partial<HindiVerbParadigm>> = {
   खाना: {
     isTransitive: true,
     neBadge: "[+ne] Transitiv",
+    neBadgeEn: "[+ne] Transitive",
     neBadgeClass: "badge-transitive",
     neExplanation: "Subjekt im Perfekt zwingend mit ne (usne khānā khāyā).",
+    neExplanationEn:
+      "Subject takes ne in perfective tenses (usne khānā khāyā).",
     rootNative: "खा",
     rootTranslit: "khā",
     perfNative: "खाया / खाई (Pl. खाए / खाईं)",
@@ -613,7 +695,9 @@ const INTRANSITIVE_SET = new Set([
 export function getHindiVerbParadigm(
   native: string,
   translit: string,
+  locale: UiLocale = getUiLocale(),
 ): HindiVerbParadigm {
+  const isEn = locale === "en";
   const cleanNative = native.trim();
   const cleanTranslit = translit.trim();
 
@@ -621,9 +705,13 @@ export function getHindiVerbParadigm(
     const item = IRREGULAR_VERBS[cleanNative];
     return {
       isTransitive: item.isTransitive ?? true,
-      neBadge: item.neBadge ?? "[+ne] Transitiv",
+      neBadge: isEn
+        ? (item.neBadgeEn ?? "[+ne] Transitive")
+        : (item.neBadge ?? "[+ne] Transitiv"),
       neBadgeClass: item.neBadgeClass ?? "badge-transitive",
-      neExplanation: item.neExplanation ?? "",
+      neExplanation: isEn
+        ? (item.neExplanationEn ?? item.neExplanation ?? "")
+        : (item.neExplanation ?? ""),
       rootNative: item.rootNative ?? cleanNative.slice(0, -2),
       rootTranslit: item.rootTranslit ?? cleanTranslit.replace(/nā$/, ""),
       perfNative: item.perfNative ?? "",
@@ -679,11 +767,21 @@ export function getHindiVerbParadigm(
   const isIntr = INTRANSITIVE_SET.has(cleanNative);
   const isTr = !isIntr;
 
-  const neBadge = isTr ? "[+ne] Transitiv" : "[-ne] Intransitiv";
+  const neBadge = isTr
+    ? isEn
+      ? "[+ne] Transitive"
+      : "[+ne] Transitiv"
+    : isEn
+      ? "[-ne] Intransitive"
+      : "[-ne] Intransitiv";
   const neBadgeClass = isTr ? "badge-transitive" : "badge-intransitive";
   const neExplanation = isTr
-    ? "Subjekt steht im Perfekt mit der Postposition ने (ne). Das Verb kongruiert mit dem Objekt."
-    : "Kein ने (ne) im Perfekt. Das Verb kongruiert stets mit dem handelnden Subjekt.";
+    ? isEn
+      ? "Subject takes postposition ने (ne) in perfective tenses; the verb agrees with the direct object."
+      : "Subjekt steht im Perfekt mit der Postposition ने (ne). Das Verb kongruiert mit dem Objekt."
+    : isEn
+      ? "No ने (ne) in perfective tenses; the verb always agrees with the subject."
+      : "Kein ने (ne) im Perfekt. Das Verb kongruiert stets mit dem handelnden Subjekt.";
 
   return {
     isTransitive: isTr,

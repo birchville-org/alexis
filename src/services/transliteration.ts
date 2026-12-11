@@ -3,7 +3,6 @@ import {
   normalizeHindiDevanagariFromRoman,
   transliterateDevanagariText,
 } from "./iastCore";
-import { isTauriEnvironment } from "./storage";
 
 export type TransliterationScheme = "iast" | "hk" | "devanagari";
 export { type DevanagariLangMode, normalizeHindiDevanagariFromRoman };
@@ -436,47 +435,18 @@ export function devanagariHindiToIastSync(text: string): string {
  */
 export async function iastToDevanagari(text: string): Promise<string> {
   if (!text) return "";
-  if (isTauriEnvironment()) {
-    try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      return await invoke<string>("transliterate", {
-        text,
-        from: "iast",
-        to: "devanagari",
-      });
-    } catch {
-      // fallback to JS
-    }
-  }
   return romanToDevanagari(text, IAST_MAP);
 }
 
 /**
- * Converts Devanagari to IAST.
- * Note: For Hindi ("hi"), bypasses the Tauri Rust backend because the shared
- * client-hybrid engine includes Ohala schwa deletion and Hindi Nukta/lexicon rules.
+ * Converts Devanagari to IAST using the shared TS transliteration engine.
  */
 export async function devanagariToIast(
   text: string,
   lang: DevanagariLangMode = "sa",
 ): Promise<string> {
   if (!text) return "";
-  if (lang === "hi") {
-    return devanagariToIastSync(text, "hi");
-  }
-  if (isTauriEnvironment()) {
-    try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      return await invoke<string>("transliterate", {
-        text,
-        from: "devanagari",
-        to: "iast",
-      });
-    } catch {
-      // fallback to JS
-    }
-  }
-  return devanagariToIastSync(text, "sa");
+  return devanagariToIastSync(text, lang === "hi" ? "hi" : "sa");
 }
 
 /**
@@ -484,18 +454,6 @@ export async function devanagariToIast(
  */
 export async function hkToDevanagari(text: string): Promise<string> {
   if (!text) return "";
-  if (isTauriEnvironment()) {
-    try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      return await invoke<string>("transliterate", {
-        text,
-        from: "hk",
-        to: "devanagari",
-      });
-    } catch {
-      // fallback to JS
-    }
-  }
   return romanToDevanagari(text, HK_MAP);
 }
 
@@ -504,18 +462,6 @@ export async function hkToDevanagari(text: string): Promise<string> {
  */
 export async function devanagariToHk(text: string): Promise<string> {
   if (!text) return "";
-  if (isTauriEnvironment()) {
-    try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      return await invoke<string>("transliterate", {
-        text,
-        from: "devanagari",
-        to: "hk",
-      });
-    } catch {
-      // fallback to JS
-    }
-  }
   return devanagariToRoman(text, HK_INVERTED);
 }
 

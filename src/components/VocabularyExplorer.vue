@@ -3,14 +3,13 @@
     <!-- Explorer Header & Summary -->
     <div class="explorer-header">
       <div class="header-titles">
-        <h2>Vokabel-Explorer & Gesamtschau</h2>
+        <h2>{{ t("explorer.title") }}</h2>
         <p class="header-desc">
-          Vollständiges Verzeichnis aller Vokabeln für <strong>{{ corpusTitle }}</strong>.
-          Durchsuchen, filtern und studieren ohne Bewertungszwang.
+          {{ t("explorer.descPrefix") }}<strong>{{ corpusTitle }}</strong>{{ t("explorer.descSuffix") }}
         </p>
         <p v-if="!canEditCorpora" class="readonly-mode-hint">
-          🔒 <strong>Server-Ansicht (Referenz-Datensatz):</strong> Prüf- und Editierfunktionen am Wortschatz sind hier ausgeschaltet. Für individuelle, lokal editierbare Datensätze bitte Alexis als
-          <button type="button" class="btn-inline-link" @click="emit('open-install-info')">PWA installieren oder die Desktop-App nutzen</button>.
+          {{ t("explorer.readonlyPrefix") }}
+          <button type="button" class="btn-inline-link" @click="emit('open-install-info')">{{ t("explorer.readonlyBtn") }}</button>.
         </p>
       </div>
 
@@ -20,43 +19,43 @@
           class="btn-practice-selection"
           :disabled="filteredEntries.length === 0"
           @click="practiceFilteredSelection"
-          title="Startet eine gezielte Lerneinheit mit genau diesen gefilterten Vokabeln"
+          :title="t('explorer.practiceTitle')"
         >
-          ▶️ Diese Auswahl im Trainer üben ({{ filteredEntries.length }})
+          {{ t("explorer.practiceBtn", { count: filteredEntries.length }) }}
         </button>
         <button
           v-if="canEditCorpora && !isReviewMode"
           type="button"
           class="btn-copy-tsv"
           @click="openAddEntryModal"
-          title="Neues Wort erfassen und gegen McGregor (DSAL) prüfen"
+          :title="isHindi ? t('explorer.addWordTitleHindi') : t('explorer.addWordTitleGeneric')"
         >
-          ➕ Wort hinzufügen
+          {{ t("explorer.addWordBtn") }}
         </button>
         <button
           v-if="canEditCorpora"
           class="btn-copy-tsv"
           :disabled="filteredEntries.length === 0 || auditRunning"
           @click="runOnlineAudit"
-          title="Prüft die aktuelle Vokabelliste gegen Wiktionary / Cologne MW auf Korrektheit"
+          :title="t('explorer.onlineAuditTitle', { auditLabel: langProfile.auditLabel })"
         >
-          🔎 Online prüfen ({{ filteredEntries.length }})
+          {{ t("explorer.onlineAuditBtn", { count: filteredEntries.length }) }}
         </button>
         <button
           v-if="canEditCorpora && !isReviewMode && pendingDeltaItems.length > 0"
           type="button"
           class="btn-copy-tsv"
           @click="downloadReviewDelta"
-          title="Lokale Korrekturen als Delta-Datei (.json) exportieren"
+          :title="t('explorer.exportDeltaTitle')"
         >
-          📤 Delta exportieren ({{ pendingDeltaItems.length }})
+          {{ t("explorer.exportDeltaBtn", { count: pendingDeltaItems.length }) }}
         </button>
         <label
           v-if="canEditCorpora && !isReviewMode"
           class="btn-copy-tsv upload-delta-label"
-          title="Lädt ein Korrektur-Delta (.json) eines Gutachters zur Prüfung und selektiven Übernahme"
+          :title="t('explorer.importDeltaTitle')"
         >
-          📥 Delta prüfen
+          {{ t("explorer.importDeltaBtn") }}
           <input
             type="file"
             accept=".json,application/json"
@@ -68,25 +67,25 @@
           class="btn-copy-tsv"
           :disabled="filteredEntries.length === 0"
           @click="downloadFilteredTSV"
-          title="Lädt die gefilterte Liste als .tsv-Datei herunter"
+          :title="t('explorer.downloadTsvTitle')"
         >
-          📥 TSV herunterladen
+          {{ t("explorer.downloadTsv") }}
         </button>
         <button
           class="btn-copy-tsv"
           :disabled="filteredEntries.length === 0"
           @click="copyAsTSV"
-          title="Kopiert die aktuelle Liste tabellarisch in die Zwischenablage"
+          title="Copy current list as tab-separated values"
         >
-          {{ copyStatus ? '✓ Kopiert!' : '📋 Als TSV kopieren' }}
+          {{ copyStatus ? t("explorer.copiedTsv") : t("explorer.copyTsv") }}
         </button>
       </div>
     </div>
 
     <div v-if="isReviewMode && canEditCorpora" class="reviewer-banner">
       <div class="reviewer-banner-text">
-        <strong>📝 Gutachter-Modus:</strong>
-        <span>{{ pendingDeltaItems.length }} Änderung(en) gegenüber dem Referenzkorpus lokal vorgemerkt (Server bleibt unverändert).</span>
+        <strong>{{ t("explorer.reviewerBadge") }}</strong>
+        <span>{{ t("explorer.reviewerText", { count: pendingDeltaItems.length }) }}</span>
       </div>
       <div class="reviewer-banner-actions">
         <button
@@ -95,7 +94,7 @@
           class="btn-outline-sm btn-no-mt"
           @click="discardStagedOverrides"
         >
-          ↺ Verwerfen
+          {{ t("explorer.discardDelta") }}
         </button>
         <button
           type="button"
@@ -103,7 +102,7 @@
           :disabled="pendingDeltaItems.length === 0"
           @click="downloadReviewDelta"
         >
-          📤 Korrektur-Delta herunterladen (.json) ({{ pendingDeltaItems.length }})
+          {{ t("explorer.downloadDeltaBtn", { count: pendingDeltaItems.length }) }}
         </button>
       </div>
     </div>
@@ -116,7 +115,7 @@
         <input
           v-model="searchQuery"
           type="text"
-          placeholder="Suchen nach Devanagari, IAST, Harvard-Kyoto (z.B. kRSNa), Deutsch…"
+          :placeholder="isGreek ? t('explorer.searchPlaceholderGreek') : t('explorer.searchPlaceholderDeva')"
           class="search-input"
           autofocus
         />
@@ -124,15 +123,15 @@
           v-if="searchQuery"
           class="translit-convert-btn"
           @click="toggleSearchTransliteration"
-          title="Suchbegriff zwischen Devanagari und Umschrift (IAST/HK) konvertieren"
+          :title="isGreek ? t('explorer.translitBtnTitleGreek') : t('explorer.translitBtnTitleDeva')"
         >
-          अ ⇄ a
+          {{ isGreek ? "Α ⇄ a" : "अ ⇄ a" }}
         </button>
         <button
           v-if="searchQuery"
           class="clear-search-btn"
           @click="searchQuery = ''"
-          title="Suche zurücksetzen"
+          :title="t('explorer.clearSearchTitle')"
         >
           ✕
         </button>
@@ -140,38 +139,38 @@
 
       <!-- Scope Filter: Selection vs All -->
       <div class="filter-group">
-        <label class="filter-label">Umfang:</label>
+        <label class="filter-label">{{ t("explorer.scopeLabel") }}</label>
         <div class="pill-group">
           <button
             :class="['pill-btn', { active: scopeMode === 'selected' }]"
             @click="scopeMode = 'selected'"
           >
-            Aktive Gliederung ({{ activeSelectionLabel }})
+            {{ t("explorer.scopeSelected", { label: activeSelectionLabel }) }}
           </button>
           <button
             :class="['pill-btn', { active: scopeMode === 'all' }]"
             @click="scopeMode = 'all'"
           >
-            Gesamtes Korpus
+            {{ t("explorer.scopeAll") }}
           </button>
         </div>
       </div>
 
       <!-- Volume / Lesson Filter when in 'all' or refining -->
       <div class="filter-group" v-if="volumesList.length > 1">
-        <label class="filter-label">Band:</label>
+        <label class="filter-label">{{ t("explorer.volumeLabel") }}</label>
         <select v-model="filterVolumeId" class="filter-select">
-          <option value="">Alle Bände</option>
+          <option value="">{{ t("explorer.allVolumes") }}</option>
           <option v-for="vol in volumesList" :key="vol.id" :value="vol.id">
-            {{ vol.title }}
+            {{ localizeVolumeTitle(vol, locale) }}
           </option>
         </select>
       </div>
 
       <div class="filter-group" v-if="availableLessons.length > 0">
-        <label class="filter-label">Lektion:</label>
+        <label class="filter-label">{{ t("explorer.lessonLabel") }}</label>
         <select v-model="filterLessonId" class="filter-select">
-          <option value="">Alle Lektionen</option>
+          <option value="">{{ t("explorer.allLessons") }}</option>
           <option v-for="les in availableLessons" :key="les.id" :value="les.id">
             {{ formatLessonOption(les) }}
           </option>
@@ -180,13 +179,13 @@
 
       <!-- Leitner Box Filter -->
       <div class="filter-group">
-        <label class="filter-label">Box / Status:</label>
+        <label class="filter-label">{{ t("explorer.boxLabel") }}</label>
         <div class="pill-group">
           <button
             :class="['pill-btn', { active: filterBox === null }]"
             @click="filterBox = null"
           >
-            Alle
+            {{ t("common.all") }}
           </button>
           <button
             v-for="b in [1, 2, 3, 4, 5]"
@@ -199,74 +198,74 @@
           <button
             :class="['pill-btn', 'box-pill-due', { active: filterDueOnly }]"
             @click="filterDueOnly = !filterDueOnly"
-            title="Zeigt nur Vokabeln, deren Spaced-Repetition-Intervall heute fällig ist"
+            :title="t('explorer.dueOnlyTitle')"
           >
-            Fällig heute
+            {{ t("explorer.dueOnly") }}
           </button>
         </div>
       </div>
 
       <!-- Part of Speech Filter -->
       <div class="filter-group">
-        <label class="filter-label">Wortart:</label>
+        <label class="filter-label">{{ t("explorer.posLabel") }}</label>
         <div class="pill-group">
           <button
             :class="['pill-btn', { active: filterPos === '' }]"
             @click="filterPos = ''"
           >
-            Alle
+            {{ t("common.all") }}
           </button>
           <button
             :class="['pill-btn', { active: filterPos === 'noun' }]"
             @click="filterPos = filterPos === 'noun' ? '' : 'noun'"
           >
-            Substantive
+            {{ t("explorer.posNouns") }}
           </button>
           <button
             :class="['pill-btn', { active: filterPos === 'verb' }]"
             @click="filterPos = filterPos === 'verb' ? '' : 'verb'"
           >
-            Verben
+            {{ t("explorer.posVerbs") }}
           </button>
           <button
             :class="['pill-btn', { active: filterPos === 'adj' }]"
             @click="filterPos = filterPos === 'adj' ? '' : 'adj'"
           >
-            Adjektive
+            {{ t("explorer.posAdjs") }}
           </button>
           <button
             :class="['pill-btn', { active: filterPos === 'other' }]"
             @click="filterPos = filterPos === 'other' ? '' : 'other'"
           >
-            Andere
+            {{ t("explorer.posOther") }}
           </button>
         </div>
       </div>
 
       <!-- Sort Order -->
       <div class="filter-group">
-        <label class="filter-label">Sortierung:</label>
+        <label class="filter-label">{{ t("explorer.sortLabel") }}</label>
         <select v-model="sortOrder" class="filter-select">
-          <option value="curriculum">Lehrwerk (Band & Lektion)</option>
-          <option value="deva-asc">Devanagari (अ ➔ ह)</option>
-          <option value="translit-asc">IAST Umschrift (A ➔ Z)</option>
-          <option value="meaning-asc">Deutsche Bedeutung (A ➔ Z)</option>
-          <option value="box-asc">Lernstatus (Box 1 zuerst)</option>
-          <option value="box-desc">Lernstatus (Box 5 zuerst)</option>
+          <option value="curriculum">{{ t("explorer.sortCurriculum") }}</option>
+          <option value="deva-asc">{{ isGreek ? t("explorer.sortNativeGreek") : t("explorer.sortNativeDeva") }}</option>
+          <option value="translit-asc">{{ isGreek ? t("explorer.sortTranslitGreek") : t("explorer.sortTranslitDeva") }}</option>
+          <option value="meaning-asc">{{ t("explorer.sortMeaning") }}</option>
+          <option value="box-asc">{{ t("explorer.sortBoxAsc") }}</option>
+          <option value="box-desc">{{ t("explorer.sortBoxDesc") }}</option>
         </select>
       </div>
 
       <!-- Interlinear IAST Toggle -->
-      <div class="filter-group">
-        <label class="filter-label">Lesehilfe:</label>
+      <div v-if="langProfile.supportsInterlinearRuby" class="filter-group">
+        <label class="filter-label">{{ t("explorer.readingAidLabel") }}</label>
         <button
           type="button"
           :class="['pill-btn', { active: interlinearMode }]"
           :aria-pressed="interlinearMode"
           @click="interlinearMode = !interlinearMode"
-          title="Zeigt IAST-Umschrift interlinear unter Devanāgarī-Formen (Tabelle, Detailansicht & Paradigmen)"
+          :title="t('explorer.interlinearTitle')"
         >
-          अ + IAST Interlinear
+          {{ t("explorer.interlinearBtn") }}
         </button>
       </div>
     </div>
@@ -274,15 +273,15 @@
     <!-- Active Filter Counter & Quick Reset -->
     <div class="results-meta-bar">
       <div class="meta-count">
-        Gefunden: <strong>{{ filteredEntries.length }}</strong> von {{ allEntries.length }} Vokabeln
+        {{ t("explorer.foundCount", { filtered: filteredEntries.length, total: allEntries.length }) }}
         <span v-if="activeFilterCount > 0" class="active-filter-badge">
-          ({{ activeFilterCount }} Filter aktiv)
+          {{ t("explorer.activeFiltersBadge", { count: activeFilterCount }) }}
         </span>
       </div>
 
       <div class="meta-actions" v-if="activeFilterCount > 0">
         <button class="btn-text-link" @click="resetFilters">
-          Filter zurücksetzen
+          {{ t("explorer.resetFilters") }}
         </button>
       </div>
     </div>
@@ -294,7 +293,7 @@
         class="btn-text-link"
         @click="explorerSavedNotice = ''"
       >
-        Ausblenden
+        {{ t("common.dismiss") }}
       </button>
     </div>
 
@@ -302,14 +301,14 @@
     <div class="table-card">
       <div v-if="loading" class="empty-state">
         <div class="loading-spinner"></div>
-        <p>Lade Vokabelbestand…</p>
+        <p>{{ t("explorer.loading") }}</p>
       </div>
 
       <div v-else-if="filteredEntries.length === 0" class="empty-state">
         <span class="empty-icon">🔍</span>
-        <h3>Keine Vokabeln gefunden</h3>
-        <p>Passe die Suchkriterien oder Filter an, um Einträge anzuzeigen.</p>
-        <button class="btn-outline-sm" @click="resetFilters">Filter leeren</button>
+        <h3>{{ t("explorer.emptyTitle") }}</h3>
+        <p>{{ t("explorer.emptyBody") }}</p>
+        <button class="btn-outline-sm" @click="resetFilters">{{ t("explorer.clearFilters") }}</button>
       </div>
 
       <div
@@ -317,19 +316,19 @@
         class="table-responsive"
         tabindex="0"
         role="region"
-        aria-label="Vokabeltabelle"
+        :aria-label="t('explorer.title')"
       >
         <table class="scholarly-table">
           <thead>
             <tr>
-              <th class="col-num">#</th>
-              <th class="col-native">Devanāgarī</th>
-              <th class="col-translit">IAST Umschrift</th>
-              <th class="col-grammar">Grammatik</th>
-              <th class="col-meaning">Bedeutung (Deutsch)</th>
-              <th class="col-origin">Gliederung</th>
-              <th class="col-box">Status</th>
-              <th class="col-actions">Details</th>
+              <th class="col-num">{{ t("explorer.colNum") }}</th>
+              <th class="col-native">{{ isGreek ? t("explorer.colNativeGreek") : t("explorer.colNativeDeva") }}</th>
+              <th class="col-translit">{{ isGreek ? t("explorer.colTranslitGreek") : t("explorer.colTranslitDeva") }}</th>
+              <th class="col-grammar">{{ t("explorer.colGrammar") }}</th>
+              <th class="col-meaning">{{ t("explorer.colMeaning") }}</th>
+              <th class="col-origin">{{ t("explorer.colOrigin") }}</th>
+              <th class="col-box">{{ t("explorer.colBox") }}</th>
+              <th class="col-actions"></th>
             </tr>
           </thead>
           <tbody>
@@ -341,20 +340,20 @@
               @click="toggleEntryDetail(item)"
             >
               <td class="col-num">{{ idx + 1 }}</td>
-              <td class="col-native script-deva">
+              <td :class="['col-native', langProfile.scriptClass]">
                 <div class="native-lemma-row">
                   <span class="lemma-highlight">
                     <InterlinearText
                       :text="item.lemma_native"
                       :lang="iastLangMode"
-                      :enabled="interlinearMode"
+                      :enabled="langProfile.supportsInterlinearRuby && interlinearMode"
                     />
                   </span>
                   <button
                     class="btn-table-speak"
                     @click.stop="speakItem(item)"
-                    title="Aussprache anhören"
-                    aria-label="Aussprache anhören"
+                    :title="t('explorer.speakTitle')"
+                    :aria-label="t('explorer.speakTitle')"
                   >
                     <svg class="speaker-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
@@ -396,7 +395,7 @@
                     class="note-pill"
                     :title="formatCombinedNotes(item.definitions, item.user_note)"
                   >
-                    📝 Notiz
+                    {{ t("explorer.notePill") }}
                   </span>
                 </div>
               </td>
@@ -406,16 +405,16 @@
                 </span>
               </td>
               <td class="col-box">
-                <span :class="['box-badge', `box-${item.box_number}`]" :title="`Box ${item.box_number} (Intervall: ${item.interval_days} Tage)`">
+                <span :class="['box-badge', `box-${item.box_number}`]" :title="t('explorer.boxTooltip', { box: item.box_number, days: item.interval_days })">
                   Box {{ item.box_number }}
                 </span>
-                <span v-if="isDue(item)" class="due-dot" title="Heute fällig">●</span>
+                <span v-if="isDue(item)" class="due-dot" :title="t('explorer.dueDotTitle')">●</span>
               </td>
               <td class="col-actions" @click.stop>
                 <button
                   class="btn-inspect"
                   @click="toggleEntryDetail(item)"
-                  title="Morphologie & Details ansehen"
+                  :title="t('explorer.inspectTitle')"
                 >
                   {{ selectedEntry?.entry_id === item.entry_id ? '▲' : 'ℹ︎' }}
                 </button>
@@ -431,19 +430,19 @@
       <div class="detail-modal-card" @click.stop>
         <div class="modal-header">
           <div class="modal-lemma-block">
-            <span class="modal-native script-deva">
+            <span :class="['modal-native', langProfile.scriptClass]">
               <InterlinearText
                 :text="selectedEntry.lemma_native"
                 :lang="iastLangMode"
-                :enabled="interlinearMode"
+                :enabled="langProfile.supportsInterlinearRuby && interlinearMode"
               />
             </span>
             <span class="modal-translit">{{ selectedEntry.lemma_translit }}</span>
             <button
               class="btn-modal-speak"
               @click.stop="speakItem(selectedEntry)"
-              title="Aussprache anhören"
-              aria-label="Aussprache anhören"
+              :title="t('explorer.speakTitle')"
+              :aria-label="t('explorer.speakTitle')"
             >
               <svg class="speaker-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
@@ -452,7 +451,7 @@
               </svg>
             </button>
           </div>
-          <button class="modal-close-btn" @click="closeEntryDetail" title="Schliessen">✕</button>
+          <button class="modal-close-btn" @click="closeEntryDetail" :title="t('common.close')">✕</button>
         </div>
 
         <div class="modal-body">
@@ -469,24 +468,24 @@
                 {{ formatGenderFull(selectedEntry.gender) }}
               </span>
               <span class="lesson-badge-lg">
-                {{ selectedEntry.volume_title }} · {{ getLessonTitle(selectedEntry.lesson_id) }}
+                {{ localizeVolumeTitle({ id: selectedEntry.volume_id, title: selectedEntry.volume_title }, locale) }} · {{ getLessonTitle(selectedEntry.lesson_id) }}
               </span>
               <span :class="['box-badge-lg', `box-${selectedEntry.box_number}`]">
-                Box {{ selectedEntry.box_number }} (Intervall: {{ selectedEntry.interval_days }} Tage)
+                {{ t("explorer.boxTooltip", { box: selectedEntry.box_number, days: selectedEntry.interval_days }) }}
               </span>
             </div>
 
             <div class="modal-meanings">
               <div class="modal-meanings-head">
-                <h4>Bedeutung(en):</h4>
-                <span v-if="entryEditSaved" class="note-saved-badge">✓ Gespeichert</span>
+                <h4>{{ t("entryEdit.meaningsHeader") }}</h4>
+                <span v-if="entryEditSaved" class="note-saved-badge">✓ {{ t("common.saved") }}</span>
                 <button
                   v-if="canEditCorpora && !editingEntry"
                   type="button"
                   class="btn-outline-sm btn-no-mt"
                   @click="startEntryEdit"
                 >
-                  ✏️ Eintrag bearbeiten
+                  {{ t("entryEdit.editBtn") }}
                 </button>
               </div>
 
@@ -494,15 +493,15 @@
                 <div class="entry-edit-form">
                   <div class="entry-edit-grid">
                     <label class="entry-edit-field">
-                      <span>Devanāgarī / Nativschrift</span>
+                      <span>{{ isGreek ? t("entryEdit.nativeGreek") : t("entryEdit.nativeDeva") }}</span>
                       <input
                         v-model="editNativeDraft"
                         type="text"
-                        class="entry-edit-input script-deva"
+                        :class="['entry-edit-input', langProfile.scriptClass]"
                       />
                     </label>
                     <label class="entry-edit-field">
-                      <span>Umschrift (IAST)</span>
+                      <span>{{ isGreek ? t("entryEdit.translitGreek") : t("entryEdit.translitDeva") }}</span>
                       <input
                         v-model="editTranslitDraft"
                         type="text"
@@ -513,7 +512,7 @@
 
                   <div class="entry-edit-grid">
                     <label class="entry-edit-field">
-                      <span>Wortart</span>
+                      <span>{{ t("entryEdit.posLabel") }}</span>
                       <select v-model="editPosDraft" class="entry-edit-input">
                         <option value="">–</option>
                         <option
@@ -532,13 +531,22 @@
                       </select>
                     </label>
                     <label class="entry-edit-field">
-                      <span>Genus</span>
+                      <span>{{ t("entryEdit.genderLabel") }}</span>
                       <select v-model="editGenderDraft" class="entry-edit-input">
                         <option value="">–</option>
-                        <option value="m">m (Maskulinum)</option>
-                        <option value="f">f (Femininum)</option>
-                        <option value="n">n (Neutrum)</option>
-                        <option value="m/f">m/f (Maskulin / Feminin)</option>
+                        <option
+                          v-for="gOpt in genderSelectOptions"
+                          :key="gOpt.value"
+                          :value="gOpt.value"
+                        >
+                          {{ gOpt.label }}
+                        </option>
+                        <option
+                          v-if="editGenderDraft && !genderSelectOptions.some((o) => o.value === editGenderDraft)"
+                          :value="editGenderDraft"
+                        >
+                          {{ editGenderDraft }}
+                        </option>
                       </select>
                     </label>
                   </div>
@@ -549,7 +557,7 @@
                     class="entry-edit-grid"
                   >
                     <label class="entry-edit-field">
-                      <span>Deutsche Bedeutung{{ editDefinitionsDraft.length > 1 ? ` (${dIdx + 1})` : '' }}</span>
+                      <span>{{ editDefinitionsDraft.length > 1 ? t("entryEdit.meaningIdxLabel", { idx: dIdx + 1 }) : t("entryEdit.meaningLabel") }}</span>
                       <input
                         v-model="defDraft.meaning"
                         type="text"
@@ -557,33 +565,33 @@
                       />
                     </label>
                     <label class="entry-edit-field">
-                      <span>Hinweis / Spalte notes (optional)</span>
+                      <span>{{ t("entryEdit.notesLabel") }}</span>
                       <input
                         v-model="defDraft.notes"
                         type="text"
                         class="entry-edit-input"
-                        placeholder="z.B. Etymologie, Konstruktion…"
+                        :placeholder="t('entryEdit.notesPlaceholder')"
                       />
                     </label>
                   </div>
 
                   <label class="entry-edit-field">
-                    <span>Tags (; getrennt)</span>
+                    <span>{{ t("entryEdit.tagsLabel") }}</span>
                     <input
                       v-model="editTagsDraft"
                       type="text"
                       class="entry-edit-input"
-                      placeholder="z.B. zahlen; a1"
+                      :placeholder="t('entryEdit.tagsPlaceholder')"
                     />
                   </label>
 
                   <label class="entry-edit-field">
-                    <span>Gutachter-Kommentar (optional, nur im Delta-Export)</span>
+                    <span>{{ t("entryEdit.reviewerCommentLabel") }}</span>
                     <input
                       v-model="editReviewerCommentDraft"
                       type="text"
                       class="entry-edit-input"
-                      placeholder="Begründung oder Rückfrage an Redaktion…"
+                      :placeholder="t('entryEdit.reviewerCommentPlaceholder')"
                     />
                   </label>
 
@@ -593,7 +601,7 @@
                       class="btn-outline-sm btn-no-mt"
                       @click="editingEntry = false"
                     >
-                      Abbrechen
+                      {{ t("common.cancel") }}
                     </button>
                     <button
                       type="button"
@@ -601,7 +609,7 @@
                       :disabled="!canSaveEntryEdit || savingEntryEdit"
                       @click="saveEntryEdit"
                     >
-                      {{ savingEntryEdit ? 'Speichert…' : 'Änderungen speichern' }}
+                      {{ savingEntryEdit ? t("common.saving") : t("entryEdit.saveChanges") }}
                     </button>
                   </div>
                 </div>
@@ -622,25 +630,25 @@
                 </div>
 
                 <p v-if="!canEditCorpora" class="entry-readonly-note">
-                  🔒 Stammdaten in der Server-Ansicht schreibgeschützt — für eigene Korrekturen bitte installierte PWA oder Desktop-App nutzen.
+                  {{ t("entryEdit.readonlyHint") }}
                 </p>
               </template>
             </div>
 
             <div class="modal-user-note">
               <div class="modal-note-head">
-                <h4>Persönliche Notiz:</h4>
-                <span v-if="explorerNoteSaved" class="note-saved-badge">✓ Gespeichert</span>
+                <h4>{{ t("entryEdit.personalNoteHeader") }}</h4>
+                <span v-if="explorerNoteSaved" class="note-saved-badge">✓ {{ t("common.saved") }}</span>
               </div>
               <textarea
                 v-model="explorerNoteDraft"
                 rows="2"
-                placeholder="Eigene Eselsbrücke, Beispielsatz oder Hinweis (wird beim TSV-Export in Spalte „notes“ ausgegeben)…"
+                :placeholder="t('entryEdit.personalNotePlaceholder')"
                 class="explorer-note-textarea"
               ></textarea>
               <div class="modal-note-actions">
                 <button type="button" class="btn-outline-sm" @click="saveExplorerNote">
-                  Notiz speichern
+                  {{ t("entryEdit.saveNote") }}
                 </button>
               </div>
             </div>
@@ -649,16 +657,16 @@
           <!-- Hindi Morphology Paradigm if applicable -->
           <div v-if="isHindi && nounDeclension" class="modal-section morphology-section">
             <div class="morphology-header">
-              <h4>📖 Substantiv-Deklination: {{ nounDeclension.declensionType }}</h4>
+              <h4>{{ t("entryEdit.declensionTitle", { type: nounDeclension.declensionType }) }}</h4>
               <p class="paradigm-rule-note">{{ nounDeclension.ruleExplanation }}</p>
             </div>
             <div class="table-responsive">
               <table class="paradigm-table">
                 <thead>
                   <tr>
-                    <th>Kasus</th>
-                    <th>Singular</th>
-                    <th>Plural</th>
+                    <th>{{ t("trainer.kasus") }}</th>
+                    <th>{{ t("trainer.singular") }}</th>
+                    <th>{{ t("trainer.plural") }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -688,44 +696,44 @@
               </table>
             </div>
             <p v-if="nounDeclension.postpositionNote" class="paradigm-rule-note">
-              Hinweis: {{ nounDeclension.postpositionNote }}
+              {{ t("entryEdit.notePrefix", { note: nounDeclension.postpositionNote }) }}
             </p>
           </div>
 
           <!-- Verb Paradigm -->
           <div v-if="isHindi && verbParadigm" class="modal-section morphology-section">
-            <h4>⚡ Verb-Paradigmen & Stämme (Hindi)</h4>
+            <h4>{{ t("entryEdit.verbTitle") }}</h4>
             <div class="verb-stems-grid">
               <div class="stem-card">
-                <span class="stem-label">Wurzel / Stamm:</span>
+                <span class="stem-label">{{ t("entryEdit.rootLabel") }}</span>
                 <span class="script-deva stem-val">
                   <InterlinearText :text="verbParadigm.rootNative" :lang="iastLangMode" :enabled="interlinearMode" />
                 </span>
                 <span v-if="!interlinearMode" class="translit-inline">({{ verbParadigm.rootTranslit }})</span>
               </div>
               <div class="stem-card">
-                <span class="stem-label">Habitual (Präsens):</span>
+                <span class="stem-label">{{ t("entryEdit.habitLabel") }}</span>
                 <span class="script-deva stem-val">
                   <InterlinearText :text="verbParadigm.habitNative" :lang="iastLangMode" :enabled="interlinearMode" />
                 </span>
                 <span v-if="!interlinearMode" class="translit-inline">({{ verbParadigm.habitTranslit }})</span>
               </div>
               <div class="stem-card">
-                <span class="stem-label">Perfektpartizip:</span>
+                <span class="stem-label">{{ t("entryEdit.perfLabel") }}</span>
                 <span class="script-deva stem-val">
                   <InterlinearText :text="verbParadigm.perfNative" :lang="iastLangMode" :enabled="interlinearMode" />
                 </span>
                 <span v-if="!interlinearMode" class="translit-inline">({{ verbParadigm.perfTranslit }})</span>
               </div>
               <div class="stem-card">
-                <span class="stem-label">Futur (3. Sg.):</span>
+                <span class="stem-label">{{ t("entryEdit.futLabel") }}</span>
                 <span class="script-deva stem-val">
                   <InterlinearText :text="verbParadigm.futNative" :lang="iastLangMode" :enabled="interlinearMode" />
                 </span>
                 <span v-if="!interlinearMode" class="translit-inline">({{ verbParadigm.futTranslit }})</span>
               </div>
               <div class="stem-card">
-                <span class="stem-label">Imperativ (आप):</span>
+                <span class="stem-label">{{ t("entryEdit.impLabel") }}</span>
                 <span class="script-deva stem-val">
                   <InterlinearText :text="verbParadigm.impNative" :lang="iastLangMode" :enabled="interlinearMode" />
                 </span>
@@ -741,10 +749,10 @@
 
         <div class="modal-footer">
           <button class="btn-primary" @click="practiceSingleEntry(selectedEntry)">
-            ▶️ Diese Vokabel im Trainer üben
+            {{ t("entryEdit.practiceSingle") }}
           </button>
           <button class="btn-outline" @click="closeEntryDetail">
-            Schliessen
+            {{ t("common.close") }}
           </button>
         </div>
       </div>
@@ -755,9 +763,13 @@
       <div class="detail-modal-box audit-modal">
         <div class="modal-header">
           <div class="modal-title-group">
-            <h3>Online-Wörterbuchprüfung ({{ isHindi ? "Wiktionary hi" : "Cologne MW" }})</h3>
+            <h3>{{ t("audit.modalTitle", { source: langProfile.auditLabel }) }}</h3>
             <span class="modal-translit">
-              {{ auditRunning ? `Prüft ${auditDone} / ${auditTotal} Einträge…` : `${auditTotal} Einträge geprüft` }}
+              {{
+                auditRunning
+                  ? t("audit.progressSub", { done: auditDone, total: auditTotal })
+                  : t("audit.doneSub", { total: auditTotal })
+              }}
             </span>
           </div>
           <button class="modal-close-btn" @click="closeAuditModal">✕</button>
@@ -772,15 +784,15 @@
               ></div>
             </div>
             <p class="audit-progress-text">
-              {{ auditDone }} von {{ auditTotal }} Einträgen gegen das Online-Wörterbuch geprüft…
+              {{ t("audit.progressText", { done: auditDone, total: auditTotal }) }}
             </p>
           </div>
 
           <div v-else>
             <div class="audit-summary-row">
-              <span class="audit-stat">Geprüft: <strong>{{ auditTotal }}</strong></span>
-              <span class="audit-stat">Befunde: <strong>{{ auditFindings.length }}</strong></span>
-              <span class="audit-stat">Auto-Korrekturen: <strong>{{ fixableFindingsCount }}</strong></span>
+              <span class="audit-stat">{{ t("audit.statChecked") }} <strong>{{ auditTotal }}</strong></span>
+              <span class="audit-stat">{{ t("audit.statFindings") }} <strong>{{ auditFindings.length }}</strong></span>
+              <span class="audit-stat">{{ t("audit.statFixable") }} <strong>{{ fixableFindingsCount }}</strong></span>
             </div>
 
             <div v-if="auditApplyNotice" class="audit-notice">
@@ -788,7 +800,7 @@
             </div>
 
             <div v-if="auditFindings.length === 0" class="audit-clean">
-              ✓ Alle {{ auditTotal }} geprüften Einträge stimmen mit dem Online-Wörterbuch und den Umschriftregeln überein.
+              {{ t("audit.allClean", { total: auditTotal }) }}
             </div>
 
             <div v-else class="audit-list">
@@ -804,11 +816,11 @@
                     :value="findingKey(item)"
                     v-model="selectedFindingKeys"
                   />
-                  <span v-else class="audit-warn-dot" title="Manuelle Prüfung erforderlich">⚠</span>
+                  <span v-else class="audit-warn-dot" :title="t('audit.manualCheckTitle')">⚠</span>
                 </label>
                 <div class="audit-item-body">
                   <div class="audit-item-head">
-                    <strong class="deva-text">{{ item.lemmaNative }}</strong>
+                    <strong :class="langProfile.scriptClass">{{ item.lemmaNative }}</strong>
                     <span v-if="item.lemmaTranslit" class="audit-translit">({{ item.lemmaTranslit }})</span>
                     <a
                       :href="item.lookupUrl"
@@ -821,15 +833,15 @@
                   </div>
                   <div class="audit-item-msg">{{ item.message }}</div>
                   <div v-if="hasSuggestion(item)" class="audit-diff">
-                    Vorschlag:
+                    {{ t("audit.suggestionPrefix") }}
                     <span v-if="item.suggestedTranslit">
-                      Umschrift: <code>{{ item.lemmaTranslit || "–" }}</code> -> <code>{{ item.suggestedTranslit }}</code>
+                      {{ t("audit.diffTranslit") }} <code>{{ item.lemmaTranslit || "–" }}</code> -> <code>{{ item.suggestedTranslit }}</code>
                     </span>
                     <span v-if="item.suggestedPos">
-                      Wortart: <code>{{ item.currentPos || "–" }}</code> -> <code>{{ item.suggestedPos }}</code>
+                      {{ t("audit.diffPos") }} <code>{{ item.currentPos || "–" }}</code> -> <code>{{ item.suggestedPos }}</code>
                     </span>
                     <span v-if="item.suggestedGender">
-                      Genus: <code>{{ item.currentGender || "–" }}</code> -> <code>{{ item.suggestedGender }}</code>
+                      {{ t("audit.diffGender") }} <code>{{ item.currentGender || "–" }}</code> -> <code>{{ item.suggestedGender }}</code>
                     </span>
                   </div>
                 </div>
@@ -837,7 +849,7 @@
             </div>
 
             <p v-if="!canEditCorpora && fixableFindingsCount > 0" class="audit-readonly-hint">
-              Hinweis: Im Browser/PWA-Modus sind Wortlisten schreibgeschützt. Für dauerhafte Korrekturen in SQLite bitte die Desktop-App nutzen (oder Liste als TSV exportieren).
+              {{ t("audit.readonlyNote") }}
             </p>
           </div>
         </div>
@@ -845,7 +857,7 @@
         <div class="modal-footer">
           <template v-if="auditRunning">
             <button class="btn-outline" @click="cancelOnlineAudit">
-              Abbrechen
+              {{ t("common.cancel") }}
             </button>
           </template>
           <template v-else>
@@ -854,7 +866,7 @@
               class="btn-outline"
               @click="toggleAllFixable"
             >
-              {{ selectedFindingKeys.length === fixableFindingsCount ? "Auswahl aufheben" : "Alle Vorschläge auswählen" }}
+              {{ selectedFindingKeys.length === fixableFindingsCount ? t("audit.deselectAll") : t("audit.selectAllFixable") }}
             </button>
             <button
               v-if="canEditCorpora && fixableFindingsCount > 0"
@@ -862,10 +874,10 @@
               :disabled="selectedFindingKeys.length === 0 || auditApplying"
               @click="applySelectedFixes"
             >
-              {{ auditApplying ? "Speichert…" : `✓ Freigeben & Korrekturen anwenden (${selectedFindingKeys.length})` }}
+              {{ auditApplying ? t("common.saving") : t("audit.applySelected", { count: selectedFindingKeys.length }) }}
             </button>
             <button class="btn-outline" @click="closeAuditModal">
-              Schliessen
+              {{ t("common.close") }}
             </button>
           </template>
         </div>
@@ -877,9 +889,9 @@
       <div class="detail-modal-box audit-modal">
         <div class="modal-header">
           <div class="modal-title-group">
-            <h3>Korrektur-Delta prüfen ({{ deltaModalTitle || corpusTitle }})</h3>
+            <h3>{{ t("delta.modalTitle", { title: deltaModalTitle || corpusTitle }) }}</h3>
             <span class="modal-translit">
-              {{ incomingDeltaItems.length }} Eintrag/Einträge im Delta · {{ applicableDeltaCount }} anwendbar
+              {{ t("delta.subtitle", { total: incomingDeltaItems.length, applicable: applicableDeltaCount }) }}
             </span>
           </div>
           <button class="modal-close-btn" @click="showDeltaModal = false">✕</button>
@@ -894,7 +906,7 @@
           </div>
 
           <div v-if="!deltaModalError && incomingDeltaItems.length === 0" class="audit-clean">
-            Das Delta enthält keine ausstehenden Änderungen.
+            {{ t("delta.empty") }}
           </div>
 
           <div v-else-if="incomingDeltaItems.length > 0" class="audit-list">
@@ -913,18 +925,18 @@
               </label>
               <div class="audit-item-body">
                 <div class="audit-item-head">
-                  <strong class="deva-text">{{ row.after.lemma_native }}</strong>
+                  <strong :class="langProfile.scriptClass">{{ row.after.lemma_native }}</strong>
                   <span v-if="row.after.lemma_translit" class="audit-translit">({{ row.after.lemma_translit }})</span>
                   <span class="audit-translit">ID: {{ row.id }}</span>
                 </div>
                 <div v-if="!row.applicable" class="audit-item-msg">
-                  (bereits identisch im aktuellen Korpus)
+                  {{ t("delta.alreadyIdentical") }}
                 </div>
                 <div v-for="(diff, dIdx) in row.diffs" :key="dIdx" class="audit-diff">
                   {{ diff }}
                 </div>
                 <div v-if="row.reviewer_comment" class="audit-item-msg">
-                  💬 Gutachter-Kommentar: „{{ row.reviewer_comment }}“
+                  {{ t("delta.reviewerComment", { comment: row.reviewer_comment }) }}
                 </div>
               </div>
             </div>
@@ -938,7 +950,7 @@
             class="btn-outline"
             @click="toggleAllApplicableDeltas"
           >
-            {{ selectedDeltaIds.length === applicableDeltaCount ? "Auswahl aufheben" : "Alle auswählen" }}
+            {{ selectedDeltaIds.length === applicableDeltaCount ? t("audit.deselectAll") : t("delta.selectAll") }}
           </button>
           <button
             v-if="applicableDeltaCount > 0"
@@ -947,10 +959,10 @@
             :disabled="selectedDeltaIds.length === 0 || deltaApplying"
             @click="applySelectedDeltas"
           >
-            {{ deltaApplying ? "Speichert…" : `✓ Freigeben & Korrekturen anwenden (${selectedDeltaIds.length})` }}
+            {{ deltaApplying ? t("common.saving") : t("audit.applySelected", { count: selectedDeltaIds.length }) }}
           </button>
           <button type="button" class="btn-outline" @click="showDeltaModal = false">
-            Schliessen
+            {{ t("common.close") }}
           </button>
         </div>
       </div>
@@ -961,9 +973,15 @@
       <div class="detail-modal-card audit-modal add-entry-modal">
         <div class="modal-header">
           <div class="modal-title-group">
-            <h3>Neues Wort hinzufügen ({{ corpusTitle }})</h3>
+            <h3>{{ t("addWord.title", { title: corpusTitle }) }}</h3>
             <span class="modal-translit">
-              {{ isHindi ? "IAST eingeben → McGregor (DSAL) prüfen → Deutsch ergänzen" : "IAST / Devanāgarī erfassen und lokal speichern" }}
+              {{
+                isHindi
+                  ? t("addWord.subHindi")
+                  : isGreek
+                    ? t("addWord.subGreek")
+                    : t("addWord.subDefault")
+              }}
             </span>
           </div>
           <button class="modal-close-btn" @click="showAddModal = false">✕</button>
@@ -980,13 +998,19 @@
           <div class="entry-edit-form add-entry-form">
             <div class="add-lookup-row">
               <label class="entry-edit-field add-lookup-field">
-                <span>Umschrift (IAST oder Harvard-Kyoto) *</span>
+                <span>
+                  {{
+                    isGreek
+                      ? t("addWord.translitLabelGreek")
+                      : t("addWord.translitLabelDeva")
+                  }}
+                </span>
                 <input
                   ref="addTranslitInputRef"
                   v-model="addFormTranslit"
                   type="text"
                   class="entry-edit-input"
-                  placeholder="z. B. kitāb, kṛṣṇa, acchā"
+                  :placeholder="isGreek ? t('addWord.translitPlaceholderGreek') : t('addWord.translitPlaceholderDeva')"
                   @input="onAddTranslitInput"
                   @keydown.enter.prevent="isHindi ? runMcGregorLookup() : undefined"
                 />
@@ -998,7 +1022,7 @@
                 :disabled="mcgregorLoading || (!addFormTranslit.trim() && !addFormNative.trim())"
                 @click="runMcGregorLookup"
               >
-                {{ mcgregorLoading ? "Fragt ab…" : "🔍 McGregor abfragen" }}
+                {{ mcgregorLoading ? t("addWord.mcgregorLoading") : t("addWord.mcgregorQuery") }}
               </button>
               <a
                 v-if="isHindi && addGlosbeUrl"
@@ -1006,30 +1030,49 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn-outline add-lookup-btn"
-                title="Hindi–Deutsch auf de.glosbe.com im neuen Tab öffnen"
+                :title="t('addWord.glosbeTitle')"
               >
-                ↗ Glosbe (DE)
+                {{ t("addWord.glosbeBtn") }}
+              </a>
+              <button
+                v-if="isGreek && addFormNative.trim()"
+                type="button"
+                class="btn-outline add-lookup-btn"
+                @click="fillGreekLatinTranslit"
+                :title="t('addWord.greekToLatinTitle')"
+              >
+                {{ t("addWord.greekToLatinBtn") }}
+              </button>
+              <a
+                v-if="isGreek && addGreekLogeionUrl"
+                :href="addGreekLogeionUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-outline add-lookup-btn"
+                :title="t('addWord.logeionTitle')"
+              >
+                {{ t("addWord.logeionBtn") }}
               </a>
             </div>
 
             <div class="entry-edit-grid">
               <label class="entry-edit-field">
-                <span>Devanāgarī / Nativschrift *</span>
+                <span>{{ isGreek ? t("addWord.nativeLabelGreek") : t("addWord.nativeLabelDeva") }}</span>
                 <input
                   v-model="addFormNative"
                   type="text"
-                  class="entry-edit-input script-deva"
-                  placeholder="wird automatisch aus IAST gebildet"
-                  @input="addNativeManuallyEdited = true"
+                  :class="['entry-edit-input', langProfile.scriptClass]"
+                  :placeholder="isGreek ? t('addWord.nativePlaceholderGreek') : t('addWord.nativePlaceholderDeva')"
+                  @input="onAddNativeInput"
                 />
               </label>
               <label class="entry-edit-field">
-                <span>Deutsche Übersetzung (mit ; trennen) *</span>
+                <span>{{ t("addWord.meaningLabel") }}</span>
                 <input
                   v-model="addFormMeaningDe"
                   type="text"
                   class="entry-edit-input"
-                  placeholder="z. B. Buch; Schrift"
+                  :placeholder="t('addWord.meaningPlaceholder')"
                 />
               </label>
             </div>
@@ -1045,31 +1088,31 @@
                   rel="noopener noreferrer"
                   class="audit-ext-link"
                 >
-                  ↗ McGregor öffnen
+                  {{ t("addWord.mcgregorOpen") }}
                 </a>
               </div>
               <div
                 v-if="!mcgregorLoading && mcgregorResult?.germanSuggestion"
                 class="mcgregor-de-row"
               >
-                <span class="mcgregor-de-label">DE-Vorschlag (Google Translate, maschinell):</span>
+                <span class="mcgregor-de-label">{{ t("addWord.mcgregorDeLabel") }}</span>
                 <button
                   type="button"
                   class="mcgregor-de-chip"
                   @click="applyGermanSuggestion(mcgregorResult.germanSuggestion)"
-                  title="Maschinelle Hindi–Deutsch-Übersetzung via Google Translate; klicken zum Übernehmen ins Bedeutungsfeld"
+                  :title="t('addWord.mcgregorDeTitle')"
                 >
                   + {{ mcgregorResult.germanSuggestion }}
                 </button>
               </div>
               <div v-if="mcgregorLoading" class="mcgregor-muted">
-                Lade Wörterbuch-Eintrag von dsal.uchicago.edu…
+                {{ t("addWord.mcgregorLoadingText") }}
               </div>
               <div v-else-if="mcgregorResult?.error" class="mcgregor-muted">
-                {{ mcgregorResult.error }} Nutze ggf. den Direktlink rechts oben.
+                {{ mcgregorResult.error }} {{ t("addWord.mcgregorErrorHint") }}
               </div>
               <div v-else-if="mcgregorResult && mcgregorResult.entries.length === 0" class="mcgregor-muted">
-                Kein direkter Treffer für „{{ mcgregorResult.queryDeva }}“ gefunden. Schreibweise (z. B. Nukta/Vokallänge) prüfen oder über den Direktlink suchen.
+                {{ t("addWord.mcgregorNotFound", { query: mcgregorResult.queryDeva }) }}
               </div>
               <div v-else-if="mcgregorResult" class="mcgregor-results">
                 <button
@@ -1078,7 +1121,7 @@
                   type="button"
                   class="mcgregor-hit"
                   @click="applyMcGregorEntry(entry)"
-                  title="Klicken, um Wortart, Genus und Devanāgarī zu übernehmen"
+                  :title="t('addWord.mcgregorApplyTitle')"
                 >
                   <div class="mcgregor-hit-head">
                     <strong class="deva-text">{{ entry.headwordDeva }}</strong>
@@ -1089,7 +1132,7 @@
                     </span>
                   </div>
                   <div class="mcgregor-hit-def">
-                    {{ entry.englishSummary || "Siehe Originaleintrag über Link." }}
+                    {{ entry.englishSummary || t("addWord.mcgregorOpenLinkFallback") }}
                   </div>
                 </button>
               </div>
@@ -1097,7 +1140,7 @@
 
             <div class="entry-edit-grid">
               <label class="entry-edit-field">
-                <span>Wortart</span>
+                <span>{{ t("entryEdit.posLabel") }}</span>
                 <select v-model="addFormPos" class="entry-edit-input">
                   <option value="">–</option>
                   <option
@@ -1110,32 +1153,35 @@
                 </select>
               </label>
               <label class="entry-edit-field">
-                <span>Genus{{ addFormPos === "noun" ? " *" : "" }}</span>
+                <span>{{ t("entryEdit.genderLabel") }}{{ addFormPos === "noun" && isHindi ? " *" : "" }}</span>
                 <select v-model="addFormGender" class="entry-edit-input">
                   <option value="">–</option>
-                  <option value="m">m (Maskulinum)</option>
-                  <option value="f">f (Femininum)</option>
-                  <option value="n">n (Neutrum)</option>
-                  <option value="m/f">m/f (Maskulin / Feminin)</option>
+                  <option
+                    v-for="gOpt in genderSelectOptions"
+                    :key="gOpt.value"
+                    :value="gOpt.value"
+                  >
+                    {{ gOpt.label }}
+                  </option>
                 </select>
               </label>
             </div>
 
             <div class="entry-edit-grid">
               <label class="entry-edit-field">
-                <span>Band</span>
+                <span>{{ t("addWord.volumeLabel") }}</span>
                 <select v-model="addFormVolumeId" class="entry-edit-input">
                   <option
                     v-for="vol in volumesList"
                     :key="vol.id"
                     :value="vol.id"
                   >
-                    {{ vol.title }} ({{ vol.id }})
+                    {{ localizeVolumeTitle(vol, locale) }} ({{ vol.id }})
                   </option>
                 </select>
               </label>
               <label class="entry-edit-field">
-                <span>Lektion (Nummer) *</span>
+                <span>{{ t("addWord.lessonLabel") }}</span>
                 <input
                   v-model.number="addFormLessonNumber"
                   type="number"
@@ -1148,21 +1194,21 @@
 
             <div class="entry-edit-grid">
               <label class="entry-edit-field">
-                <span>Hinweis / Spalte notes (optional)</span>
+                <span>{{ t("entryEdit.notesLabel") }}</span>
                 <input
                   v-model="addFormNotes"
                   type="text"
                   class="entry-edit-input"
-                  placeholder="z. B. Etymologie, englische Glosse…"
+                  :placeholder="t('addWord.notesPlaceholder')"
                 />
               </label>
               <label class="entry-edit-field">
-                <span>Tags (; getrennt, optional)</span>
+                <span>{{ t("addWord.tagsLabel") }}</span>
                 <input
                   v-model="addFormTags"
                   type="text"
                   class="entry-edit-input"
-                  placeholder="z. B. nomen; a1"
+                  :placeholder="t('addWord.tagsPlaceholder')"
                 />
               </label>
             </div>
@@ -1176,7 +1222,7 @@
             :disabled="savingNewEntry"
             @click="saveNewEntry(true)"
           >
-            {{ savingNewEntry ? "Speichert…" : "Speichern & weiteres Wort" }}
+            {{ savingNewEntry ? t("common.saving") : t("addWord.saveAndAnother") }}
           </button>
           <button
             type="button"
@@ -1184,10 +1230,10 @@
             :disabled="savingNewEntry"
             @click="saveNewEntry(false)"
           >
-            {{ savingNewEntry ? "Speichert…" : "✓ Speichern & schliessen" }}
+            {{ savingNewEntry ? t("common.saving") : t("addWord.saveAndClose") }}
           </button>
           <button type="button" class="btn-outline" @click="showAddModal = false">
-            Abbrechen
+            {{ t("common.cancel") }}
           </button>
         </div>
       </div>
@@ -1197,6 +1243,9 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { getLanguageProfile } from "../config/languages";
+import { localizeLessonTitle, localizeVolumeTitle, useI18n } from "../i18n";
+import { buildAncientGreekLinks } from "../providers/greekDictionary";
 import {
   type McGregorEntry,
   type McGregorLookupResult,
@@ -1204,6 +1253,12 @@ import {
   lookupMcGregor,
 } from "../providers/hindiDictionary";
 import { type AuditFinding, auditEntriesOnline } from "../services/corpusAudit";
+import {
+  betaCodeToGreek,
+  containsGreek,
+  greekToBetaCode,
+  greekToLatinTranslit,
+} from "../services/greekTransliteration";
 import {
   type HindiNounDeclension,
   type HindiVerbParadigm,
@@ -1216,6 +1271,7 @@ import {
   type EntrySnapshot,
   type ReviewDeltaDocument,
   type ReviewDeltaItem,
+  downloadBlob,
   downloadTSV,
   formatCombinedNotes,
   sanitizeTsvField,
@@ -1234,10 +1290,12 @@ import {
 import type { LessonData, StudyCardItem, VolumeData } from "../types";
 import InterlinearText from "./InterlinearText.vue";
 
+const { locale, t } = useI18n();
+
 const props = defineProps<{
   corpusId: string;
   corpusTitle: string;
-  isHindi: boolean;
+  langCode: string;
   canEditCorpora?: boolean;
   isReviewMode?: boolean;
   volumesList: VolumeData[];
@@ -1246,6 +1304,26 @@ const props = defineProps<{
   selectedLessonIds: string[];
 }>();
 
+const langProfile = computed(() =>
+  getLanguageProfile(props.langCode, locale.value),
+);
+const isHindi = computed(() => props.langCode === "hi");
+const isGreek = computed(() => props.langCode === "grc");
+const genderSelectOptions = computed(() => {
+  const base = [
+    { value: "m", label: t("gender.m") },
+    { value: "f", label: t("gender.f") },
+    { value: "n", label: t("gender.n") },
+  ];
+  const allowed = base.filter((opt) =>
+    langProfile.value.genders.includes(opt.value as "m" | "f" | "n"),
+  );
+  if (isHindi.value) {
+    allowed.push({ value: "m/f", label: t("gender.mf") });
+  }
+  return allowed;
+});
+
 const emit = defineEmits<{
   (e: "practice-selection", items: StudyCardItem[]): void;
   (e: "switch-tab", tab: string): void;
@@ -1253,20 +1331,33 @@ const emit = defineEmits<{
   (e: "open-install-info"): void;
 }>();
 
-const POS_OPTIONS = [
-  { value: "noun", label: "noun (Substantiv)" },
-  { value: "verb", label: "verb (Verb)" },
-  { value: "adj", label: "adj (Adjektiv)" },
-  { value: "adv", label: "adv (Adverb)" },
-  { value: "pron", label: "pron (Pronomen)" },
-  { value: "num", label: "num (Zahlwort)" },
-  { value: "postp", label: "postp (Postposition)" },
-  { value: "conj", label: "conj (Konjunktion)" },
-  { value: "part", label: "part (Partikel)" },
-  { value: "interj", label: "interj (Interjektion)" },
-  { value: "ind", label: "ind (Indeklinabile)" },
-] as const;
-const POS_OPTION_VALUES = new Set<string>(POS_OPTIONS.map((o) => o.value));
+const POS_OPTION_VALUES = new Set<string>([
+  "noun",
+  "verb",
+  "adj",
+  "adv",
+  "pron",
+  "num",
+  "postp",
+  "conj",
+  "part",
+  "interj",
+  "ind",
+]);
+
+const POS_OPTIONS = computed(() => [
+  { value: "noun", label: `noun (${t("pos.noun")})` },
+  { value: "verb", label: `verb (${t("pos.verb")})` },
+  { value: "adj", label: `adj (${t("pos.adj")})` },
+  { value: "adv", label: `adv (${t("pos.adv")})` },
+  { value: "pron", label: `pron (${t("pos.pron")})` },
+  { value: "num", label: `num (${t("pos.num")})` },
+  { value: "postp", label: `postp (${t("pos.postp")})` },
+  { value: "conj", label: `conj (${t("pos.conj")})` },
+  { value: "part", label: `part (${t("pos.part")})` },
+  { value: "interj", label: `interj (${t("pos.interj")})` },
+  { value: "ind", label: `ind (${t("pos.ind")})` },
+]);
 
 // State
 const showAddModal = ref(false);
@@ -1322,6 +1413,19 @@ let explorerNoteSavedTimer: ReturnType<typeof setTimeout> | null = null;
 
 // Filters
 const searchQuery = ref("");
+const debouncedSearchQuery = ref("");
+let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+watch(searchQuery, (val) => {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+  if (!val.trim()) {
+    debouncedSearchQuery.value = "";
+    return;
+  }
+  searchDebounceTimer = setTimeout(() => {
+    debouncedSearchQuery.value = val;
+  }, 150);
+});
+const sortCollator = new Intl.Collator(undefined, { sensitivity: "base" });
 const scopeMode = ref<"selected" | "all">("selected");
 const filterVolumeId = ref("");
 const filterLessonId = ref("");
@@ -1355,18 +1459,24 @@ watch(interlinearMode, (val) => {
     // ignore storage quota / privacy mode errors
   }
 });
-const iastLangMode = computed<"hi" | "sa">(() => (props.isHindi ? "hi" : "sa"));
+const iastLangMode = computed<"hi" | "sa">(() =>
+  props.langCode === "hi" ? "hi" : "sa",
+);
 
 // Active selection label
 const activeSelectionLabel = computed(() => {
   if (props.selectedLessonIds.length > 0) {
-    return `${props.selectedLessonIds.length} Lektionen`;
+    return t("common.lessonsCount", { count: props.selectedLessonIds.length });
   }
-  if (props.selectedVolumeIds.length === 0) return "Keine";
+  if (props.selectedVolumeIds.length === 0) {
+    return t("explorer.selectionNone");
+  }
   if (props.selectedVolumeIds.length === props.volumesList.length) {
-    return "Alle Bände";
+    return t("explorer.selectionAllVolumes");
   }
-  return `${props.selectedVolumeIds.length} Bände`;
+  return t("explorer.selectionVolumesCount", {
+    count: props.selectedVolumeIds.length,
+  });
 });
 
 // Available lessons based on filterVolumeId or active scope
@@ -1385,8 +1495,8 @@ const availableLessons = computed(() => {
 
 function formatLessonOption(les: LessonData): string {
   const vol = props.volumesList.find((v) => v.id === les.volume_id);
-  const volPrefix = vol ? `${vol.title} · ` : "";
-  return `${volPrefix}${les.title} (${les.entry_count ?? 0} Vokabeln)`;
+  const volPrefix = vol ? `${localizeVolumeTitle(vol, locale.value)} · ` : "";
+  return `${volPrefix}${localizeLessonTitle(les.title, locale.value)} (${t("common.entriesCount", { count: les.entry_count ?? 0 })})`;
 }
 
 // Active filters count
@@ -1522,21 +1632,32 @@ const filteredEntries = computed(() => {
     });
   }
 
-  // 7. Full-text Search Query (with automatic IAST/HK <-> Devanagari & NFC/diacritic folding)
-  if (searchQuery.value.trim()) {
-    const qRaw = searchQuery.value.trim();
+  // 7. Full-text Search Query (with automatic transliteration & NFC/diacritic folding)
+  if (debouncedSearchQuery.value.trim()) {
+    const qRaw = debouncedSearchQuery.value.trim();
     const q = nfcLower(qRaw);
-    const rawDevaHk = hkToDevanagariSync(qRaw);
-    const rawDevaIast = iastToDevanagariSync(qRaw);
-    const qDevaHk = (
-      props.isHindi ? normalizeHindiDevanagariFromRoman(rawDevaHk) : rawDevaHk
-    ).normalize("NFC");
-    const qDevaIast = (
-      props.isHindi
-        ? normalizeHindiDevanagariFromRoman(rawDevaIast)
-        : rawDevaIast
-    ).normalize("NFC");
-    const qIast = nfcLower(hkToIast(qRaw));
+    const isDevaScript = langProfile.value.script === "Deva";
+    const rawDevaHk = isDevaScript ? hkToDevanagariSync(qRaw) : "";
+    const rawDevaIast = isDevaScript ? iastToDevanagariSync(qRaw) : "";
+    const qDevaHk = isDevaScript
+      ? (isHindi.value
+          ? normalizeHindiDevanagariFromRoman(rawDevaHk)
+          : rawDevaHk
+        ).normalize("NFC")
+      : "";
+    const qDevaIast = isDevaScript
+      ? (isHindi.value
+          ? normalizeHindiDevanagariFromRoman(rawDevaIast)
+          : rawDevaIast
+        ).normalize("NFC")
+      : "";
+    const qIast = isDevaScript ? nfcLower(hkToIast(qRaw)) : "";
+    const qGreekFromBeta =
+      isGreek.value && !containsGreek(qRaw) ? betaCodeToGreek(qRaw) : "";
+    const qGreekFromBetaNormalized = qGreekFromBeta
+      ? langProfile.value.normalizeForSearch(qGreekFromBeta)
+      : "";
+    const qNormalized = langProfile.value.normalizeForSearch(qRaw);
     const qFolded = !/[\u0900-\u097f]/u.test(qRaw)
       ? foldLatinDiacritics(qRaw)
       : "";
@@ -1545,6 +1666,15 @@ const filteredEntries = computed(() => {
       const nativeNfc = e.lemma_native.normalize("NFC");
       if (
         nativeNfc.toLowerCase().includes(q) ||
+        (qNormalized &&
+          langProfile.value
+            .normalizeForSearch(nativeNfc)
+            .includes(qNormalized)) ||
+        (qGreekFromBeta &&
+          (nativeNfc.includes(qGreekFromBeta) ||
+            langProfile.value
+              .normalizeForSearch(nativeNfc)
+              .includes(qGreekFromBetaNormalized))) ||
         (qDevaHk && nativeNfc.includes(qDevaHk)) ||
         (qDevaIast && nativeNfc.includes(qDevaIast))
       ) {
@@ -1579,16 +1709,20 @@ const filteredEntries = computed(() => {
   const sorted = [...list];
   switch (sortOrder.value) {
     case "deva-asc":
-      sorted.sort((a, b) => a.lemma_native.localeCompare(b.lemma_native));
+      sorted.sort((a, b) =>
+        sortCollator.compare(a.lemma_native, b.lemma_native),
+      );
       break;
     case "translit-asc":
-      sorted.sort((a, b) => a.lemma_translit.localeCompare(b.lemma_translit));
+      sorted.sort((a, b) =>
+        sortCollator.compare(a.lemma_translit, b.lemma_translit),
+      );
       break;
     case "meaning-asc": {
       sorted.sort((a, b) => {
         const mA = (a.definitions[0]?.meaning || "").toLowerCase();
         const mB = (b.definitions[0]?.meaning || "").toLowerCase();
-        return mA.localeCompare(mB);
+        return sortCollator.compare(mA, mB);
       });
       break;
     }
@@ -1648,7 +1782,7 @@ async function runOnlineAudit() {
   auditApplyNotice.value = "";
 
   try {
-    const findings = await auditEntriesOnline(targets, props.isHindi, {
+    const findings = await auditEntriesOnline(targets, props.langCode, {
       signal: auditAbortController.signal,
       onProgress: (done, total) => {
         auditDone.value = done;
@@ -1674,6 +1808,7 @@ function cancelOnlineAudit() {
 
 onUnmounted(() => {
   cancelOnlineAudit();
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
   if (entryEditSavedTimer) clearTimeout(entryEditSavedTimer);
   if (explorerNoteSavedTimer) clearTimeout(explorerNoteSavedTimer);
   if (explorerSavedTimer) clearTimeout(explorerSavedTimer);
@@ -1745,7 +1880,7 @@ async function applySelectedFixes() {
       (item) => !selectedSet.has(findingKey(item)),
     );
     selectedFindingKeys.value = [];
-    auditApplyNotice.value = `${count} Korrektur(en) gespeichert.`;
+    auditApplyNotice.value = t("audit.appliedNotice", { count });
     await refreshPendingDelta();
     emit("entries-updated");
   } finally {
@@ -1766,15 +1901,11 @@ async function downloadReviewDelta() {
   const doc = await storage.getReviewDelta(props.corpusId, allEntries.value);
   pendingDeltaItems.value = doc.changes;
   const content = `${JSON.stringify(doc, null, 2)}\n`;
-  const blob = new Blob([content], { type: "application/json;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${props.corpusId}_review_delta_${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  downloadBlob(
+    content,
+    `${props.corpusId}_review_delta_${new Date().toISOString().slice(0, 10)}.json`,
+    "application/json;charset=utf-8",
+  );
 }
 
 async function discardStagedOverrides() {
@@ -1798,28 +1929,56 @@ function computeSnapshotDiffLines(
 ): string[] {
   const lines: string[] = [];
   if (cur.lemma_native !== next.lemma_native) {
-    lines.push(`Devanāgarī: ${cur.lemma_native} -> ${next.lemma_native}`);
+    lines.push(
+      t("delta.diffNative", {
+        cur: cur.lemma_native,
+        next: next.lemma_native,
+      }),
+    );
   }
   if (cur.lemma_translit !== next.lemma_translit) {
     lines.push(
-      `Umschrift: ${cur.lemma_translit || "–"} -> ${next.lemma_translit || "–"}`,
+      t("delta.diffTranslit", {
+        cur: cur.lemma_translit || "–",
+        next: next.lemma_translit || "–",
+      }),
     );
   }
   if ((cur.pos || "") !== (next.pos || "")) {
-    lines.push(`Wortart: ${cur.pos || "–"} -> ${next.pos || "–"}`);
+    lines.push(
+      t("delta.diffPos", {
+        cur: cur.pos || "–",
+        next: next.pos || "–",
+      }),
+    );
   }
   if ((cur.gender || "") !== (next.gender || "")) {
-    lines.push(`Genus: ${cur.gender || "–"} -> ${next.gender || "–"}`);
+    lines.push(
+      t("delta.diffGender", {
+        cur: cur.gender || "–",
+        next: next.gender || "–",
+      }),
+    );
   }
   const curDefs = formatDefsForDiff(cur.definitions);
   const nextDefs = formatDefsForDiff(next.definitions);
   if (curDefs !== nextDefs) {
-    lines.push(`Bedeutung/Notiz: ${curDefs || "–"} -> ${nextDefs || "–"}`);
+    lines.push(
+      t("delta.diffMeaning", {
+        cur: curDefs || "–",
+        next: nextDefs || "–",
+      }),
+    );
   }
   const curTags = cur.tags.join(";");
   const nextTags = next.tags.join(";");
   if (curTags !== nextTags) {
-    lines.push(`Tags: ${curTags || "–"} -> ${nextTags || "–"}`);
+    lines.push(
+      t("delta.diffTags", {
+        cur: curTags || "–",
+        next: nextTags || "–",
+      }),
+    );
   }
   return lines;
 }
@@ -1846,13 +2005,15 @@ async function handleDeltaFileUpload(e: Event) {
       parsed?.schema !== "alexis-review-delta-v1" ||
       !Array.isArray(parsed.changes)
     ) {
-      deltaModalError.value =
-        "Ungültiges Dateiformat (erwartet Schema „alexis-review-delta-v1“).";
+      deltaModalError.value = t("delta.invalidSchema");
       showDeltaModal.value = true;
       return;
     }
     if (parsed.corpus_id && parsed.corpus_id !== props.corpusId) {
-      deltaModalError.value = `Dieses Delta gehört zum Korpus „${parsed.corpus_id}“ (aktiv ist „${props.corpusId}“). Bitte zuerst den passenden Korpus wählen.`;
+      deltaModalError.value = t("delta.wrongCorpus", {
+        deltaCorpus: parsed.corpus_id,
+        activeCorpus: props.corpusId,
+      });
       showDeltaModal.value = true;
       return;
     }
@@ -1861,11 +2022,9 @@ async function handleDeltaFileUpload(e: Event) {
     const entryMap = new Map(
       allEntries.value.map((item) => [item.entry_id, item]),
     );
+    const liveBundle = await storage.getCorpusBundleAsync(props.corpusId);
     const bundleEntries = new Map(
-      (storage.getCorpusBundle(props.corpusId)?.entries ?? []).map((item) => [
-        item.id,
-        item,
-      ]),
+      (liveBundle?.entries ?? []).map((item) => [item.id, item]),
     );
 
     const rows = parsed.changes.map((change) => {
@@ -1886,7 +2045,9 @@ async function handleDeltaFileUpload(e: Event) {
     selectedDeltaIds.value = rows.filter((r) => r.applicable).map((r) => r.id);
     showDeltaModal.value = true;
   } catch (err) {
-    deltaModalError.value = `Delta konnte nicht gelesen werden: ${err instanceof Error ? err.message : String(err)}`;
+    deltaModalError.value = t("delta.readFailed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
     showDeltaModal.value = true;
   } finally {
     target.value = "";
@@ -1945,7 +2106,7 @@ async function applySelectedDeltas() {
       }
     }
     selectedDeltaIds.value = [];
-    deltaApplyNotice.value = `${count} Delta-Korrektur(en) übernommen.`;
+    deltaApplyNotice.value = t("delta.appliedNotice", { count });
     await refreshPendingDelta();
     emit("entries-updated");
   } finally {
@@ -1957,44 +2118,44 @@ async function applySelectedDeltas() {
 function formatPosShort(pos?: string | null): string {
   if (!pos) return "";
   const p = pos.toLowerCase();
-  if (p.includes("noun") || p.includes("subst")) return "Subst.";
-  if (p.includes("verb")) return "Verb";
-  if (p.includes("adj")) return "Adj.";
-  if (p.includes("adv")) return "Adv.";
-  if (p.includes("pron")) return "Pron.";
-  if (p.includes("num")) return "Num.";
-  if (p.includes("interj")) return "Interj.";
-  if (p.includes("conj") || p.includes("konj")) return "Konj.";
-  if (p.includes("part") || p.includes("ptk")) return "Part.";
-  if (p.includes("postp")) return "Postp.";
-  if (p.includes("ind")) return "Indekl.";
+  if (p.includes("noun") || p.includes("subst")) return t("pos.short.noun");
+  if (p.includes("verb")) return t("pos.short.verb");
+  if (p.includes("adj")) return t("pos.short.adj");
+  if (p.includes("adv")) return t("pos.short.adv");
+  if (p.includes("pron")) return t("pos.short.pron");
+  if (p.includes("num")) return t("pos.short.num");
+  if (p.includes("interj")) return t("pos.short.interj");
+  if (p.includes("conj") || p.includes("konj")) return t("pos.short.conj");
+  if (p.includes("part") || p.includes("ptk")) return t("pos.short.part");
+  if (p.includes("postp")) return t("pos.short.postp");
+  if (p.includes("ind")) return t("pos.short.ind");
   return pos;
 }
 
 function formatPosFull(pos?: string | null): string {
   if (!pos) return "";
   const p = pos.toLowerCase();
-  if (p.includes("noun") || p.includes("subst")) return "Substantiv";
-  if (p.includes("verb")) return "Verb";
-  if (p.includes("adj")) return "Adjektiv";
-  if (p.includes("adv")) return "Adverb";
-  if (p.includes("pron")) return "Pronomen";
-  if (p.includes("num")) return "Zahlwort";
-  if (p.includes("interj")) return "Interjektion";
-  if (p.includes("conj") || p.includes("konj")) return "Konjunktion";
-  if (p.includes("part") || p.includes("ptk")) return "Partikel";
-  if (p.includes("postp")) return "Postposition";
-  if (p.includes("ind")) return "Indeklinabile";
+  if (p.includes("noun") || p.includes("subst")) return t("pos.noun");
+  if (p.includes("verb")) return t("pos.verb");
+  if (p.includes("adj")) return t("pos.adj");
+  if (p.includes("adv")) return t("pos.adv");
+  if (p.includes("pron")) return t("pos.pron");
+  if (p.includes("num")) return t("pos.num");
+  if (p.includes("interj")) return t("pos.interj");
+  if (p.includes("conj") || p.includes("konj")) return t("pos.conj");
+  if (p.includes("part") || p.includes("ptk")) return t("pos.part");
+  if (p.includes("postp")) return t("pos.postp");
+  if (p.includes("ind")) return t("pos.ind");
   return pos;
 }
 
 function formatGenderFull(gender?: string | null): string {
   if (!gender || gender === "-") return "";
   const g = gender.toLowerCase();
-  if (g === "m") return "Maskulinum (m.)";
-  if (g === "f") return "Femininum (f.)";
-  if (g === "n") return "Neutrum (n.)";
-  if (g === "m/f") return "Maskulin / Feminin";
+  if (g === "m") return t("gender.full.m");
+  if (g === "f") return t("gender.full.f");
+  if (g === "n") return t("gender.full.n");
+  if (g === "m/f") return t("gender.full.mf");
   return gender;
 }
 
@@ -2005,11 +2166,11 @@ function formatMeanings(item: StudyCardItem): string {
 function formatLessonLabel(item: StudyCardItem): string {
   const vol = props.volumesList.find((v) => v.id === item.volume_id);
   const vTitle = vol
-    ? vol.title.replace(/Hindi bolo\s*/i, "Hb ")
+    ? localizeVolumeTitle(vol, locale.value).replace(/Hindi bolo\s*/i, "Hb ")
     : item.volume_id;
   const les = props.lessonsList.find((l) => l.id === item.lesson_id);
   const lTitle = les
-    ? les.title.replace(/Lektion\s*/i, "L")
+    ? les.title.replace(/(?:Lektion|Lesson)\s*/i, "L")
     : item.lesson_id || "";
   return `${vTitle} · ${lTitle}`;
 }
@@ -2017,7 +2178,7 @@ function formatLessonLabel(item: StudyCardItem): string {
 function getLessonTitle(lessonId?: string): string {
   if (!lessonId) return "";
   const les = props.lessonsList.find((l) => l.id === lessonId);
-  return les ? les.title : lessonId;
+  return les ? localizeLessonTitle(les.title, locale.value) : lessonId;
 }
 
 // Inspect & Paradigms
@@ -2069,9 +2230,21 @@ const canSaveEntryEdit = computed(() => {
 });
 
 const addGlosbeUrl = computed(() => {
+  if (!isHindi.value) return "";
   const term =
     addFormNative.value.trim() || mcgregorResult.value?.queryDeva?.trim() || "";
   return term ? buildGlosbeHindiDeUrl(term) : "";
+});
+
+const addGreekLogeionUrl = computed(() => {
+  if (!isGreek.value) return "";
+  const raw = addFormNative.value.trim() || addFormTranslit.value.trim();
+  if (!raw) return "";
+  const head = containsGreek(raw) ? raw : betaCodeToGreek(raw);
+  const links = buildAncientGreekLinks(head);
+  return (
+    links.find((l) => l.url.includes("logeion"))?.url ?? links[0]?.url ?? ""
+  );
 });
 
 function getDefaultAddVolumeAndLesson(): {
@@ -2095,6 +2268,7 @@ function resetAddWordFields(keepTarget = false) {
   addFormTranslit.value = "";
   addFormNative.value = "";
   addNativeManuallyEdited.value = false;
+  addTranslitManuallyEdited.value = false;
   addFormMeaningDe.value = "";
   addFormPos.value = "";
   addFormGender.value = "";
@@ -2121,19 +2295,43 @@ function openAddEntryModal() {
   });
 }
 
+const addTranslitManuallyEdited = ref(false);
+
 function onAddTranslitInput() {
-  if (addNativeManuallyEdited.value) return;
   const clean = addFormTranslit.value.trim();
+  addTranslitManuallyEdited.value = Boolean(clean);
+  if (addNativeManuallyEdited.value) return;
   if (!clean) {
     addFormNative.value = "";
+    return;
+  }
+  if (isGreek.value) {
+    addFormNative.value = containsGreek(clean)
+      ? clean.normalize("NFC")
+      : betaCodeToGreek(clean);
     return;
   }
   const rawDeva = isHarvardKyotoInput(clean, false)
     ? hkToDevanagariSync(clean)
     : iastToDevanagariSync(clean.toLowerCase());
-  addFormNative.value = props.isHindi
+  addFormNative.value = isHindi.value
     ? normalizeHindiDevanagariFromRoman(rawDeva)
     : rawDeva;
+}
+
+function onAddNativeInput() {
+  addNativeManuallyEdited.value = true;
+  if (isGreek.value && !addTranslitManuallyEdited.value) {
+    const clean = addFormNative.value.trim();
+    addFormTranslit.value = clean ? greekToLatinTranslit(clean) : "";
+  }
+}
+
+function fillGreekLatinTranslit() {
+  const clean = addFormNative.value.trim();
+  if (!clean) return;
+  addFormTranslit.value = greekToLatinTranslit(clean);
+  addTranslitManuallyEdited.value = true;
 }
 
 function applyMcGregorEntry(entry: McGregorEntry) {
@@ -2178,7 +2376,7 @@ function applyGermanSuggestion(suggestion: string) {
 }
 
 async function runMcGregorLookup() {
-  if (!props.isHindi) return;
+  if (!isHindi.value) return;
   const query = addFormTranslit.value.trim() || addFormNative.value.trim();
   if (!query) return;
 
@@ -2225,13 +2423,11 @@ async function saveNewEntry(keepOpen: boolean) {
   const lessonNum = Math.max(1, Math.trunc(addFormLessonNumber.value) || 1);
 
   if (!cleanTranslit || !cleanNative || !cleanMeaning) {
-    addFormError.value =
-      "Bitte Umschrift (IAST), Devanāgarī und mindestens eine deutsche Bedeutung eingeben.";
+    addFormError.value = t("addWord.missingFields");
     return;
   }
-  if (props.isHindi && cleanPos === "noun" && !cleanGender) {
-    addFormError.value =
-      "Bei Hindi-Substantiven bitte ein grammatisches Geschlecht (m, f, n oder m/f) wählen.";
+  if (isHindi.value && cleanPos === "noun" && !cleanGender) {
+    addFormError.value = t("addWord.missingHindiGender");
     return;
   }
 
@@ -2272,7 +2468,10 @@ async function saveNewEntry(keepOpen: boolean) {
     }
     emit("entries-updated");
 
-    const savedMsg = `„${created.lemma_native}“ (${created.lemma_translit}) gespeichert.`;
+    const savedMsg = t("addWord.savedMsg", {
+      native: created.lemma_native,
+      translit: created.lemma_translit,
+    });
     if (keepOpen) {
       addFormNotice.value = savedMsg;
       resetAddWordFields(true);
@@ -2288,7 +2487,7 @@ async function saveNewEntry(keepOpen: boolean) {
     }
   } catch (err: unknown) {
     addFormError.value =
-      err instanceof Error ? err.message : "Speichern fehlgeschlagen.";
+      err instanceof Error ? err.message : t("addWord.saveFailed");
   } finally {
     savingNewEntry.value = false;
   }
@@ -2388,7 +2587,7 @@ async function saveExplorerNote() {
 }
 
 const nounDeclension = computed<HindiNounDeclension | null>(() => {
-  if (!props.isHindi || !selectedEntry.value) return null;
+  if (!isHindi.value || !selectedEntry.value) return null;
   const p = (selectedEntry.value.pos || "").toLowerCase();
   const isN =
     p.includes("noun") ||
@@ -2401,11 +2600,12 @@ const nounDeclension = computed<HindiNounDeclension | null>(() => {
     selectedEntry.value.lemma_native,
     selectedEntry.value.lemma_translit,
     selectedEntry.value.gender,
+    locale.value,
   );
 });
 
 const verbParadigm = computed<HindiVerbParadigm | null>(() => {
-  if (!props.isHindi || !selectedEntry.value) return null;
+  if (!isHindi.value || !selectedEntry.value) return null;
   const p = (selectedEntry.value.pos || "").toLowerCase();
   const isV =
     p.includes("verb") ||
@@ -2416,13 +2616,15 @@ const verbParadigm = computed<HindiVerbParadigm | null>(() => {
   return getHindiVerbParadigm(
     selectedEntry.value.lemma_native,
     selectedEntry.value.lemma_translit,
+    locale.value,
   );
 });
 
 // Practice actions
 function speakItem(item: StudyCardItem) {
-  const lang = props.corpusId.includes("hindi") ? "hi" : "sa";
-  speechService.speak(item.lemma_native, lang, { entryId: item.entry_id });
+  speechService.speak(item.lemma_native, props.langCode, {
+    entryId: item.entry_id,
+  });
 }
 
 function practiceFilteredSelection() {
@@ -2437,16 +2639,22 @@ function practiceSingleEntry(item: StudyCardItem) {
 
 // Transliteration Search Toggle
 async function toggleSearchTransliteration() {
-  if (!searchQuery.value.trim()) return;
-  searchQuery.value = await toggleTransliteration(
-    searchQuery.value.trim(),
-    "iast",
-  );
+  const q = searchQuery.value.trim();
+  if (!q) return;
+  if (isGreek.value) {
+    searchQuery.value = containsGreek(q)
+      ? greekToBetaCode(q)
+      : betaCodeToGreek(q);
+    return;
+  }
+  searchQuery.value = await toggleTransliteration(q, "iast");
 }
 
 function buildFilteredTsvRows(includeCurriculumLabels: boolean): string {
   const header = includeCurriculumLabels
-    ? "Devanagari\tIAST\tWortart\tGenus\tBedeutung\tGliederung\tBox\tNotizen"
+    ? locale.value === "en"
+      ? `${isGreek.value ? "Greek" : "Devanagari"}\tTransliteration\tPOS\tGender\tMeaning\tCurriculum\tBox\tNotes`
+      : `${isGreek.value ? "Griechisch" : "Devanagari"}\tUmschrift\tWortart\tGenus\tBedeutung\tGliederung\tBox\tNotizen`
     : "volume\tlesson\tnative\ttransliteration\tpos\tgender\tmeaning_de\ttags\tnotes";
   const rows = filteredEntries.value.map((e) => {
     const meanings = sanitizeTsvField(formatMeanings(e));

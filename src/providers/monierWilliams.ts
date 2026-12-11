@@ -1,7 +1,10 @@
+import { getUiLocale } from "../i18n";
+import { resolveDictionaryLinks } from "../services/dictionaryLinks";
 import {
   containsDevanagari,
   devanagariToIast,
   hkToIast,
+  iastToDevanagariSync,
   iastToHk,
   isHarvardKyotoInput,
 } from "../services/transliteration";
@@ -9,28 +12,37 @@ import type { DictionaryProvider, DictionaryResult } from "../types";
 
 interface CologneDictSpec {
   code: "mw" | "pw";
-  label: string;
-  linkLabel: string;
+  labelDe: string;
+  labelEn: string;
+  linkLabelDe: string;
+  linkLabelEn: string;
   searchMaskUrl: string;
-  searchMaskLabel: string;
+  searchMaskLabelDe: string;
+  searchMaskLabelEn: string;
 }
 
 const COLOGNE_DICTS: CologneDictSpec[] = [
   {
     code: "mw",
-    label: "Monier-Williams (1899, EN)",
-    linkLabel: "↗ Vollständigen Artikel im Cologne MW öffnen",
+    labelDe: "Monier-Williams (1899, EN)",
+    labelEn: "Monier-Williams (1899, EN)",
+    linkLabelDe: "↗ Vollständigen Artikel im Cologne MW öffnen",
+    linkLabelEn: "↗ Open full entry in Cologne MW",
     searchMaskUrl:
       "https://www.sanskrit-lexicon.uni-koeln.de/scans/MWScan/2020/web/webtc/indexcaller.php",
-    searchMaskLabel: "↗ Suchmaske Cologne MW öffnen",
+    searchMaskLabelDe: "↗ Suchmaske Cologne MW öffnen",
+    searchMaskLabelEn: "↗ Open Cologne MW search",
   },
   {
     code: "pw",
-    label: "Böhtlingk Petersburger Wörterbuch (DE)",
-    linkLabel: "↗ Vollständigen Artikel im Cologne PW öffnen",
+    labelDe: "Böhtlingk Petersburger Wörterbuch (DE)",
+    labelEn: "Böhtlingk St. Petersburg Dictionary (DE)",
+    linkLabelDe: "↗ Vollständigen Artikel im Cologne PW öffnen",
+    linkLabelEn: "↗ Open full entry in Cologne PW",
     searchMaskUrl:
       "https://www.sanskrit-lexicon.uni-koeln.de/scans/PWScan/2020/web/webtc/indexcaller.php",
-    searchMaskLabel: "↗ Suchmaske Cologne PW öffnen",
+    searchMaskLabelDe: "↗ Suchmaske Cologne PW öffnen",
+    searchMaskLabelEn: "↗ Open Cologne PW search",
   },
 ];
 
@@ -113,6 +125,12 @@ async function fetchCologneEntry(
   rawQuery: string,
   slp1Key: string,
 ): Promise<DictionaryResult> {
+  const isEn = getUiLocale() === "en";
+  const label = isEn ? spec.labelEn : spec.labelDe;
+  const linkLabel = isEn ? spec.linkLabelEn : spec.linkLabelDe;
+  const searchMaskLabel = isEn
+    ? spec.searchMaskLabelEn
+    : spec.searchMaskLabelDe;
   const apiUrl = `https://www.sanskrit-lexicon.uni-koeln.de/scans/csl-apidev/getword.php?dict=${spec.code}&key=${encodeURIComponent(slp1Key)}&input=slp1&output=deva`;
 
   try {
@@ -124,32 +142,38 @@ async function fetchCologneEntry(
     const summary = extractCologneSummary(html);
     if (summary) {
       return {
-        source: spec.label,
+        source: label,
         headword: rawQuery,
         transliteration: slp1Key !== rawQuery ? `SLP1: ${slp1Key}` : undefined,
         definitions: [summary],
         externalUrl: apiUrl,
-        externalLabel: spec.linkLabel,
+        externalLabel: linkLabel,
       };
     }
     return {
-      source: spec.label,
+      source: label,
       headword: rawQuery,
       transliteration: slp1Key !== rawQuery ? `SLP1: ${slp1Key}` : undefined,
       definitions: [
-        `Kein direkter Treffer für „${rawQuery}“ (${slp1Key}). In der Suchmaske weiter recherchieren.`,
+        isEn
+          ? `No direct match found for “${rawQuery}” (${slp1Key}). Try the search form.`
+          : `Kein direkter Treffer für „${rawQuery}“ (${slp1Key}). In der Suchmaske weiter recherchieren.`,
       ],
       externalUrl: spec.searchMaskUrl,
-      externalLabel: spec.searchMaskLabel,
+      externalLabel: searchMaskLabel,
     };
   } catch {
     return {
-      source: spec.label,
+      source: label,
       headword: rawQuery,
       transliteration: slp1Key !== rawQuery ? `SLP1: ${slp1Key}` : undefined,
-      definitions: ["Suchmaske im Cologne Sanskrit Lexicon öffnen."],
+      definitions: [
+        isEn
+          ? "Open search form in the Cologne Sanskrit Lexicon."
+          : "Suchmaske im Cologne Sanskrit Lexicon öffnen.",
+      ],
       externalUrl: spec.searchMaskUrl,
-      externalLabel: spec.searchMaskLabel,
+      externalLabel: searchMaskLabel,
     };
   }
 }
@@ -171,27 +195,37 @@ export class MonierWilliamsProvider implements DictionaryProvider {
     }
     const slp1Key = iastToSlp1(iastQuery);
     const hkQuery = iastToHk(iastQuery);
+    const devaQuery = containsDevanagari(rawQuery)
+      ? rawQuery
+      : iastToDevanagariSync(iastQuery);
 
     const cologneResults = await Promise.all(
       COLOGNE_DICTS.map((spec) => fetchCologneEntry(spec, rawQuery, slp1Key)),
     );
 
+    const externalLinks = resolveDictionaryLinks("sa", {
+      query: rawQuery,
+      native: devaQuery,
+      translit: iastQuery,
+      stripped: iastQuery,
+      hk: hkQuery,
+      slp1: slp1Key,
+    });
+
+    if (externalLinks.length === 0) {
+      return cologneResults;
+    }
+
+    const isEn = getUiLocale() === "en";
     const externalPortalsResult: DictionaryResult = {
-      source: "Weitere Sanskrit-Portale",
+      source: isEn ? "Other Sanskrit Portals" : "Weitere Sanskrit-Portale",
       headword: iastQuery,
       definitions: [
-        "Korpusbelege und Nachträge in externen Fachportalen nachschlagen:",
+        isEn
+          ? "Look up corpus attestations and supplements in external scholarly portals:"
+          : "Korpusbelege und Nachträge in externen Fachportalen nachschlagen:",
       ],
-      externalLinks: [
-        {
-          label: "↗ DCS (Digital Corpus of Sanskrit)",
-          url: `https://www.sanskrit-linguistics.org/dcs/index.php?contents=abfrage&word=${encodeURIComponent(iastQuery)}&query_type=1&sort_by=alpha`,
-        },
-        {
-          label: "↗ NWS Halle (Nachtragswörterbuch)",
-          url: `https://nws.uzi.uni-halle.de/search?q=${encodeURIComponent(hkQuery)}&lang=de`,
-        },
-      ],
+      externalLinks,
     };
 
     return [...cologneResults, externalPortalsResult];

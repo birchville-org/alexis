@@ -218,6 +218,11 @@ pub fn init_db(db_path: &Path) -> Result<Connection> {
             direction TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS app_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+
         CREATE INDEX IF NOT EXISTS idx_entries_corpus_volume ON entries(corpus_id, volume_id);
         CREATE INDEX IF NOT EXISTS idx_entries_lesson ON entries(lesson_id);
         CREATE INDEX IF NOT EXISTS idx_study_next_due ON study_state(next_due, box_number);
@@ -261,8 +266,48 @@ pub fn import_bundle(conn: &mut Connection, bundle: &CorpusBundle) -> Result<usi
     upsert_bundle(conn, bundle, false)
 }
 
+fn compute_bundle_hash(bundle: &CorpusBundle) -> Result<String> {
+    let bytes = serde_json::to_vec(bundle)
+        .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for b in bytes {
+        hash ^= u64::from(b);
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    Ok(format!("{hash:016x}"))
+}
+
 pub fn sync_canonical_bundle(conn: &mut Connection, bundle: &CorpusBundle) -> Result<usize> {
-    upsert_bundle(conn, bundle, true)
+    let hash_key = format!("canonical_sync_hash:{}", bundle.corpus.id);
+    let next_hash = compute_bundle_hash(bundle)?;
+
+    let stored_hash: Option<String> = conn
+        .query_row(
+            "SELECT value FROM app_meta WHERE key = ?1",
+            params![hash_key],
+            |row| row.get(0),
+        )
+        .ok();
+    let has_entries: bool = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM entries WHERE corpus_id = ?1)",
+            params![bundle.corpus.id],
+            |row| row.get(0),
+        )
+        .unwrap_or(false);
+
+    if stored_hash.as_deref() == Some(next_hash.as_str()) && has_entries {
+        return Ok(0);
+    }
+
+    let count = upsert_bundle(conn, bundle, true)?;
+    conn.execute(
+        "INSERT INTO app_meta (key, value)
+         VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        params![hash_key, next_hash],
+    )?;
+    Ok(count)
 }
 
 fn upsert_bundle(
@@ -291,75 +336,100 @@ fn upsert_bundle(
         ],
     )?;
 
-    for vol in &bundle.volumes {
-        tx.execute(
+    {
+        let mut vol_stmt = tx.prepare_cached(
             "INSERT INTO volumes (id, corpus_id, title, sort_order, level)
              VALUES (?1, ?2, ?3, ?4, ?5)
              ON CONFLICT(id) DO UPDATE SET
                 title=excluded.title,
                 sort_order=excluded.sort_order,
                 level=excluded.level",
-            params![vol.id, vol.corpus_id, vol.title, vol.sort_order, vol.level],
         )?;
+        for vol in &bundle.volumes {
+            vol_stmt.execute(params![
+                vol.id,
+                vol.corpus_id,
+                vol.title,
+                vol.sort_order,
+                vol.level
+            ])?;
+        }
     }
 
-    for les in &bundle.lessons {
-        tx.execute(
+    {
+        let mut les_stmt = tx.prepare_cached(
             "INSERT INTO lessons (id, volume_id, lesson_number, title, sort_order)
              VALUES (?1, ?2, ?3, ?4, ?5)
              ON CONFLICT(id) DO UPDATE SET
                 lesson_number=excluded.lesson_number,
                 title=excluded.title,
                 sort_order=excluded.sort_order",
-            params![les.id, les.volume_id, les.lesson_number, les.title, les.sort_order],
         )?;
+        for les in &bundle.lessons {
+            les_stmt.execute(params![
+                les.id,
+                les.volume_id,
+                les.lesson_number,
+                les.title,
+                les.sort_order
+            ])?;
+        }
     }
 
+    let upsert_entry_sql = if preserve_user_modified {
+        "INSERT INTO entries (id, corpus_id, volume_id, lesson_id, lemma_native, lemma_translit, pos, gender, grammar_metadata, definitions, tags, context_examples, dictionary_refs)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+         ON CONFLICT(id) DO UPDATE SET
+            volume_id=excluded.volume_id,
+            lesson_id=excluded.lesson_id,
+            lemma_native=excluded.lemma_native,
+            lemma_translit=excluded.lemma_translit,
+            pos=excluded.pos,
+            gender=excluded.gender,
+            grammar_metadata=excluded.grammar_metadata,
+            definitions=excluded.definitions,
+            tags=excluded.tags,
+            context_examples=excluded.context_examples,
+            dictionary_refs=excluded.dictionary_refs
+         WHERE entries.user_modified = 0"
+    } else {
+        "INSERT INTO entries (id, corpus_id, volume_id, lesson_id, lemma_native, lemma_translit, pos, gender, grammar_metadata, definitions, tags, context_examples, dictionary_refs)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+         ON CONFLICT(id) DO UPDATE SET
+            volume_id=excluded.volume_id,
+            lesson_id=excluded.lesson_id,
+            lemma_native=excluded.lemma_native,
+            lemma_translit=excluded.lemma_translit,
+            pos=excluded.pos,
+            gender=excluded.gender,
+            grammar_metadata=excluded.grammar_metadata,
+            definitions=excluded.definitions,
+            tags=excluded.tags,
+            context_examples=excluded.context_examples,
+            dictionary_refs=excluded.dictionary_refs,
+            user_modified=1"
+    };
+
     let mut inserted_count = 0;
-    for entry in &bundle.entries {
-        let grammar_json = entry.grammar_metadata.as_ref().map(|v| v.to_string());
-        let defs_json = serde_json::to_string(&entry.definitions).unwrap_or_else(|_| "[]".to_string());
-        let tags_json = entry.tags.as_ref().map(|v| serde_json::to_string(v).unwrap_or_default());
-        let examples_json = entry.context_examples.as_ref().map(|v| v.to_string());
-        let dict_refs_json = entry.dictionary_refs.as_ref().map(|v| v.to_string());
+    {
+        let mut entry_stmt = tx.prepare_cached(upsert_entry_sql)?;
+        let mut study_stmt = tx.prepare_cached(
+            "INSERT OR IGNORE INTO study_state (entry_id, box_number, interval_days, next_due)
+             VALUES (?1, 1, 1, datetime('now'))",
+        )?;
 
-        let upsert_entry_sql = if preserve_user_modified {
-            "INSERT INTO entries (id, corpus_id, volume_id, lesson_id, lemma_native, lemma_translit, pos, gender, grammar_metadata, definitions, tags, context_examples, dictionary_refs)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
-             ON CONFLICT(id) DO UPDATE SET
-                volume_id=excluded.volume_id,
-                lesson_id=excluded.lesson_id,
-                lemma_native=excluded.lemma_native,
-                lemma_translit=excluded.lemma_translit,
-                pos=excluded.pos,
-                gender=excluded.gender,
-                grammar_metadata=excluded.grammar_metadata,
-                definitions=excluded.definitions,
-                tags=excluded.tags,
-                context_examples=excluded.context_examples,
-                dictionary_refs=excluded.dictionary_refs
-             WHERE entries.user_modified = 0"
-        } else {
-            "INSERT INTO entries (id, corpus_id, volume_id, lesson_id, lemma_native, lemma_translit, pos, gender, grammar_metadata, definitions, tags, context_examples, dictionary_refs)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
-             ON CONFLICT(id) DO UPDATE SET
-                volume_id=excluded.volume_id,
-                lesson_id=excluded.lesson_id,
-                lemma_native=excluded.lemma_native,
-                lemma_translit=excluded.lemma_translit,
-                pos=excluded.pos,
-                gender=excluded.gender,
-                grammar_metadata=excluded.grammar_metadata,
-                definitions=excluded.definitions,
-                tags=excluded.tags,
-                context_examples=excluded.context_examples,
-                dictionary_refs=excluded.dictionary_refs,
-                user_modified=1"
-        };
+        for entry in &bundle.entries {
+            let grammar_json = entry.grammar_metadata.as_ref().map(|v| v.to_string());
+            let defs_json =
+                serde_json::to_string(&entry.definitions).unwrap_or_else(|_| "[]".to_string());
+            let tags_json = entry
+                .tags
+                .as_ref()
+                .map(|v| serde_json::to_string(v).unwrap_or_default());
+            let examples_json = entry.context_examples.as_ref().map(|v| v.to_string());
+            let dict_refs_json = entry.dictionary_refs.as_ref().map(|v| v.to_string());
 
-        tx.execute(
-            upsert_entry_sql,
-            params![
+            entry_stmt.execute(params![
                 entry.id,
                 entry.corpus_id,
                 entry.volume_id,
@@ -373,21 +443,37 @@ fn upsert_bundle(
                 tags_json,
                 examples_json,
                 dict_refs_json
-            ],
-        )?;
+            ])?;
 
-        // Ensure study_state row exists for this entry
-        tx.execute(
-            "INSERT OR IGNORE INTO study_state (entry_id, box_number, interval_days, next_due)
-             VALUES (?1, 1, 1, datetime('now'))",
-            params![entry.id],
-        )?;
+            study_stmt.execute(params![entry.id])?;
 
-        inserted_count += 1;
+            inserted_count += 1;
+        }
     }
 
     tx.commit()?;
     Ok(inserted_count)
+}
+
+pub fn delete_corpus(conn: &mut Connection, corpus_id: &str) -> Result<usize> {
+    let tx = conn.transaction()?;
+    tx.execute(
+        "DELETE FROM review_history WHERE entry_id IN (SELECT id FROM entries WHERE corpus_id = ?1)",
+        params![corpus_id],
+    )?;
+    tx.execute(
+        "DELETE FROM study_state WHERE entry_id IN (SELECT id FROM entries WHERE corpus_id = ?1)",
+        params![corpus_id],
+    )?;
+    tx.execute("DELETE FROM entries WHERE corpus_id = ?1", params![corpus_id])?;
+    tx.execute(
+        "DELETE FROM lessons WHERE volume_id IN (SELECT id FROM volumes WHERE corpus_id = ?1)",
+        params![corpus_id],
+    )?;
+    tx.execute("DELETE FROM volumes WHERE corpus_id = ?1", params![corpus_id])?;
+    let deleted = tx.execute("DELETE FROM corpora WHERE id = ?1", params![corpus_id])?;
+    tx.commit()?;
+    Ok(deleted)
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -1371,5 +1457,195 @@ mod tests {
 
         let _ = fs::remove_file(&db_path);
         let _ = fs::remove_file(&bak_path);
+    }
+
+    #[test]
+    fn import_and_delete_custom_greek_corpus_preserves_other_corpora() {
+        let db_path = temp_db_path("delete_corpus");
+        let mut conn = init_db(&db_path).expect("init_db");
+
+        import_bundle(
+            &mut conn,
+            &CorpusBundle {
+                corpus: CorpusMeta {
+                    id: "keep-sa".to_string(),
+                    title: "Keep Sanskrit".to_string(),
+                    lang_code: "sa".to_string(),
+                    script: "Deva".to_string(),
+                    target_lang: "de".to_string(),
+                    description: None,
+                },
+                volumes: vec![VolumeData {
+                    id: "keep_v1".to_string(),
+                    corpus_id: "keep-sa".to_string(),
+                    title: "Band 1".to_string(),
+                    sort_order: 1,
+                    level: None,
+                    entry_count: None,
+                }],
+                lessons: vec![],
+                entries: vec![],
+            },
+        )
+        .expect("import keep-sa");
+
+        import_bundle(
+            &mut conn,
+            &CorpusBundle {
+                corpus: CorpusMeta {
+                    id: "usr_grc_hellas".to_string(),
+                    title: "Hellas (Altgriechisch)".to_string(),
+                    lang_code: "grc".to_string(),
+                    script: "Grek".to_string(),
+                    target_lang: "de".to_string(),
+                    description: Some("Eigenes Lehrbuch".to_string()),
+                },
+                volumes: vec![VolumeData {
+                    id: "usr_grc_hellas_v1".to_string(),
+                    corpus_id: "usr_grc_hellas".to_string(),
+                    title: "Band 1".to_string(),
+                    sort_order: 1,
+                    level: None,
+                    entry_count: None,
+                }],
+                lessons: vec![LessonData {
+                    id: "usr_grc_hellas_v1_l01".to_string(),
+                    volume_id: "usr_grc_hellas_v1".to_string(),
+                    lesson_number: 1,
+                    title: "Lektion 1".to_string(),
+                    sort_order: 1,
+                    entry_count: None,
+                }],
+                entries: vec![EntryData {
+                    id: "usr_grc_hellas_001".to_string(),
+                    corpus_id: "usr_grc_hellas".to_string(),
+                    volume_id: "usr_grc_hellas_v1".to_string(),
+                    lesson_id: Some("usr_grc_hellas_v1_l01".to_string()),
+                    lemma_native: "λόγος".to_string(),
+                    lemma_translit: "lógos".to_string(),
+                    pos: Some("noun".to_string()),
+                    gender: Some("m".to_string()),
+                    grammar_metadata: None,
+                    definitions: vec![EntryDefinition {
+                        lang: "de".to_string(),
+                        meaning: "Wort".to_string(),
+                        notes: None,
+                    }],
+                    tags: None,
+                    context_examples: None,
+                    dictionary_refs: None,
+                }],
+            },
+        )
+        .expect("import usr_grc_hellas");
+
+        let deleted = delete_corpus(&mut conn, "usr_grc_hellas").expect("delete_corpus");
+        assert_eq!(deleted, 1);
+
+        let remaining_bundles = export_all_bundles(&conn).expect("export_all_bundles");
+        assert_eq!(remaining_bundles.len(), 1);
+        assert_eq!(remaining_bundles[0].corpus.id, "keep-sa");
+
+        let _ = fs::remove_file(&db_path);
+    }
+
+    #[test]
+    fn canonical_sync_hash_short_circuits_without_overwriting_user_modified() {
+        let db_path = temp_db_path("sync_hash");
+        let mut conn = init_db(&db_path).expect("init_db");
+
+        let mut bundle = CorpusBundle {
+            corpus: CorpusMeta {
+                id: "sync-test".to_string(),
+                title: "Sync Test".to_string(),
+                lang_code: "sa".to_string(),
+                script: "Deva".to_string(),
+                target_lang: "de".to_string(),
+                description: None,
+            },
+            volumes: vec![VolumeData {
+                id: "sync_v1".to_string(),
+                corpus_id: "sync-test".to_string(),
+                title: "Band 1".to_string(),
+                sort_order: 1,
+                level: None,
+                entry_count: None,
+            }],
+            lessons: vec![LessonData {
+                id: "sync_v1_l01".to_string(),
+                volume_id: "sync_v1".to_string(),
+                lesson_number: 1,
+                title: "Lektion 1".to_string(),
+                sort_order: 1,
+                entry_count: None,
+            }],
+            entries: vec![EntryData {
+                id: "sync_001".to_string(),
+                corpus_id: "sync-test".to_string(),
+                volume_id: "sync_v1".to_string(),
+                lesson_id: Some("sync_v1_l01".to_string()),
+                lemma_native: "धर्म".to_string(),
+                lemma_translit: "dharma".to_string(),
+                pos: Some("noun".to_string()),
+                gender: Some("m".to_string()),
+                grammar_metadata: None,
+                definitions: vec![EntryDefinition {
+                    lang: "de".to_string(),
+                    meaning: "Gesetz".to_string(),
+                    notes: None,
+                }],
+                tags: None,
+                context_examples: None,
+                dictionary_refs: None,
+            }],
+        };
+
+        assert_eq!(sync_canonical_bundle(&mut conn, &bundle).expect("first sync"), 1);
+        assert_eq!(
+            sync_canonical_bundle(&mut conn, &bundle).expect("second sync short-circuit"),
+            0
+        );
+
+        update_entries(
+            &mut conn,
+            &[EntryPatch {
+                id: "sync_001".to_string(),
+                lemma_native: "धर्म".to_string(),
+                lemma_translit: "dharma".to_string(),
+                pos: Some("noun".to_string()),
+                gender: Some("m".to_string()),
+                definitions: Some(vec![EntryDefinition {
+                    lang: "de".to_string(),
+                    meaning: "Ordnung (benutzerdefiniert)".to_string(),
+                    notes: None,
+                }]),
+                tags: Some(vec![]),
+            }],
+        )
+        .expect("update_entries");
+
+        bundle.corpus.description = Some("Aktualisierte Beschreibung".to_string());
+        assert_eq!(
+            sync_canonical_bundle(&mut conn, &bundle).expect("resync on canonical change"),
+            1
+        );
+
+        let queue = query_study_queue(
+            &conn,
+            &StudyQueueQuery {
+                corpus_id: "sync-test".to_string(),
+                volume_ids: None,
+                lesson_ids: None,
+                tags: None,
+                due_only: false,
+                limit: None,
+                shuffle: None,
+            },
+        )
+        .expect("query_study_queue");
+        assert_eq!(queue.len(), 1);
+        assert_eq!(queue[0].definitions[0].meaning, "Ordnung (benutzerdefiniert)");
+
+        let _ = fs::remove_file(&db_path);
     }
 }

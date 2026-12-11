@@ -3,10 +3,10 @@
     <!-- Header (Hidden in strict embed mode or minimal embed header) -->
     <header v-if="!isEmbedded" class="app-header">
       <div class="header-left">
-        <img src="/alexis_logo.png" alt="Alexis" class="header-logo" />
+        <img src="/icons/icon-192.png" alt="Alexis" class="header-logo" />
         <div class="header-title-wrap">
           <h1 class="header-title">Alexis</h1>
-          <span class="header-tagline">Vokabeltrainer</span>
+          <span class="header-tagline">{{ t("app.tagline") }}</span>
         </div>
       </div>
 
@@ -15,42 +15,53 @@
           :class="['nav-btn', { active: currentTab === 'trainer' }]"
           @click="currentTab = 'trainer'"
         >
-          Trainer
+          {{ t("nav.trainer") }}
         </button>
         <button
           :class="['nav-btn', { active: currentTab === 'explorer' }]"
           @click="currentTab = 'explorer'"
         >
-          Vokabelliste
+          {{ t("nav.explorer") }}
         </button>
         <button
           :class="['nav-btn', { active: currentTab === 'corpora' }]"
           @click="currentTab = 'corpora'"
         >
-          Korpora & Gliederung
+          {{ t("nav.corpora") }}
         </button>
         <button
           :class="['nav-btn', { active: currentTab === 'dictionary' }]"
           @click="openDictionaryTab"
         >
-          Wörterbuch
+          {{ t("nav.dictionary") }}
         </button>
         <button
           :class="['nav-btn', { active: currentTab === 'stats' }]"
           @click="currentTab = 'stats'"
         >
-          Statistik
+          {{ t("nav.stats") }}
         </button>
       </nav>
 
       <div class="header-right">
-        <button class="header-btn" @click="showHelpModal = true" title="Hilfe & Boxen-Systematik">
-          ❓ Hilfe
+        <button class="header-btn" @click="showHelpModal = true" :title="t('header.helpTitle')">
+          {{ t("header.help") }}
         </button>
-        <button class="header-btn highlight-btn" @click="handleOfflineOrInstall" title="Offline-Nutzung & Download">
-          {{ deferredInstallPrompt ? '📥 App installieren' : '💾 Offline / Download' }}
+        <button class="header-btn highlight-btn" @click="handleOfflineOrInstall" :title="t('header.offlineTitle')">
+          {{ deferredInstallPrompt ? t("header.installApp") : t("header.offlineDownload") }}
         </button>
-        <button class="theme-toggle" @click="toggleTheme" :title="'Theme: ' + currentTheme">
+        <button
+          type="button"
+          class="lang-toggle"
+          @click="toggleLocale"
+          :title="t('header.langToggleTitle')"
+          :aria-label="t('header.langToggleTitle')"
+        >
+          <span :class="{ 'lang-active': locale === 'de' }">DE</span>
+          <span class="lang-sep">/</span>
+          <span :class="{ 'lang-active': locale === 'en' }">EN</span>
+        </button>
+        <button class="theme-toggle" @click="toggleTheme" :title="t('header.themeTitle', { theme: currentTheme })">
           {{ currentTheme === 'dark' ? '☀️' : '🌙' }}
         </button>
       </div>
@@ -59,15 +70,15 @@
     <!-- Compact Breadcrumb Bar in Embedded Mode -->
     <div v-else class="embedded-header">
       <div class="embed-title">
-        <img src="/alexis_logo.png" alt="Alexis" class="embed-logo" />
-        <strong>Alexis Trainer</strong>
+        <img src="/icons/icon-192.png" alt="Alexis" class="embed-logo" />
+        <strong>{{ t("app.embedTitle") }}</strong>
         <span class="embed-sub">{{ activeCorpusTitle }} · {{ selectedVolumesSummary }}</span>
       </div>
       <div class="embed-actions">
         <button
           class="direction-toggle-btn"
           @click="toggleDirection"
-          :title="'Lernrichtung umschalten (Taste R). Aktuell: ' + directionLabel"
+          :title="t('trainer.directionTitle', { direction: directionLabel })"
         >
           <span class="direction-swap-icon">⇄</span>
           <span>{{ directionLabel }}</span>
@@ -75,15 +86,26 @@
         <button
           :class="['shuffle-toggle-btn', { active: isShuffle }]"
           @click="toggleShuffle"
-          :title="'Reihenfolge umschalten (Taste S). Aktuell: ' + (isShuffle ? 'Zufall' : 'Alphabetisch')"
+          :title="t('trainer.shuffleTitle', { mode: isShuffle ? t('trainer.shuffleModeRandom') : t('trainer.shuffleModeAlpha') })"
         >
-          <span>🔀 {{ isShuffle ? 'Zufall' : 'A–Z' }}</span>
+          <span>{{ isShuffle ? t("trainer.shuffleShortRandom") : t("trainer.shuffleShortAlpha") }}</span>
         </button>
-        <button class="header-btn" @click="showHelpModal = true" title="Hilfe">❓ Hilfe</button>
+        <button class="header-btn" @click="showHelpModal = true" :title="t('header.helpShortTitle')">{{ t("header.help") }}</button>
         <button class="embed-switch-btn" @click="currentTab = currentTab === 'trainer' ? 'corpora' : 'trainer'">
-          {{ currentTab === 'trainer' ? '⚙️ Filter / Gliederung' : '▶️ Zum Trainer' }}
+          {{ currentTab === 'trainer' ? t("header.embedFilter") : t("header.embedTrainer") }}
         </button>
-        <button class="theme-toggle" @click="toggleTheme">
+        <button
+          type="button"
+          class="lang-toggle"
+          @click="toggleLocale"
+          :title="t('header.langToggleTitle')"
+          :aria-label="t('header.langToggleTitle')"
+        >
+          <span :class="{ 'lang-active': locale === 'de' }">DE</span>
+          <span class="lang-sep">/</span>
+          <span :class="{ 'lang-active': locale === 'en' }">EN</span>
+        </button>
+        <button class="theme-toggle" @click="toggleTheme" :title="t('header.themeTitle', { theme: currentTheme })">
           {{ currentTheme === 'dark' ? '☀️' : '🌙' }}
         </button>
       </div>
@@ -92,11 +114,11 @@
     <!-- Web/PWA Update Banner -->
     <div v-if="!isTauri && pwaUpdateAvailable" class="desktop-update-banner">
       <div class="desktop-update-text">
-        <strong>Neue Version von Alexis verfügbar</strong>
-        <span> · Neu laden, um aktuelle Lektionen und Korrekturen zu übernehmen (Lernstände bleiben erhalten).</span>
+        <strong>{{ t("update.pwaAvailable") }}</strong>
+        <span>{{ t("update.pwaDetail") }}</span>
       </div>
       <div class="desktop-update-actions">
-        <button class="btn-primary" @click="applyPwaUpdate">🔄 Jetzt aktualisieren</button>
+        <button class="btn-primary" @click="applyPwaUpdate">{{ t("update.reloadNow") }}</button>
       </div>
     </div>
 
@@ -107,13 +129,13 @@
     >
       <div class="desktop-update-text">
         <template v-if="desktopUpdateInstalled">
-          <strong>Update {{ desktopUpdateVersionLabel }} installiert</strong>
-          <span> · Bitte App neu starten, um die neue Version zu aktivieren.</span>
+          <strong>{{ t("update.installedTitle", { version: desktopUpdateVersionLabel }) }}</strong>
+          <span>{{ t("update.installedDetail") }}</span>
         </template>
         <template v-else>
-          <strong>Neue Desktop-Version {{ desktopUpdateVersionLabel }} verfügbar</strong>
+          <strong>{{ t("update.desktopAvailable", { version: desktopUpdateVersionLabel }) }}</strong>
           <span v-if="desktopUpdateInstalling && desktopUpdateProgress !== null">
-            · Download {{ desktopUpdateProgress }}%
+            {{ t("update.downloadProgress", { progress: desktopUpdateProgress }) }}
           </span>
         </template>
         <span v-if="desktopUpdateError" class="desktop-update-error">
@@ -126,7 +148,7 @@
           class="btn-primary"
           @click="triggerDesktopRelaunch"
         >
-          🔄 Jetzt neu starten
+          {{ t("update.relaunchNow") }}
         </button>
         <button
           v-else
@@ -134,7 +156,7 @@
           @click="installDesktopUpdate"
           :disabled="desktopUpdateInstalling"
         >
-          {{ desktopUpdateInstalling ? (desktopUpdateProgress !== null ? `Installiert (${desktopUpdateProgress}%)...` : "Installiert...") : "Jetzt aktualisieren" }}
+          {{ desktopUpdateInstalling ? (desktopUpdateProgress !== null ? t("update.installingPct", { progress: desktopUpdateProgress }) : t("update.installing")) : t("update.installNow") }}
         </button>
         <a
           :href="GITHUB_RELEASES_URL"
@@ -142,7 +164,7 @@
           rel="noopener noreferrer"
           class="btn-outline"
         >
-          Release Notes
+          {{ t("update.releaseNotes") }}
         </a>
         <button
           v-if="!desktopUpdateInstalled"
@@ -150,7 +172,7 @@
           @click="desktopUpdateDismissed = true"
           :disabled="desktopUpdateInstalling"
         >
-          Später
+          {{ t("update.later") }}
         </button>
       </div>
     </div>
@@ -169,7 +191,7 @@
             <button
               class="direction-toggle-btn"
               @click="toggleDirection"
-              :title="'Lernrichtung umschalten (Taste R). Aktuell: ' + directionLabel"
+              :title="t('trainer.directionTitle', { direction: directionLabel })"
             >
               <span class="direction-swap-icon">⇄</span>
               <span class="direction-badge">{{ directionLabel }}</span>
@@ -177,21 +199,21 @@
             <button
               :class="['shuffle-toggle-btn', { active: isShuffle }]"
               @click="toggleShuffle"
-              :title="'Reihenfolge umschalten (Taste S). Aktuell: ' + (isShuffle ? 'Zufällig' : 'Alphabetisch')"
+              :title="t('trainer.shuffleTitle', { mode: isShuffle ? t('trainer.shuffleModeRandom') : t('trainer.shuffleModeAlpha') })"
             >
               <span class="shuffle-icon">🔀</span>
-              <span class="shuffle-badge">{{ isShuffle ? 'Zufall' : 'Alphabetisch' }}</span>
+              <span class="shuffle-badge">{{ isShuffle ? t("trainer.shuffleModeRandom") : t("trainer.shuffleModeAlpha") }}</span>
             </button>
             <button
               class="explorer-jump-btn"
               @click="currentTab = 'explorer'"
-              title="Vokabelliste dieser Auswahl öffnen"
+              :title="t('trainer.explorerJumpTitle')"
             >
               <span class="explorer-jump-icon">📋</span>
-              <span class="explorer-jump-badge">Liste</span>
+              <span class="explorer-jump-badge">{{ t("trainer.explorerJumpLabel") }}</span>
             </button>
             <div class="trainer-counter" v-if="queue.length > 0">
-              Karte {{ currentIndex + 1 }} von {{ queue.length }}
+              {{ t("trainer.cardCounter", { current: currentIndex + 1, total: queue.length }) }}
             </div>
           </div>
         </div>
@@ -200,8 +222,8 @@
         <div v-if="currentCard" class="card-container">
           <div class="study-card" :class="{ 'is-flipped': isFlipped }">
             <div class="card-top">
-              <span class="box-badge">Box {{ currentCard.box_number }}</span>
-              <span class="volume-badge">{{ currentCard.volume_title }}</span>
+              <span class="box-badge">{{ t("trainer.boxLabel", { box: currentCard.box_number }) }}</span>
+              <span class="volume-badge">{{ localizeVolumeTitle({ id: currentCard.volume_id, title: currentCard.volume_title }, locale) }}</span>
               <span v-if="currentCard.pos" class="pos-badge">{{ formatPos(currentCard.pos) }}</span>
               <span
                 v-if="(studyDirection === 'target-to-de' || isFlipped) && (currentCard.gender || currentCard.pos === 'noun')"
@@ -212,9 +234,9 @@
               <span
                 v-else-if="studyDirection === 'de-to-target' && !isFlipped && (currentCard.gender || currentCard.pos === 'noun')"
                 class="gender-badge gender-prompt"
-                title="Geschlecht beim Aufdecken"
+                :title="t('trainer.genderPromptTitle')"
               >
-                Geschlecht: ?
+                {{ t("trainer.genderPrompt") }}
               </span>
               <span
                 v-if="hindiVerbParadigm && (studyDirection === 'target-to-de' || isFlipped)"
@@ -230,14 +252,14 @@
               <!-- Mode: Target -> DE -->
               <template v-if="studyDirection === 'target-to-de'">
                 <div class="native-script-row">
-                  <div class="native-script script-deva">
+                  <div :class="['native-script', activeLanguageProfile.scriptClass]">
                     {{ currentCard.lemma_native }}
                   </div>
                   <button
                     class="btn-audio-speak"
                     @click.stop="speakCurrentCard"
-                    title="Aussprache anhören (Taste V)"
-                    aria-label="Aussprache anhören"
+                    :title="t('trainer.speakTitle')"
+                    :aria-label="t('trainer.speakAria')"
                   >
                     <svg class="speaker-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
@@ -253,7 +275,7 @@
                     class="toggle-translit-btn"
                     @click="showTranslit = !showTranslit"
                   >
-                    {{ showTranslit ? 'Umschrift verbergen' : 'Umschrift (IAST) anzeigen' }}
+                    {{ showTranslit ? t("trainer.hideTranslit") : t("trainer.showTranslit") }}
                   </button>
                 </div>
               </template>
@@ -281,7 +303,7 @@
 
               <div v-if="!isFlipped" class="card-actions-reveal">
                 <button class="btn-reveal" @click="isFlipped = true">
-                  {{ studyDirection === 'target-to-de' ? 'Bedeutung aufdecken (Leertaste)' : `${targetLangLabel} aufdecken (Leertaste)` }}
+                  {{ studyDirection === 'target-to-de' ? t("trainer.revealMeaning") : t("trainer.revealTarget", { lang: targetLangLabel }) }}
                 </button>
               </div>
             </div>
@@ -312,14 +334,14 @@
               <!-- Mode: DE -> Target -->
               <div v-else class="target-reveal-wrap">
                 <div class="native-script-row">
-                  <div class="native-script script-deva">
+                  <div :class="['native-script', activeLanguageProfile.scriptClass]">
                     {{ currentCard.lemma_native }}
                   </div>
                   <button
                     class="btn-audio-speak"
                     @click.stop="speakCurrentCard"
-                    title="Aussprache anhören (Taste V)"
-                    aria-label="Aussprache anhören"
+                    :title="t('trainer.speakTitle')"
+                    :aria-label="t('trainer.speakAria')"
                   >
                     <svg class="speaker-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
@@ -335,7 +357,7 @@
                     class="toggle-translit-btn"
                     @click="showTranslit = !showTranslit"
                   >
-                    {{ showTranslit ? 'Umschrift verbergen' : 'Umschrift (IAST) anzeigen' }}
+                    {{ showTranslit ? t("trainer.hideTranslit") : t("trainer.showTranslit") }}
                   </button>
                 </div>
 
@@ -365,8 +387,8 @@
                       <span class="grammar-icon">📖</span>
                       <span class="grammar-name">{{ hindiNounDeclension.declensionType }}</span>
                     </div>
-                    <button class="grammar-toggle-btn" type="button" :title="showGrammarDrawer ? 'Tabelle einklappen (G)' : 'Tabelle ausklappen (G)'">
-                      {{ showGrammarDrawer ? '▲ Einklappen (G)' : '▼ Deklinationstabelle (G)' }}
+                    <button class="grammar-toggle-btn" type="button" :title="showGrammarDrawer ? t('trainer.grammarCollapseTitle') : t('trainer.grammarExpandTitle')">
+                      {{ showGrammarDrawer ? t("trainer.grammarCollapse") : t("trainer.grammarExpandDecl") }}
                     </button>
                   </div>
 
@@ -374,9 +396,9 @@
                     <table class="declension-table">
                       <thead>
                         <tr>
-                          <th>Kasus</th>
-                          <th>Singular</th>
-                          <th>Plural</th>
+                          <th>{{ t("trainer.kasus") }}</th>
+                          <th>{{ t("trainer.singular") }}</th>
+                          <th>{{ t("trainer.plural") }}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -398,7 +420,7 @@
                     </table>
 
                     <div class="grammar-rule-hint">
-                      <strong>Deklinationsregel:</strong> {{ hindiNounDeclension.ruleExplanation }}<br>
+                      <strong>{{ t("trainer.grammarRuleLabel") }}</strong> {{ hindiNounDeclension.ruleExplanation }}<br>
                       <span class="hint-sub">💡 {{ hindiNounDeclension.postpositionNote }}</span>
                     </div>
                   </div>
@@ -409,44 +431,44 @@
                   <div class="grammar-header" @click="toggleGrammarDrawer">
                     <div class="grammar-title">
                       <span class="grammar-icon">⚡</span>
-                      <span class="grammar-name">Verb-Paradigma & Ergativ-Regel</span>
+                      <span class="grammar-name">{{ t("trainer.verbParadigmTitle") }}</span>
                       <span :class="['ne-badge', hindiVerbParadigm.neBadgeClass]">
                         {{ hindiVerbParadigm.neBadge }}
                       </span>
                     </div>
-                    <button class="grammar-toggle-btn" type="button" :title="showGrammarDrawer ? 'Paradigma einklappen (G)' : 'Paradigma ausklappen (G)'">
-                      {{ showGrammarDrawer ? '▲ Einklappen (G)' : '▼ Formen anzeigen (G)' }}
+                    <button class="grammar-toggle-btn" type="button" :title="showGrammarDrawer ? t('trainer.grammarCollapseParadigmTitle') : t('trainer.grammarExpandParadigmTitle')">
+                      {{ showGrammarDrawer ? t("trainer.grammarCollapse") : t("trainer.grammarExpandVerb") }}
                     </button>
                   </div>
 
                   <div v-if="showGrammarDrawer" class="grammar-content">
                     <div class="ne-explanation-box">
-                      <strong>Ergativ-Syntax:</strong> {{ hindiVerbParadigm.neExplanation }}
+                      <strong>{{ t("trainer.ergativeSyntax") }}</strong> {{ hindiVerbParadigm.neExplanation }}
                     </div>
 
                     <div class="verb-grid">
                       <div class="verb-cell">
-                        <span class="verb-label">Verbstamm</span>
+                        <span class="verb-label">{{ t("trainer.verbStem") }}</span>
                         <span class="verb-deva">{{ hindiVerbParadigm.rootNative }}-</span>
                         <span class="verb-translit">{{ hindiVerbParadigm.rootTranslit }}-</span>
                       </div>
                       <div class="verb-cell">
-                        <span class="verb-label">Perfektpartizip (m/f)</span>
+                        <span class="verb-label">{{ t("trainer.verbPerf") }}</span>
                         <span class="verb-deva">{{ hindiVerbParadigm.perfNative }}</span>
                         <span class="verb-translit">{{ hindiVerbParadigm.perfTranslit }}</span>
                       </div>
                       <div class="verb-cell">
-                        <span class="verb-label">Habitualis / Präsens</span>
+                        <span class="verb-label">{{ t("trainer.verbHabit") }}</span>
                         <span class="verb-deva">{{ hindiVerbParadigm.habitNative }}</span>
                         <span class="verb-translit">{{ hindiVerbParadigm.habitTranslit }}</span>
                       </div>
                       <div class="verb-cell">
-                        <span class="verb-label">Futur</span>
+                        <span class="verb-label">{{ t("trainer.verbFut") }}</span>
                         <span class="verb-deva">{{ hindiVerbParadigm.futNative }}</span>
                         <span class="verb-translit">{{ hindiVerbParadigm.futTranslit }}</span>
                       </div>
                       <div class="verb-cell verb-cell-wide">
-                        <span class="verb-label">Imperativ (Höflichkeitsstufen: तू / तुम / आप)</span>
+                        <span class="verb-label">{{ t("trainer.verbImp") }}</span>
                         <span class="verb-deva">{{ hindiVerbParadigm.impNative }}</span>
                         <span class="verb-translit">{{ hindiVerbParadigm.impTranslit }}</span>
                       </div>
@@ -468,18 +490,18 @@
                     ref="cardNoteInputRef"
                     v-model="cardNoteDraft"
                     rows="2"
-                    placeholder="Eigene Eselsbrücke, Beispielsatz oder Hinweis…"
+                    :placeholder="t('trainer.notePlaceholder')"
                     @keydown="onCardNoteKeydown"
                     class="user-note-textarea"
                   ></textarea>
                   <div class="user-note-actions">
-                    <span class="user-note-hint">⌘Enter speichern · Esc abbrechen</span>
+                    <span class="user-note-hint">{{ t("trainer.noteHint") }}</span>
                     <div class="user-note-btns">
                       <button type="button" class="btn-outline-xs" @click="editingCardNote = false">
-                        Abbrechen
+                        {{ t("common.cancel") }}
                       </button>
                       <button type="button" class="btn-primary-xs" @click="saveCardNote">
-                        Speichern
+                        {{ t("common.save") }}
                       </button>
                     </div>
                   </div>
@@ -490,9 +512,9 @@
                     type="button"
                     class="btn-note-inline"
                     @click="openCardNoteEditor"
-                    title="Persönliche Notiz bearbeiten (Taste N)"
+                    :title="t('trainer.editNoteTitle')"
                   >
-                    Bearbeiten (N)
+                    {{ t("trainer.editNote") }}
                   </button>
                 </div>
                 <div v-else class="user-note-empty">
@@ -500,29 +522,29 @@
                     type="button"
                     class="btn-note-inline"
                     @click="openCardNoteEditor"
-                    title="Persönliche Notiz hinzufügen (Taste N)"
+                    :title="t('trainer.addNoteTitle')"
                   >
-                    + Persönliche Notiz (N)
+                    {{ t("trainer.addNote") }}
                   </button>
                 </div>
               </div>
 
               <!-- Leitner 5-Box Shelf (Ort + Zielvorschau) -->
-              <div class="leitner-shelf" aria-label="Leitner-Kasten (5 Boxen)">
+              <div class="leitner-shelf" :aria-label="t('trainer.leitnerShelfTitle')">
                 <div class="leitner-shelf-head">
-                  <span class="leitner-shelf-title">Leitner-Kasten (5 Boxen)</span>
+                  <span class="leitner-shelf-title">{{ t("trainer.leitnerShelfTitle") }}</span>
                   <span class="leitner-shelf-hint">
                     <template v-if="activeRatingPreview">
                       {{ activeRatingPreview.label }}:
                       <template v-if="activeRatingPreview.targetBox === currentCard.box_number">
-                        bleibt in Box {{ activeRatingPreview.targetBox }} ({{ formatDaysLabel(activeRatingPreview.interval) }})
+                        {{ t("trainer.leitnerStay", { box: activeRatingPreview.targetBox, days: formatDaysLabel(activeRatingPreview.interval) }) }}
                       </template>
                       <template v-else>
-                        Box {{ currentCard.box_number }} ➔ Box {{ activeRatingPreview.targetBox }} ({{ formatDaysLabel(activeRatingPreview.interval) }})
+                        {{ t("trainer.leitnerMove", { from: currentCard.box_number, to: activeRatingPreview.targetBox, days: formatDaysLabel(activeRatingPreview.interval) }) }}
                       </template>
                     </template>
                     <template v-else>
-                      Aktuell: Box {{ currentCard.box_number }} · Einordnung über Taste 1–4
+                      {{ t("trainer.leitnerIdle", { box: currentCard.box_number }) }}
                     </template>
                   </span>
                 </div>
@@ -537,10 +559,10 @@
                     ]"
                   >
                     <div class="leitner-slot-head">
-                      <span class="leitner-slot-num">Box {{ slot.box }}</span>
-                      <span v-if="slot.isCurrent && slot.isTarget" class="leitner-slot-state state-stay">bleibt</span>
-                      <span v-else-if="slot.isTarget" class="leitner-slot-state state-target">➔ Ziel</span>
-                      <span v-else-if="slot.isCurrent" class="leitner-slot-state state-current">● aktuell</span>
+                      <span class="leitner-slot-num">{{ t("trainer.boxLabel", { box: slot.box }) }}</span>
+                      <span v-if="slot.isCurrent && slot.isTarget" class="leitner-slot-state state-stay">{{ t("trainer.slotStay") }}</span>
+                      <span v-else-if="slot.isTarget" class="leitner-slot-state state-target">{{ t("trainer.slotTarget") }}</span>
+                      <span v-else-if="slot.isCurrent" class="leitner-slot-state state-current">{{ t("trainer.slotCurrent") }}</span>
                     </div>
                     <div class="leitner-slot-interval">{{ slot.intervalLabel }}</div>
                   </div>
@@ -572,19 +594,19 @@
         <!-- Empty / Finished Queue -->
         <div v-else class="empty-queue-card">
           <div class="empty-icon">✓</div>
-          <h2>Alle Karten dieser Auswahl gelernt!</h2>
+          <h2>{{ t("trainer.emptyTitle") }}</h2>
           <p>
-            Für die ausgewählten Glieder (<strong>{{ selectedVolumesSummary }}</strong>) sind derzeit keine weiteren Karten fällig.
+            {{ t("trainer.emptyBodyPrefix") }}<strong>{{ selectedVolumesSummary }}</strong>{{ t("trainer.emptyBodySuffix") }}
           </p>
           <div class="empty-actions">
             <button class="btn-primary" @click="reloadQueue(false)">
-              Alle Karten erneut durchgehen (Lernmodus)
+              {{ t("trainer.emptyPracticeAll") }}
             </button>
             <button class="btn-outline" @click="currentTab = 'explorer'">
-              📋 Vokabelliste durchsehen
+              {{ t("trainer.emptyOpenExplorer") }}
             </button>
             <button class="btn-outline" @click="currentTab = 'corpora'">
-              Andere Glieder / Lektionen wählen
+              {{ t("trainer.emptySelectOther") }}
             </button>
           </div>
         </div>
@@ -595,7 +617,7 @@
         v-if="currentTab === 'explorer'"
         :corpus-id="selectedCorpusId"
         :corpus-title="activeCorpusTitle"
-        :is-hindi="isHindi"
+        :lang-code="activeLanguageProfile.code"
         :can-edit-corpora="canEditCorpora"
         :is-review-mode="isReviewMode"
         :volumes-list="volumesList"
@@ -611,33 +633,76 @@
       <!-- 3. CORPORA & GLIEDERUNG TAB -->
       <section v-if="currentTab === 'corpora'" class="view-corpora">
         <div class="view-header">
-          <h2>Korpora & Gliederungen</h2>
+          <h2>{{ t("corpora.title") }}</h2>
           <p class="view-desc">
-            Wähle ein Lehrwerk und bestimme, welche Glieder (z.B. Hindi bolo 1, 2 und 3) gemeinsam geübt werden sollen.
+            {{ t("corpora.desc") }}
           </p>
+        </div>
+
+        <div class="corpora-toolbar">
+          <div class="lang-filter-bar" role="tablist" :aria-label="t('corpora.filterAria')">
+            <button
+              type="button"
+              :class="['lang-filter-pill', { active: selectedLangFilter === 'all' }]"
+              @click="selectedLangFilter = 'all'"
+            >
+              {{ t("corpora.allPill", { count: corporaList.length }) }}
+            </button>
+            <button
+              v-for="langItem in corporaLanguages"
+              :key="langItem.code"
+              type="button"
+              :class="['lang-filter-pill', { active: selectedLangFilter === langItem.code }]"
+              @click="selectedLangFilter = langItem.code"
+            >
+              {{ langItem.label }} ({{ langItem.count }})
+            </button>
+          </div>
+          <button
+            v-if="canImportCorpora"
+            type="button"
+            class="btn-outline"
+            @click="openCreateCorpusModal"
+          >
+            {{ t("corpora.newBtn") }}
+          </button>
         </div>
 
         <!-- Corpus Picker -->
         <div class="corpus-selector-grid">
           <div
-            v-for="corp in corporaList"
+            v-for="corp in filteredCorporaList"
             :key="corp.id"
             :class="['corpus-card', { selected: selectedCorpusId === corp.id }]"
             @click="selectCorpus(corp.id)"
           >
             <div class="corpus-card-header">
-              <span class="corpus-lang">{{ corp.lang_code.toUpperCase() }}</span>
-              <span class="corpus-script">{{ corp.script }}</span>
+              <span class="corpus-lang">
+                {{ getLanguageLabel(corp.lang_code, locale) }} ({{ corp.lang_code.toUpperCase() }})
+              </span>
+              <span class="corpus-card-actions">
+                <span class="corpus-script">{{ corp.script }}</span>
+                <button
+                  v-if="canImportCorpora && !isCanonicalCorpus(corp.id)"
+                  type="button"
+                  class="corpus-delete-btn"
+                  @click.stop="handleDeleteCorpus(corp)"
+                  :title="t('corpora.deleteTitle')"
+                  :aria-label="t('corpora.deleteTitle')"
+                >
+                  🗑️
+                </button>
+              </span>
             </div>
-            <h3 class="corpus-title">{{ corp.title }}</h3>
-            <p class="corpus-desc">{{ corp.description }}</p>
+            <h3 class="corpus-title">{{ localizeCorpusTitle(corp, locale) }}</h3>
+            <p class="corpus-desc">{{ localizeCorpusDescription(corp, locale) }}</p>
           </div>
         </div>
 
         <!-- Volume Multi-Selection Box -->
         <div class="volume-selection-panel" v-if="volumesList.length > 0">
           <div class="panel-header">
-            <h3>Gliederungen für "{{ activeCorpusTitle }}"</h3>
+            <h3>{{ t("corpora.volumesHeader", { title: activeCorpusTitle }) }}</h3>
             <div class="panel-header-actions">
               <span class="runtime-mode-pill">{{ runtimeModeInfo.badge }}</span>
               <button
@@ -645,9 +710,9 @@
                 type="button"
                 class="btn-link"
                 @click="showInstallModal = true"
-                title="Für eigene und editierbare Datensätze als PWA installieren oder Desktop-App nutzen"
+                :title="t('corpora.customHintTitle')"
               >
-                🔒 Eigene Datensätze (PWA / Desktop-App)
+                {{ t("corpora.customHintBtn") }}
               </button>
               <label v-if="canImportCorpora" class="btn-link upload-label">
                 <input
@@ -657,10 +722,10 @@
                   @change="handleFileUpload"
                   style="display:none"
                 />
-                📥 TSV importieren
+                {{ t("corpora.importTsv") }}
               </label>
-              <button class="btn-link" @click="selectAllVolumes">Alle auswählen</button>
-              <button class="btn-link" @click="selectedVolumeIds = []">Auswahl leeren</button>
+              <button class="btn-link" @click="selectAllVolumes">{{ t("corpora.selectAllVolumes") }}</button>
+              <button class="btn-link" @click="selectedVolumeIds = []">{{ t("corpora.clearVolumes") }}</button>
             </div>
           </div>
           <div v-if="importNotice" class="import-notice-banner">
@@ -679,10 +744,10 @@
                 v-model="selectedVolumeIds"
               />
               <div class="vol-info">
-                <span class="vol-title">{{ vol.title }}</span>
+                <span class="vol-title">{{ localizeVolumeTitle(vol, locale) }}</span>
                 <span class="vol-meta">
-                  <span v-if="vol.entry_count !== undefined" class="vol-count">{{ vol.entry_count }} Vokabeln</span>
-                  <span v-if="vol.level" class="vol-level"> · {{ vol.level }}</span>
+                  <span v-if="vol.entry_count !== undefined" class="vol-count">{{ t("common.entriesCount", { count: vol.entry_count }) }}</span>
+                  <span v-if="vol.level" class="vol-level"> · {{ localizeVolumeLevel(vol.level, locale) }}</span>
                 </span>
               </div>
             </label>
@@ -691,27 +756,27 @@
           <!-- Lessons Filter Subpanel -->
           <div class="lessons-subpanel" v-if="filteredLessons.length > 0">
             <div class="subpanel-header">
-              <h4>Lektionen auswählen:</h4>
+              <h4>{{ t("corpora.lessonsSubheader") }}</h4>
               <div class="panel-header-actions">
                 <button
                   class="btn-link"
                   @click="selectedLessonIds = filteredLessons.map((l) => l.id)"
                 >
-                  Alle Lektionen
+                  {{ t("corpora.allLessons") }}
                 </button>
                 <button
                   class="btn-link"
                   @click="selectedLessonIds = []"
                 >
-                  Zurücksetzen
+                  {{ t("corpora.resetLessons") }}
                 </button>
                 <button
                   class="btn-link highlight-action"
                   @click="exportSelectedLessonsTSV"
                   :disabled="selectedLessonIds.length === 0"
-                  title="Exportiert die ausgewählten Lektionen als TSV-Datei"
+                  :title="t('corpora.exportSelectedTsvTitle')"
                 >
-                  📥 Gewählte als TSV exportieren
+                  {{ t("corpora.exportSelectedTsv") }}
                 </button>
               </div>
             </div>
@@ -732,19 +797,19 @@
                     <span class="les-title">
                       {{
                         selectedVolumeIds.length > 1
-                          ? `${getVolumeTitle(les.volume_id)} · ${les.title}`
-                          : les.title
+                          ? `${getVolumeTitle(les.volume_id)} · ${localizeLessonTitle(les.title, locale)}`
+                          : localizeLessonTitle(les.title, locale)
                       }}
                     </span>
                     <span v-if="les.entry_count !== undefined" class="les-count"
-                      >{{ les.entry_count }} Vokabeln</span
+                      >{{ t("common.entriesCount", { count: les.entry_count }) }}</span
                     >
                   </div>
                 </label>
                 <button
                   class="btn-tsv-export"
                   @click.stop="exportSingleLessonTSV(les)"
-                  title="Diese Lektion als TSV herunterladen"
+                  :title="t('corpora.exportSingleTsvTitle')"
                 >
                   📥 TSV
                 </button>
@@ -755,11 +820,11 @@
           <div class="filter-options">
             <label class="checkbox-inline">
               <input type="checkbox" v-model="dueOnly" />
-              <span>Nur fällige Wiederholungen (Spaced Repetition)</span>
+              <span>{{ t("corpora.dueOnlyCheckbox") }}</span>
             </label>
             <label class="checkbox-inline">
               <input type="checkbox" :checked="isShuffle" @change="toggleShuffle" />
-              <span>Zufällige Reihenfolge (Shuffle / Random)</span>
+              <span>{{ t("corpora.shuffleCheckbox") }}</span>
             </label>
           </div>
 
@@ -769,14 +834,14 @@
               :disabled="selectedVolumeIds.length === 0"
               @click="startSessionWithSelectedVolumes"
             >
-              Lernkarten für ausgewählte Glieder starten ({{ selectedVolumeIds.length }} gewählt)
+              {{ t("corpora.startSessionBtn", { count: selectedVolumeIds.length }) }}
             </button>
             <button
               class="btn-outline explorer-quick-btn"
               :disabled="selectedVolumeIds.length === 0"
               @click="currentTab = 'explorer'"
             >
-              📋 Vokabelliste dieser Auswahl öffnen
+              {{ t("corpora.openExplorerBtn") }}
             </button>
           </div>
         </div>
@@ -785,62 +850,52 @@
       <!-- 3. DICTIONARY TAB -->
       <section v-if="currentTab === 'dictionary'" class="view-dictionary">
         <div class="view-header">
-          <h2>
-            {{
-              dictLang === "hi"
-                ? "Wörterbuch-Hub (Hindi: Wiktionary & DSAL)"
-                : "Wörterbuch-Hub (Sanskrit: MW, PW, DCS & NWS)"
-            }}
-          </h2>
-          <p class="view-desc">
-            {{
-              dictLang === "hi"
-                ? "Hindi-Lexikonsuche via Wiktionary REST API mit Direktlinks zu McGregor & Platts (DSAL Chicago)."
-                : "Sanskrit-Lexikonsuche via Cologne Sanskrit Lexicon (MW & Petersburger Wörterbuch) mit Direktlinks zu DCS & NWS Halle."
-            }}
-          </p>
+          <h2>{{ activeDictProfile.dictionary.title }}</h2>
+          <p class="view-desc">{{ activeDictProfile.dictionary.subtitle }}</p>
         </div>
 
         <div class="dict-controls-row">
-          <div class="dict-provider-switch" role="tablist" aria-label="Wörterbuch-Auswahl">
+          <div class="dict-provider-switch" role="tablist" :aria-label="t('dict.providerAria')">
             <button
-              :class="['dict-provider-btn', { active: dictLang === 'sa' }]"
-              @click="selectDictLang('sa')"
+              v-for="prof in languageProfiles"
+              :key="prof.code"
+              :class="['dict-provider-btn', { active: dictLang === prof.code }]"
+              @click="selectDictLang(prof.code)"
             >
-              Sanskrit (MW / PW / DCS / NWS)
-            </button>
-            <button
-              :class="['dict-provider-btn', { active: dictLang === 'hi' }]"
-              @click="selectDictLang('hi')"
-            >
-              Hindi (Wiktionary / McGregor / Platts)
+              {{ prof.dictionary.tabLabel }}
             </button>
           </div>
 
-          <div class="dict-translit-bar" role="group" aria-label="Schrift-Umwandlung">
+          <div class="dict-translit-row-right">
+            <div
+              v-if="activeDictProfile.inputModes.length > 0"
+              class="dict-translit-bar"
+              role="group"
+              :aria-label="t('dict.translitAria')"
+            >
+              <button
+                v-for="mode in activeDictProfile.inputModes"
+                :key="mode.id"
+                type="button"
+                class="dict-translit-btn"
+                @mousedown.prevent
+                @click="toggleDictTransliteration(mode)"
+                :title="mode.title"
+              >
+                <span :class="mode.tagClass">{{ mode.label }}</span>
+                <span class="translit-arrow" aria-hidden="true">⇄</span>
+                <span :class="['translit-tag-native', activeDictProfile.scriptClass]">{{ mode.nativeTag }}</span>
+                <span class="translit-kbd">{{ mode.shortcutHint }}</span>
+              </button>
+            </div>
+
             <button
               type="button"
-              class="dict-translit-btn"
-              @mousedown.prevent
-              @click="toggleDictTransliteration('iast')"
-              title="IAST ⇄ Devanāgarī umwandeln (⌥⌘D / Ctrl+Alt+D)"
+              :class="['dict-provider-btn', { active: dictLinksEditorOpen }]"
+              :title="t('dict.manageLinksTitle')"
+              @click="toggleDictLinksEditor"
             >
-              <span class="translit-tag-iast">IAST</span>
-              <span class="translit-arrow" aria-hidden="true">⇄</span>
-              <span class="translit-tag-deva script-deva">देव</span>
-              <span class="translit-kbd">(⌥⌘D)</span>
-            </button>
-            <button
-              type="button"
-              class="dict-translit-btn"
-              @mousedown.prevent
-              @click="toggleDictTransliteration('hk')"
-              title="Harvard-Kyoto ⇄ Devanāgarī umwandeln (⌥⌘H / Ctrl+Alt+H)"
-            >
-              <span class="translit-tag-hk">HK</span>
-              <span class="translit-arrow" aria-hidden="true">⇄</span>
-              <span class="translit-tag-deva script-deva">देव</span>
-              <span class="translit-kbd">(⌥⌘H)</span>
+              {{ t("dict.manageLinksBtn", { count: enabledDictLinksCount }) }}
             </button>
           </div>
         </div>
@@ -850,25 +905,134 @@
             ref="dictInputRef"
             type="text"
             v-model="dictQuery"
-            :placeholder="
-              dictLang === 'hi'
-                ? 'Suchbegriff in Devanāgarī, IAST oder HK (z.B. किताब, kitāb, namaste)...'
-                : 'Suchbegriff in Devanāgarī, IAST oder HK (z.B. धर्म, dharma, nArAyaNa)...'
-            "
+            :placeholder="activeDictProfile.dictionary.placeholder"
             @keyup.enter="performDictSearch"
             @keydown="onDictInputKeydown"
             class="dict-input"
           />
           <button class="btn-primary" @click="performDictSearch" :disabled="dictLoading">
-            {{ dictLoading ? 'Sucht...' : 'Nachschlagen' }}
+            {{ dictLoading ? t("dict.searchingBtn") : t("dict.searchBtn") }}
           </button>
+        </div>
+
+        <div v-if="dictLinksEditorOpen" class="dict-links-panel">
+          <div class="dict-links-panel-head">
+            <h4>{{ t("dict.linksPanelTitle", { lang: activeDictProfile.label }) }}</h4>
+            <div class="dict-links-panel-actions">
+              <button type="button" class="btn-outline dict-links-action-btn" @click="addDraftDictLink">
+                {{ t("dict.addLinkBtn") }}
+              </button>
+              <button
+                type="button"
+                class="btn-outline dict-links-action-btn"
+                :disabled="!isDictLangCustomized"
+                @click="handleResetDictLinks"
+              >
+                {{ t("dict.resetLinksBtn") }}
+              </button>
+              <button
+                type="button"
+                class="btn-outline dict-links-action-btn"
+                :aria-label="t('common.close')"
+                @click="closeDictLinksEditor"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <div class="dict-links-placeholders">
+            <span>{{ t("dict.linksHint") }}</span>
+            <code
+              v-for="ph in activeDictPlaceholders"
+              :key="ph"
+              class="dict-placeholder-chip"
+            >{{ ph }}</code>
+            <span class="dict-links-static-note">{{ t("dict.linksStaticNote") }}</span>
+          </div>
+
+          <div v-if="dictLinksError" class="dict-links-feedback error">
+            ⚠ {{ dictLinksError }}
+          </div>
+          <div v-else-if="dictLinksNotice" class="dict-links-feedback success">
+            ✓ {{ dictLinksNotice }}
+          </div>
+
+          <div v-if="dictLinkDrafts.length === 0" class="dict-links-empty">
+            {{ t("dict.linksEmpty") }}
+          </div>
+
+          <div v-else class="dict-links-list">
+            <div v-for="(draft, idx) in dictLinkDrafts" :key="draft.id" class="dict-link-row">
+              <input
+                v-model="draft.enabled"
+                type="checkbox"
+                class="dict-link-check"
+                :aria-label="t('dict.linkEnabledAria')"
+              />
+              <input
+                v-model="draft.label"
+                type="text"
+                class="dict-link-input-label"
+                :placeholder="t('dict.linkLabelPlaceholder')"
+              />
+              <input
+                v-model="draft.urlTemplate"
+                type="text"
+                :class="[
+                  'dict-link-input-url',
+                  {
+                    'is-invalid':
+                      Boolean(draft.urlTemplate.trim()) &&
+                      !isValidDictionaryUrlTemplate(draft.urlTemplate),
+                  },
+                ]"
+                :placeholder="t('dict.linkUrlPlaceholder')"
+              />
+              <a
+                v-if="getDraftTestUrl(draft.urlTemplate)"
+                :href="getDraftTestUrl(draft.urlTemplate)!"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-outline dict-link-icon-btn"
+                :title="t('dict.testLinkTitle')"
+              >
+                ↗
+              </a>
+              <span
+                v-else
+                class="btn-outline dict-link-icon-btn disabled"
+                :title="t('dict.testLinkTitle')"
+                aria-disabled="true"
+              >
+                ↗
+              </span>
+              <button
+                type="button"
+                class="btn-outline dict-link-icon-btn"
+                :title="t('dict.deleteLinkTitle')"
+                @click="removeDraftDictLink(idx)"
+              >
+                🗑
+              </button>
+            </div>
+          </div>
+
+          <div class="dict-links-panel-foot">
+            <button type="button" class="btn-primary" @click="saveDraftDictLinks">
+              {{ t("common.save") }}
+            </button>
+            <button type="button" class="btn-outline" @click="closeDictLinksEditor">
+              {{ t("common.cancel") }}
+            </button>
+          </div>
         </div>
 
         <div v-if="dictResults.length" class="dict-results">
           <div v-for="(res, idx) in dictResults" :key="idx" class="dict-card">
             <div class="dict-head">
               <h3>
-                {{ res.headword }}
+                <span :class="activeDictProfile.scriptClass">{{ res.headword }}</span>
                 <span v-if="res.transliteration" class="dict-translit">({{ res.transliteration }})</span>
               </h3>
               <span class="dict-source">{{ res.source }}</span>
@@ -892,7 +1056,7 @@
             </div>
             <div v-else-if="res.externalUrl" class="dict-foot">
               <a :href="res.externalUrl" target="_blank" rel="noopener noreferrer" class="dict-link">
-                {{ res.externalLabel || "↗ Im Online-Wörterbuch öffnen" }}
+                {{ res.externalLabel || t("dict.openExternal") }}
               </a>
             </div>
           </div>
@@ -902,9 +1066,9 @@
       <!-- 4. STATS TAB -->
       <section v-if="currentTab === 'stats'" class="view-stats">
         <div class="view-header">
-          <h2>Lernstand & Statistiken</h2>
+          <h2>{{ t("stats.title") }}</h2>
           <p class="view-desc">
-            Leitner-Boxen-Verteilung und fällige Wiederholungen für "{{ activeCorpusTitle }}".
+            {{ t("stats.desc", { title: activeCorpusTitle }) }}
           </p>
         </div>
 
@@ -912,15 +1076,15 @@
           <div class="stats-kpi-grid">
             <div class="stat-card">
               <span class="stat-val">{{ deckStats.total_entries }}</span>
-              <span class="stat-lbl">Gesamte Vokabeln</span>
+              <span class="stat-lbl">{{ t("stats.totalEntries") }}</span>
             </div>
             <div class="stat-card highlight">
               <span class="stat-val">{{ deckStats.due_today }}</span>
-              <span class="stat-lbl">Heute fällig</span>
+              <span class="stat-lbl">{{ t("stats.dueToday") }}</span>
             </div>
           </div>
 
-          <h3 class="stats-subhead">Leitner-Kasten (Box 1–5)</h3>
+          <h3 class="stats-subhead">{{ t("stats.boxesSubhead") }}</h3>
           <div class="stats-boxes-grid">
             <div
               v-for="b in statsBoxCards"
@@ -930,7 +1094,7 @@
               <span class="stat-box-title">{{ b.title }}</span>
               <span class="stat-val">{{ b.count }}</span>
               <span class="stat-lbl">{{ b.stage }}</span>
-              <span class="stat-sub">Intervall: {{ b.interval }}</span>
+              <span class="stat-sub">{{ t("stats.intervalPrefix", { interval: b.interval }) }}</span>
             </div>
           </div>
         </template>
@@ -951,16 +1115,16 @@
         <div class="doc-header">
           <div class="doc-header-title">
             <span class="doc-badge">DOCS</span>
-            <h3>Benutzerhandbuch & Systematik</h3>
+            <h3>{{ t("help.modalTitle") }}</h3>
           </div>
-          <button class="modal-close-btn" @click="showHelpModal = false" title="Schliessen (Esc)">✕</button>
+          <button class="modal-close-btn" @click="showHelpModal = false" :title="t('common.closeEsc')">✕</button>
         </div>
 
         <div class="doc-layout">
           <!-- Linke VitePress-Seitenleiste -->
           <aside class="doc-sidebar" aria-label="Handbuch-Navigation">
             <div class="doc-sidebar-group">
-              <span class="doc-group-title">Inhaltsverzeichnis</span>
+              <span class="doc-group-title">{{ t("help.toc") }}</span>
               <ul class="doc-nav-list">
                 <li
                   v-for="sec in helpSections"
@@ -984,27 +1148,49 @@
           </aside>
 
           <!-- Rechter Lesebereich -->
-          <article class="doc-content" role="region" aria-label="Kapitelinhalt">
+          <article class="doc-content" role="region" :aria-label="t('help.modalTitle')">
             <!-- Kapitel 1 -->
             <section v-show="activeHelpSection === 'sec-1'" class="doc-section">
-              <div class="doc-crumb">Kapitel 1 · Architektur</div>
-              <h4>1. Philosophie & Architektur: Datensouveränität (Local-First)</h4>
-              <p class="modal-text">
-                Alexis folgt dem Prinzip <strong>Zero-Config Local-First</strong> und trennt strikt zwischen dem schreibgeschützten Server und Ihrem privaten Gerätespeicher:
-              </p>
-              <div class="doc-callout">
-                <strong>Zentrales Sicherheits- und Architekturversprechen:</strong>
-                Kein Lernender benötigt einen Account, und keine persönlichen Lernstatistiken verlassen jemals Ihr Gerät.
-              </div>
-              <ul class="help-list">
-                <li><strong>Use Case 1 — Reiner Online-Betrieb im Browser (Server-Ansicht):</strong> Du übst direkt im Browser mit dem vorgegebenen, kuratierten Standard-Wortschatz vom Server (Stammdaten schreibgeschützt; Prüf- und Editierfunktionen am Wortschatz ausgeschaltet). Dein persönlicher Lernfortschritt (Leitner-Boxen 1–5) und deine Notizen werden lokal in deinem Browser (<code>IndexedDB</code>) gespeichert.</li>
-                <li><strong>Use Case 2 — Installierte Web-App (PWA) für Offline-Lernen &amp; individuelle Anpassungen:</strong> Du installierst Alexis aus dem Browser heraus als App-Fenster und kannst komplett offline lernen. Für diesen individuellen Datensatz sind Online-Prüfung, Einzelwort-Editor und TSV-Import lokal in <code>IndexedDB</code> freigeschaltet; offizielle Updates überschreiben deine Änderungen nicht <em>(regelmässiges <code>.json</code>-Backup empfohlen)</em>.</li>
-                <li><strong>Use Case 3 — Desktop-Applikation (macOS, Windows, Linux) für dauerhafte Eigenbestände:</strong> Du lädst und installierst die eigenständige <a :href="GITHUB_RELEASES_URL" target="_blank" rel="noopener noreferrer" class="dict-link">Desktop-App</a>. Sie speichert alle Daten, Korrekturen und eigene Wortlisten (<code>.tsv</code>) dauerhaft in einer lokalen <code>SQLite</code>-Datenbank auf der Festplatte.</li>
-                <li><strong>Der Server als schreibgeschützte Basis (Read-Only):</strong> Die auf <code>docs.birchville.org/alexis/</code> bereitgestellte Web-App liefert den Programmcode und die kuratierten Kern-Wörterbücher (<em>Hindi bolo</em>, <em>Sanskritkurs Alois Payer</em>). Da GitHub Pages ein rein statischer Webserver ohne Schreib-API ist, kann kein externer Nutzer Dateien auf dem Server verändern. In der Server-Ansicht bleibt der Wortschatz schreibgeschützt; offizielle Korpora pflegt der Repository-Inhaber über die lokale Redaktions-Pipeline.</li>
-                <li><strong>100 % lokale Datenhaltung:</strong> Lernstände, Box-Zuordnungen und Fälligkeitsdaten werden ausschliesslich lokal im Browser (<code>IndexedDB</code> / <code>localStorage</code>) bzw. in der Desktop-App (<code>SQLite</code>) gespeichert. Es findet keinerlei Upload persönlicher Lerndaten auf einen Server statt.</li>
-                <li><strong>Automatische App-Updates ohne Datenverlust:</strong> Bei Internetverbindung aktualisiert die PWA im Hintergrund automatisch den Programmcode und neue Lektionen der Basis-Korpora. Ihre lokalen Lernfortschritte bleiben davon unberührt erhalten.</li>
-                <li><strong>Souveräner Export:</strong> Sie können einzelne Lektionen oder gefilterte Auswahlen jederzeit über <em>„📥 TSV exportieren“</em> als saubere Textdatei für eigene Notizen oder zur Weitergabe sichern.</li>
-              </ul>
+              <template v-if="locale === 'en'">
+                <div class="doc-crumb">Chapter 1 · Architecture</div>
+                <h4>1. Philosophy & Architecture: Data Sovereignty (Local-First)</h4>
+                <p class="modal-text">
+                  Alexis follows the <strong>Zero-Config Local-First</strong> principle and cleanly separates the read-only server from your private device storage:
+                </p>
+                <div class="doc-callout">
+                  <strong>Core Security & Privacy Guarantee:</strong>
+                  No learner needs an account, and no personal study statistics ever leave your device.
+                </div>
+                <ul class="help-list">
+                  <li><strong>Use Case 1 — Browser Server View:</strong> Practice directly online with the curated reference vocabulary (master data read-only; editing and audit tools disabled). Your Leitner progress (Boxes 1–5) and notes are stored locally in browser <code>IndexedDB</code>.</li>
+                  <li><strong>Use Case 2 — Installed Web App (PWA) for Offline Study & Custom Edits:</strong> Install Alexis from your browser for complete offline access. Online dictionary audit, single-word editor, custom corpora, and TSV import are unlocked locally in <code>IndexedDB</code>; app updates do not overwrite your edits <em>(regular <code>.json</code> backups recommended)</em>.</li>
+                  <li><strong>Use Case 3 — Desktop App (macOS, Windows, Linux):</strong> Install the standalone <a :href="GITHUB_RELEASES_URL" target="_blank" rel="noopener noreferrer" class="dict-link">Desktop App</a> to keep all corpora, edits, and TSV imports permanently in a local <code>SQLite</code> database on disk.</li>
+                  <li><strong>Read-Only Static Web Origin:</strong> The hosted web app on <code>docs.birchville.org/alexis/</code> serves static code and canonical starter corpora only; no external user can mutate server files.</li>
+                  <li><strong>100% Local Persistence:</strong> Study progress, intervals, and personal notes remain exclusively on your device with zero server uploads.</li>
+                  <li><strong>Seamless App Updates:</strong> Connected PWAs update code and canonical lessons automatically while preserving personal study progress.</li>
+                  <li><strong>Sovereign Export:</strong> Export any filtered selection or lesson anytime as clean UTF-8 <code>.tsv</code> or full <code>.json</code> backup.</li>
+                </ul>
+              </template>
+              <template v-else>
+                <div class="doc-crumb">Kapitel 1 · Architektur</div>
+                <h4>1. Philosophie & Architektur: Datensouveränität (Local-First)</h4>
+                <p class="modal-text">
+                  Alexis folgt dem Prinzip <strong>Zero-Config Local-First</strong> und trennt strikt zwischen dem schreibgeschützten Server und Ihrem privaten Gerätespeicher:
+                </p>
+                <div class="doc-callout">
+                  <strong>Zentrales Sicherheits- und Architekturversprechen:</strong>
+                  Kein Lernender benötigt einen Account, und keine persönlichen Lernstatistiken verlassen jemals Ihr Gerät.
+                </div>
+                <ul class="help-list">
+                  <li><strong>Use Case 1 — Reiner Online-Betrieb im Browser (Server-Ansicht):</strong> Du übst direkt im Browser mit dem vorgegebenen, kuratierten Standard-Wortschatz vom Server (Stammdaten schreibgeschützt; Prüf- und Editierfunktionen am Wortschatz ausgeschaltet). Dein persönlicher Lernfortschritt (Leitner-Boxen 1–5) und deine Notizen werden lokal in deinem Browser (<code>IndexedDB</code>) gespeichert.</li>
+                  <li><strong>Use Case 2 — Installierte Web-App (PWA) für Offline-Lernen &amp; individuelle Anpassungen:</strong> Du installierst Alexis aus dem Browser heraus als App-Fenster und kannst komplett offline lernen. Für diesen individuellen Datensatz sind Online-Prüfung, Einzelwort-Editor und TSV-Import lokal in <code>IndexedDB</code> freigeschaltet; offizielle Updates überschreiben deine Änderungen nicht <em>(regelmässiges <code>.json</code>-Backup empfohlen)</em>.</li>
+                  <li><strong>Use Case 3 — Desktop-Applikation (macOS, Windows, Linux) für dauerhafte Eigenbestände:</strong> Du lädst und installierst die eigenständige <a :href="GITHUB_RELEASES_URL" target="_blank" rel="noopener noreferrer" class="dict-link">Desktop-App</a>. Sie speichert alle Daten, Korrekturen und eigene Wortlisten (<code>.tsv</code>) dauerhaft in einer lokalen <code>SQLite</code>-Datenbank auf der Festplatte.</li>
+                  <li><strong>Der Server als schreibgeschützte Basis (Read-Only):</strong> Die auf <code>docs.birchville.org/alexis/</code> bereitgestellte Web-App liefert den Programmcode und die kuratierten Kern-Wörterbücher (<em>Hindi bolo</em>, <em>Sanskritkurs Alois Payer</em>, <em>Kantharos</em>). Da GitHub Pages ein rein statischer Webserver ohne Schreib-API ist, kann kein externer Nutzer Dateien auf dem Server verändern.</li>
+                  <li><strong>100 % lokale Datenhaltung:</strong> Lernstände, Box-Zuordnungen und Fälligkeitsdaten werden ausschliesslich lokal im Browser (<code>IndexedDB</code> / <code>localStorage</code>) bzw. in der Desktop-App (<code>SQLite</code>) gespeichert. Es findet keinerlei Upload persönlicher Lerndaten auf einen Server statt.</li>
+                  <li><strong>Automatische App-Updates ohne Datenverlust:</strong> Bei Internetverbindung aktualisiert die PWA im Hintergrund automatisch den Programmcode und neue Lektionen der Basis-Korpora. Ihre lokalen Lernfortschritte bleiben davon unberührt erhalten.</li>
+                  <li><strong>Souveräner Export:</strong> Sie können einzelne Lektionen oder gefilterte Auswahlen jederzeit über <em>„📥 TSV exportieren“</em> als saubere Textdatei für eigene Notizen oder zur Weitergabe sichern.</li>
+                </ul>
+              </template>
 
               <BackupMeccano
                 :summary="lastBackupSummary"
@@ -1017,303 +1203,292 @@
 
             <!-- Kapitel 2 -->
             <section v-show="activeHelpSection === 'sec-2'" class="doc-section">
-              <div class="doc-crumb">Kapitel 2 · Didaktik</div>
-              <h4>2. Das 5-Fächer-Leitner-Prinzip & die 4 Bewertungstasten</h4>
-              <p class="modal-text">
-                Jede neue Vokabel startet in Box 1 und wandert bei Lernerfolg schrittweise in höhere Boxen mit festen, berechenbaren Zeitintervallen:
-              </p>
-              <table class="help-table">
-                <thead>
-                  <tr>
-                    <th>Box</th>
-                    <th>Status</th>
-                    <th>Wiederholung</th>
-                    <th>Funktion</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><strong>Box 1</strong></td>
-                    <td>Neu / Nochmal</td>
-                    <td><strong>1 Tag</strong></td>
-                    <td>Täglich üben, bis der Abruf sitzt.</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Box 2</strong></td>
-                    <td>Erster Lernerfolg</td>
-                    <td><strong>3 Tage</strong></td>
-                    <td>Mindestens einmal richtig gewusst.</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Box 3</strong></td>
-                    <td>Festigung</td>
-                    <td><strong>7 Tage</strong></td>
-                    <td>Übergang ins mittelfristige Gedächtnis.</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Box 4</strong></td>
-                    <td>Vertiefung</td>
-                    <td><strong>14 Tage</strong></td>
-                    <td>Hohe Abrufsicherheit.</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Box 5</strong></td>
-                    <td>Langzeitgedächtnis</td>
-                    <td><strong>30 Tage</strong></td>
-                    <td>Dauerhaft verankert.</td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <p class="modal-text">
-                Die <strong>5-Fächer-Leiste</strong> über den 4 Bewertungstasten markiert die aktuelle Box und zeigt beim Überfahren einer Taste vorab das Zielfach samt Wartezeit.
-              </p>
-
-              <ul class="help-list">
-                <li><strong>Taste 1 (Nochmal):</strong> Die Karte fällt sofort auf <strong>Box 1</strong> zurück (Intervall: 1 Tag).</li>
-                <li><strong>Taste 2 (Schwer):</strong> Die Karte bleibt in der aktuellen Box (Intervall: 1 Tag).</li>
-                <li><strong>Taste 3 (Gut / 2x Leertaste):</strong> Die Karte steigt um <strong>+1 Box auf</strong> (z.B. Box 1 ➔ Box 2: 3 Tage).</li>
-                <li><strong>Taste 4 (Einfach):</strong> Die Karte steigt um <strong>+1 Box auf mit Bonussprung</strong> (z.B. Box 1 ➔ Box 2: 5 Tage).</li>
-              </ul>
+              <template v-if="locale === 'en'">
+                <div class="doc-crumb">Chapter 2 · Pedagogy</div>
+                <h4>2. The 5-Box Leitner System & 4 Rating Keys</h4>
+                <p class="modal-text">
+                  Every new word starts in Box 1 and advances step-by-step across fixed, predictable review intervals:
+                </p>
+                <table class="help-table">
+                  <thead>
+                    <tr>
+                      <th>Box</th>
+                      <th>Status</th>
+                      <th>Interval</th>
+                      <th>Role</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><strong>Box 1</strong></td><td>New / Again</td><td><strong>1 day</strong></td><td>Review daily until recall is solid.</td></tr>
+                    <tr><td><strong>Box 2</strong></td><td>First recall</td><td><strong>3 days</strong></td><td>Recalled correctly at least once.</td></tr>
+                    <tr><td><strong>Box 3</strong></td><td>Consolidation</td><td><strong>7 days</strong></td><td>Transition to medium-term memory.</td></tr>
+                    <tr><td><strong>Box 4</strong></td><td>Deepening</td><td><strong>14 days</strong></td><td>High recall stability.</td></tr>
+                    <tr><td><strong>Box 5</strong></td><td>Long-term memory</td><td><strong>30 days</strong></td><td>Permanently anchored.</td></tr>
+                  </tbody>
+                </table>
+                <p class="modal-text">
+                  The <strong>5-Box Shelf</strong> above the 4 rating buttons highlights the current box and previews the target box + wait time on hover.
+                </p>
+                <ul class="help-list">
+                  <li><strong>Key 1 (Again):</strong> Resets immediately to <strong>Box 1</strong> (interval: 1 day).</li>
+                  <li><strong>Key 2 (Hard):</strong> Keeps card in current box (interval: 1 day).</li>
+                  <li><strong>Key 3 (Good / 2× Space):</strong> Advances by <strong>+1 box</strong> (e.g. Box 1 ➔ Box 2: 3 days).</li>
+                  <li><strong>Key 4 (Easy):</strong> Advances by <strong>+1 box with bonus interval</strong> (e.g. Box 1 ➔ Box 2: 5 days).</li>
+                </ul>
+              </template>
+              <template v-else>
+                <div class="doc-crumb">Kapitel 2 · Didaktik</div>
+                <h4>2. Das 5-Fächer-Leitner-Prinzip & die 4 Bewertungstasten</h4>
+                <p class="modal-text">
+                  Jede neue Vokabel startet in Box 1 und wandert bei Lernerfolg schrittweise in höhere Boxen mit festen, berechenbaren Zeitintervallen:
+                </p>
+                <table class="help-table">
+                  <thead>
+                    <tr>
+                      <th>Box</th>
+                      <th>Status</th>
+                      <th>Wiederholung</th>
+                      <th>Funktion</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><strong>Box 1</strong></td><td>Neu / Nochmal</td><td><strong>1 Tag</strong></td><td>Täglich üben, bis der Abruf sitzt.</td></tr>
+                    <tr><td><strong>Box 2</strong></td><td>Erster Lernerfolg</td><td><strong>3 Tage</strong></td><td>Mindestens einmal richtig gewusst.</td></tr>
+                    <tr><td><strong>Box 3</strong></td><td>Festigung</td><td><strong>7 Tage</strong></td><td>Übergang ins mittelfristige Gedächtnis.</td></tr>
+                    <tr><td><strong>Box 4</strong></td><td>Vertiefung</td><td><strong>14 Tage</strong></td><td>Hohe Abrufsicherheit.</td></tr>
+                    <tr><td><strong>Box 5</strong></td><td>Langzeitgedächtnis</td><td><strong>30 Tage</strong></td><td>Dauerhaft verankert.</td></tr>
+                  </tbody>
+                </table>
+                <p class="modal-text">
+                  Die <strong>5-Fächer-Leiste</strong> über den 4 Bewertungstasten markiert die aktuelle Box und zeigt beim Überfahren einer Taste vorab das Zielfach samt Wartezeit.
+                </p>
+                <ul class="help-list">
+                  <li><strong>Taste 1 (Nochmal):</strong> Die Karte fällt sofort auf <strong>Box 1</strong> zurück (Intervall: 1 Tag).</li>
+                  <li><strong>Taste 2 (Schwer):</strong> Die Karte bleibt in der aktuellen Box (Intervall: 1 Tag).</li>
+                  <li><strong>Taste 3 (Gut / 2x Leertaste):</strong> Die Karte steigt um <strong>+1 Box auf</strong> (z.B. Box 1 ➔ Box 2: 3 Tage).</li>
+                  <li><strong>Taste 4 (Einfach):</strong> Die Karte steigt um <strong>+1 Box auf mit Bonussprung</strong> (z.B. Box 1 ➔ Box 2: 5 Tage).</li>
+                </ul>
+              </template>
             </section>
 
             <!-- Kapitel 3 -->
             <section v-show="activeHelpSection === 'sec-3'" class="doc-section">
-              <div class="doc-crumb">Kapitel 3 · Audio & Phonetik</div>
-              <h4>3. Technische Architektur der Sprachausgabe (Sanskrit-Audio & Web Speech API)</h4>
-              <p class="modal-text">
-                Für die Vertonung der Vokabeln über das Lautsprecher-Symbol oder die Taste <code>v</code> kombiniert Alexis eingebettete Sanskrit-Aufnahmen mit dem <strong>W3C Web Speech API Standard</strong> (<code>window.speechSynthesis</code>):
-              </p>
-              <ul class="help-list">
-                <li><strong>Echtes Sanskrit-Audio (Payer-Korpus, 880 Einträge):</strong> Alle Einträge von <em>Sanskritkurs — Alois Payer</em> nutzen lokal vorgefertigte <code>.m4a</code>-Einzelaufnahmen (<code>public/audio/sa/</code>) mit klassischer Sanskrit-Phonetik (erhaltenes Auslaut-<code>-a</code>, Vokal-<code>ऋ</code>, Aspiraten und Ligaturen).</li>
-                <li><strong>Offline-Verfügbarkeit (Desktop &amp; Mobile-PWA):</strong> In der Tauri-Desktop-App sind alle 880 Audio-Clips direkt gebündelt und funktionieren sofort offline. Im Browser / als installierte PWA (iPhone, iPad, Android) werden die <code>.m4a</code>-Dateien online direkt geladen und lassen sich über <em>Offline / Download</em> mit einem Klick dauerhaft für den Offline-Betrieb im Browser-Cache speichern (~5,7 MB); ohne gespeicherten Cache greift offline der Web-Speech-Fallback.</li>
-                <li><strong>Kein externer Cloud-TTS-Dienst / kein API-Schlüssel:</strong> Weder beim Sanskrit-Audio noch bei der Web Speech API werden Vokabeln an Drittanbieter-Server gesendet; die Web-Speech-Synthese läuft lokal auf dem Gerät.</li>
-                <li><strong>Hindi & eigene Importe (macOS, Windows, Android):</strong> Hindi (<code>Hindi bolo!</code>) sowie per TSV importierte Ergänzungen ohne Audio-Clip nutzen die lokal installierten Systemstimmen (macOS/iOS <strong>„Lekha“</strong> <code>hi-IN</code>, Desktop-Chrome <code>Google हिन्दी</code>, Windows <strong>„Microsoft Swara“</strong> bzw. <strong>„Microsoft Hemant“</strong>, Android Google Speech Synthesis) mit leicht gedrosseltem Tempo (<code>rate = 0.88</code>) und automatischem Web-Speech-Fallback für fehlende oder offline nicht erreichbare Sanskrit-Clips.</li>
-              </ul>
-              <div class="doc-callout">
-                <strong>Referenz & Lizenz (Sanskrit-Sprachsynthese):</strong> Die eingebetteten Sanskrit-Wortaufnahmen wurden lokal mit
-                <a href="https://huggingface.co/ai4bharat/indic-parler-tts" target="_blank" rel="noopener noreferrer" class="dict-link">AI4Bharat / HuggingFace Indic Parler-TTS</a>
-                (Modell <code>ai4bharat/indic-parler-tts</code>, empfohlener Sanskrit-Sprecher <em>Aryan</em>, Lizenz: <strong>Apache-2.0</strong>) generiert.
-              </div>
+              <template v-if="locale === 'en'">
+                <div class="doc-crumb">Chapter 3 · Audio & Phonetics</div>
+                <h4>3. Speech Architecture (Sanskrit Audio & Web Speech API)</h4>
+                <p class="modal-text">
+                  Clicking the speaker icon or pressing <code>v</code> combines bundled Sanskrit recordings with the local <strong>W3C Web Speech API</strong> (<code>window.speechSynthesis</code>):
+                </p>
+                <ul class="help-list">
+                  <li><strong>Curated Sanskrit Audio (Payer Corpus, 880 clips):</strong> All entries of <em>Sanskritkurs — Alois Payer</em> play pre-rendered <code>.m4a</code> clips (<code>public/audio/sa/</code>) with classical Sanskrit phonetics.</li>
+                  <li><strong>Offline Availability (Desktop & PWA):</strong> Bundled offline in Tauri; cacheable in one click (~5.7 MB) via <em>Offline / Download</em> in browser PWAs.</li>
+                  <li><strong>Zero Cloud TTS / Zero API Keys:</strong> No vocabulary data is ever sent to third-party speech servers.</li>
+                  <li><strong>Hindi, Ancient Greek & Custom Imports:</strong> Uses installed OS voices (<code>hi-IN</code> for Hindi, <code>el-GR</code> for Ancient Greek) with <code>rate = 0.88</code>.</li>
+                </ul>
+                <div class="doc-callout">
+                  <strong>Reference & License (Sanskrit TTS):</strong> Curated Sanskrit clips were generated locally with
+                  <a href="https://huggingface.co/ai4bharat/indic-parler-tts" target="_blank" rel="noopener noreferrer" class="dict-link">AI4Bharat Indic Parler-TTS</a>
+                  (speaker <em>Aryan</em>, <strong>Apache-2.0</strong>).
+                </div>
+              </template>
+              <template v-else>
+                <div class="doc-crumb">Kapitel 3 · Audio & Phonetik</div>
+                <h4>3. Technische Architektur der Sprachausgabe (Sanskrit-Audio & Web Speech API)</h4>
+                <p class="modal-text">
+                  Für die Vertonung der Vokabeln über das Lautsprecher-Symbol oder die Taste <code>v</code> kombiniert Alexis eingebettete Sanskrit-Aufnahmen mit dem <strong>W3C Web Speech API Standard</strong> (<code>window.speechSynthesis</code>):
+                </p>
+                <ul class="help-list">
+                  <li><strong>Echtes Sanskrit-Audio (Payer-Korpus, 880 Einträge):</strong> Alle Einträge von <em>Sanskritkurs — Alois Payer</em> nutzen lokal vorgefertigte <code>.m4a</code>-Einzelaufnahmen (<code>public/audio/sa/</code>) mit klassischer Sanskrit-Phonetik (erhaltenes Auslaut-<code>-a</code>, Vokal-<code>ऋ</code>, Aspiraten und Ligaturen).</li>
+                  <li><strong>Offline-Verfügbarkeit (Desktop &amp; Mobile-PWA):</strong> In der Tauri-Desktop-App sind alle 880 Audio-Clips direkt gebündelt und funktionieren sofort offline. Im Browser / als installierte PWA (iPhone, iPad, Android) lassen sie sich über <em>Offline / Download</em> mit einem Klick dauerhaft für den Offline-Betrieb im Browser-Cache speichern (~5,7 MB).</li>
+                  <li><strong>Kein externer Cloud-TTS-Dienst / kein API-Schlüssel:</strong> Weder beim Sanskrit-Audio noch bei der Web Speech API werden Vokabeln an Drittanbieter-Server gesendet.</li>
+                  <li><strong>Hindi, Altgriechisch & eigene Importe:</strong> Nutzen die lokal installierten Systemstimmen (<code>hi-IN</code> bzw. <code>el-GR</code>) mit leicht gedrosseltem Tempo (<code>rate = 0.88</code>).</li>
+                </ul>
+                <div class="doc-callout">
+                  <strong>Referenz & Lizenz (Sanskrit-Sprachsynthese):</strong> Die eingebetteten Sanskrit-Wortaufnahmen wurden lokal mit
+                  <a href="https://huggingface.co/ai4bharat/indic-parler-tts" target="_blank" rel="noopener noreferrer" class="dict-link">AI4Bharat / HuggingFace Indic Parler-TTS</a>
+                  (Modell <code>ai4bharat/indic-parler-tts</code>, Sprecher <em>Aryan</em>, Lizenz: <strong>Apache-2.0</strong>) generiert.
+                </div>
+              </template>
             </section>
 
             <!-- Kapitel 4 -->
             <section v-show="activeHelpSection === 'sec-4'" class="doc-section">
-              <div class="doc-crumb">Kapitel 4 · Arbeitsbereich</div>
-              <h4>4. Vokabel-Explorer & Bidirektionale Umschrift (IAST / HK ⇄ Devanāgarī)</h4>
-              <ul class="help-list">
-                <li><strong>Vokabelliste:</strong> Im Reiter <em>Vokabelliste</em> lässt sich der gesamte Wortschatz nach Band, Lektion, Leitner-Box, Fälligkeit und Wortart filtern, inspizieren (inkl. Deklinations- und Verb-Paradigmen) und per Klick (<em>„▶️ Auswahl üben“</em>) direkt an den Trainer übergeben.</li>
-                <li><strong>Automatische Transliterations-Suche:</strong> Das Suchfeld erkennt Eingaben in Devanāgarī, wissenschaftlicher IAST-Umschrift (<code>kṛṣṇa</code>) und ASCII-basierter Harvard-Kyoto-Notation (<code>kRSNa</code>) gleichzeitig. Über die Schaltfläche <code>अ ⇄ a</code> lässt sich der Suchbegriff direkt zwischen Lateinschrift und Devanāgarī umwandeln.</li>
-              </ul>
+              <template v-if="locale === 'en'">
+                <div class="doc-crumb">Chapter 4 · Workspace</div>
+                <h4>4. Vocabulary Explorer & Bidirectional Transliteration (IAST / HK / Beta Code)</h4>
+                <ul class="help-list">
+                  <li><strong>Vocabulary List:</strong> Filter the entire corpus by volume, lesson, Leitner box, due status, and part of speech, inspect morphology, and launch a focused practice session with one click.</li>
+                  <li><strong>Smart Transliteration Search:</strong> Recognizes native script, academic IAST, Harvard-Kyoto (<code>kRSNa</code>), and Ancient Greek Beta Code (<code>lo/gos</code>) as well as accentless Greek search.</li>
+                </ul>
+              </template>
+              <template v-else>
+                <div class="doc-crumb">Kapitel 4 · Arbeitsbereich</div>
+                <h4>4. Vokabel-Explorer & Bidirektionale Umschrift (IAST / HK / Beta-Code)</h4>
+                <ul class="help-list">
+                  <li><strong>Vokabelliste:</strong> Im Reiter <em>Vokabelliste</em> lässt sich der gesamte Wortschatz nach Band, Lektion, Leitner-Box, Fälligkeit und Wortart filtern, inspizieren und per Klick direkt an den Trainer übergeben.</li>
+                  <li><strong>Automatische Transliterations-Suche:</strong> Das Suchfeld erkennt Eingaben in Devanāgarī, IAST, Harvard-Kyoto (<code>kRSNa</code>) sowie Altgriechisch mit/ohne Akzente oder per Beta-Code (<code>lo/gos</code>) gleichzeitig.</li>
+                </ul>
+              </template>
             </section>
 
             <!-- Kapitel 5 -->
             <section v-show="activeHelpSection === 'sec-5'" class="doc-section">
-              <div class="doc-crumb">Kapitel 5 · Steuerung</div>
-              <h4>5. Pflicht-Geschlechter, Lernrichtung & Sortierung</h4>
-              <p class="modal-text">
-                • <strong>Pflicht-Geschlechter bei Substantiven:</strong> Jedes Substantiv ist mit dem grammatischen Geschlecht gekennzeichnet (<strong>m.</strong> = Maskulinum, <strong>f.</strong> = Femininum, <strong>n.</strong> = Neutrum, <strong>m./f.</strong> = zweigeschlechtlich).<br>
-                • <strong>Umkehrbare Lernrichtung (⇄ / Taste <code>r</code>):</strong> Wechselt jederzeit on-the-fly zwischen <em>Zielsprache ➔ Deutsch</em> und <em>Deutsch ➔ Zielsprache</em>, ohne doppelte Kartensätze anzulegen.<br>
-                • <strong>Sortierung (🔀 / Taste <code>s</code>):</strong> Schaltet zwischen Lehrbuch-Reihenfolge und Zufallsmischung (Shuffle) um.
-              </p>
+              <template v-if="locale === 'en'">
+                <div class="doc-crumb">Chapter 5 · Controls</div>
+                <h4>5. Grammatical Gender, Study Direction & Order</h4>
+                <p class="modal-text">
+                  • <strong>Grammatical Gender Badges:</strong> Nouns carry gender tags (<strong>m.</strong> = Masculine, <strong>f.</strong> = Feminine, <strong>n.</strong> = Neuter, <strong>m./f.</strong> = Common).<br>
+                  • <strong>Reversible Direction (⇄ / key <code>r</code>):</strong> Switch anytime between <em>Target Language ➔ Meaning</em> and <em>Meaning ➔ Target Language</em>.<br>
+                  • <strong>Ordering (🔀 / key <code>s</code>):</strong> Toggle between textbook order and random shuffle.
+                </p>
+              </template>
+              <template v-else>
+                <div class="doc-crumb">Kapitel 5 · Steuerung</div>
+                <h4>5. Pflicht-Geschlechter, Lernrichtung & Sortierung</h4>
+                <p class="modal-text">
+                  • <strong>Pflicht-Geschlechter bei Substantiven:</strong> Jedes Substantiv ist mit dem grammatischen Geschlecht gekennzeichnet (<strong>m.</strong> = Maskulinum, <strong>f.</strong> = Femininum, <strong>n.</strong> = Neutrum, <strong>m./f.</strong> = zweigeschlechtlich).<br>
+                  • <strong>Umkehrbare Lernrichtung (⇄ / Taste <code>r</code>):</strong> Wechselt jederzeit on-the-fly zwischen <em>Zielsprache ➔ Deutsch</em> und <em>Deutsch ➔ Zielsprache</em>, ohne doppelte Kartensätze anzulegen.<br>
+                  • <strong>Sortierung (🔀 / Taste <code>s</code>):</strong> Schaltet zwischen Lehrbuch-Reihenfolge und Zufallsmischung (Shuffle) um.
+                </p>
+              </template>
             </section>
 
             <!-- Kapitel 6 -->
             <section v-show="activeHelpSection === 'sec-6'" class="doc-section">
-              <div class="doc-crumb">Kapitel 6 · Schnellbedienung</div>
-              <h4>6. Tastaturkürzel-Referenz</h4>
-              <table class="help-table">
-                <thead>
-                  <tr>
-                    <th>Taste</th>
-                    <th>Aktion im Trainer</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><code>Leertaste</code> / <code>Enter</code></td>
-                    <td>Karte aufdecken (nach Aufdecken: Schnellbewertung „Gut“ +1 Box)</td>
-                  </tr>
-                  <tr>
-                    <td><code>1</code></td>
-                    <td>Bewertung: <strong>Nochmal</strong> (Rückfall auf Box 1)</td>
-                  </tr>
-                  <tr>
-                    <td><code>2</code></td>
-                    <td>Bewertung: <strong>Schwer</strong> (In aktueller Box belassen)</td>
-                  </tr>
-                  <tr>
-                    <td><code>3</code></td>
-                    <td>Bewertung: <strong>Gut</strong> (+1 Box)</td>
-                  </tr>
-                  <tr>
-                    <td><code>4</code></td>
-                    <td>Bewertung: <strong>Einfach</strong> (+1 Box mit Bonussprung)</td>
-                  </tr>
-                  <tr>
-                    <td><code>v</code></td>
-                    <td><strong>Aussprache anhören</strong> (Web Speech TTS)</td>
-                  </tr>
-                  <tr>
-                    <td><code>r</code></td>
-                    <td><strong>Lernrichtung umkehren</strong> (Zielsprache ⇄ Deutsch)</td>
-                  </tr>
-                  <tr>
-                    <td><code>s</code></td>
-                    <td><strong>Zufall / Shuffle</strong> umschalten</td>
-                  </tr>
-                  <tr>
-                    <td><code>g</code></td>
-                    <td><strong>Grammatik-Drawer</strong> (Deklination/Verben) ein-/ausklappen</td>
-                  </tr>
-                  <tr>
-                    <td><code>u</code> / <code>t</code></td>
-                    <td><strong>Umschrift (IAST)</strong> ein-/ausblenden</td>
-                  </tr>
-                  <tr>
-                    <td><code>n</code></td>
-                    <td><strong>Persönliche Notiz</strong> zur aufgedeckten Karte hinzufügen oder bearbeiten</td>
-                  </tr>
-                </tbody>
-              </table>
+              <template v-if="locale === 'en'">
+                <div class="doc-crumb">Chapter 6 · Shortcuts</div>
+                <h4>6. Keyboard Shortcuts Reference</h4>
+                <table class="help-table">
+                  <thead><tr><th>Key</th><th>Trainer Action</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>Space</code> / <code>Enter</code></td><td>Reveal card (when revealed: rate “Good” +1 box)</td></tr>
+                    <tr><td><code>1</code></td><td>Rate: <strong>Again</strong> (Reset to Box 1)</td></tr>
+                    <tr><td><code>2</code></td><td>Rate: <strong>Hard</strong> (Stay in current box)</td></tr>
+                    <tr><td><code>3</code></td><td>Rate: <strong>Good</strong> (+1 box)</td></tr>
+                    <tr><td><code>4</code></td><td>Rate: <strong>Easy</strong> (+1 box with bonus interval)</td></tr>
+                    <tr><td><code>v</code></td><td><strong>Listen to pronunciation</strong> (Audio / TTS)</td></tr>
+                    <tr><td><code>r</code></td><td><strong>Flip direction</strong> (Target ⇄ Meaning)</td></tr>
+                    <tr><td><code>s</code></td><td><strong>Toggle shuffle</strong></td></tr>
+                    <tr><td><code>g</code></td><td><strong>Toggle grammar drawer</strong> (Declension / Verbs)</td></tr>
+                    <tr><td><code>u</code> / <code>t</code></td><td><strong>Toggle transliteration</strong></td></tr>
+                    <tr><td><code>n</code></td><td><strong>Add / edit personal note</strong> on revealed card</td></tr>
+                  </tbody>
+                </table>
+              </template>
+              <template v-else>
+                <div class="doc-crumb">Kapitel 6 · Schnellbedienung</div>
+                <h4>6. Tastaturkürzel-Referenz</h4>
+                <table class="help-table">
+                  <thead><tr><th>Taste</th><th>Aktion im Trainer</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>Leertaste</code> / <code>Enter</code></td><td>Karte aufdecken (nach Aufdecken: Schnellbewertung „Gut“ +1 Box)</td></tr>
+                    <tr><td><code>1</code></td><td>Bewertung: <strong>Nochmal</strong> (Rückfall auf Box 1)</td></tr>
+                    <tr><td><code>2</code></td><td>Bewertung: <strong>Schwer</strong> (In aktueller Box belassen)</td></tr>
+                    <tr><td><code>3</code></td><td>Bewertung: <strong>Gut</strong> (+1 Box)</td></tr>
+                    <tr><td><code>4</code></td><td>Bewertung: <strong>Einfach</strong> (+1 Box mit Bonussprung)</td></tr>
+                    <tr><td><code>v</code></td><td><strong>Aussprache anhören</strong> (Web Speech TTS)</td></tr>
+                    <tr><td><code>r</code></td><td><strong>Lernrichtung umkehren</strong> (Zielsprache ⇄ Deutsch)</td></tr>
+                    <tr><td><code>s</code></td><td><strong>Zufall / Shuffle</strong> umschalten</td></tr>
+                    <tr><td><code>g</code></td><td><strong>Grammatik-Drawer</strong> (Deklination/Verben) ein-/ausklappen</td></tr>
+                    <tr><td><code>u</code> / <code>t</code></td><td><strong>Umschrift (IAST)</strong> ein-/ausblenden</td></tr>
+                    <tr><td><code>n</code></td><td><strong>Persönliche Notiz</strong> zur aufgedeckten Karte hinzufügen oder bearbeiten</td></tr>
+                  </tbody>
+                </table>
+              </template>
             </section>
 
             <!-- Kapitel 7 -->
             <section v-show="activeHelpSection === 'sec-7'" class="doc-section">
-              <div class="doc-crumb">Kapitel 7 · Datenformate</div>
-              <h4>7. Struktur der TSV-Dateien & Redaktions-Pipeline</h4>
-              <p class="modal-text">
-                In der reinen Server-/Browser-Ansicht sind Einlesen, Prüfung und Editieren am Referenz-Wortschatz ausgeschaltet. In der installierten PWA (<code>IndexedDB</code>) sowie der Desktop-App (<code>SQLite</code>) lassen sich eigene TSV-Dateien importieren und Einträge lokal pflegen. Der Export pro Lektion oder Auswahl als <code>.tsv</code> steht jederzeit zur Verfügung:
-              </p>
-              <table class="help-table">
-                <thead>
-                  <tr>
-                    <th>Spaltenname</th>
-                    <th>Status</th>
-                    <th>Beispiel</th>
-                    <th>Bedeutung / Funktion</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><code>volume</code></td>
-                    <td>Optional</td>
-                    <td><code>hb1</code></td>
-                    <td>Band-Kennung (z.B. <code>hb1</code>, <code>hb2</code>). Legt bei neuen Werten automatisch einen neuen Band an. Default: <code>hb1</code>.</td>
-                  </tr>
-                  <tr>
-                    <td><code>lesson</code></td>
-                    <td>Optional</td>
-                    <td><code>1</code></td>
-                    <td>Lektionsnummer als Ganzzahl (z.B. <code>1</code>, <code>2</code>). Legt bei neuen Werten eine neue Lektion an. Default: <code>1</code>.</td>
-                  </tr>
-                  <tr>
-                    <td><code>native</code></td>
-                    <td><strong>Pflicht</strong></td>
-                    <td><code>किताब</code></td>
-                    <td>Wort in Nativschrift (Devanāgarī). Dient als Primärschlüssel zur automatischen Duplikaterkennung und Bedeutungsverschmelzung.</td>
-                  </tr>
-                  <tr>
-                    <td><code>transliteration</code></td>
-                    <td>Empfohlen</td>
-                    <td><code>kitāb</code></td>
-                    <td>Wissenschaftliche Umschrift (IAST).</td>
-                  </tr>
-                  <tr>
-                    <td><code>pos</code></td>
-                    <td>Empfohlen</td>
-                    <td><code>noun</code></td>
-                    <td>Wortart (z.B. <code>noun</code> für Substantiv, <code>verb</code>, <code>adj</code>, <code>adv</code>, <code>postp</code>, <code>pron</code>).</td>
-                  </tr>
-                  <tr>
-                    <td><code>gender</code></td>
-                    <td><strong>Pflicht für Nomen</strong></td>
-                    <td><code>f</code></td>
-                    <td>Grammatisches Geschlecht: <code>m</code> (Maskulinum), <code>f</code> (Femininum), <code>n</code> (Neutrum), <code>m/f</code> oder <code>-</code> (nicht anwendbar).</td>
-                  </tr>
-                  <tr>
-                    <td><code>meaning_de</code></td>
-                    <td><strong>Pflicht</strong></td>
-                    <td><code>Buch</code></td>
-                    <td>Deutsche Bedeutung bzw. Übersetzung. (Jede Spalte, deren Name <code>meaning</code> enthält, wird akzeptiert).</td>
-                  </tr>
-                  <tr>
-                    <td><code>tags</code></td>
-                    <td>Optional</td>
-                    <td><code>schule;a1</code></td>
-                    <td>Semikolon-getrennte Schlagwörter (<code>tag1;tag2</code>) für Filter und thematische Gruppen.</td>
-                  </tr>
-                  <tr>
-                    <td><code>notes</code></td>
-                    <td>Optional</td>
-                    <td><code>&lt; Arab.; mit ko</code></td>
-                    <td>Freitext-Hinweis (9. Spalte: Etymologie, Rektion oder persönliche Lernnotiz; ohne Tabs/Zeilenumbrüche, kompatibel mit Anki und 8-Spalten-TSVs).</td>
-                  </tr>
-                </tbody>
-              </table>
-              <p class="modal-text">
-                <strong>Musterzeile (Tab-getrennt):</strong><br>
-                <code>hb1&#9;1&#9;किताब&#9;kitāb&#9;noun&#9;f&#9;Buch&#9;schule;a1&#9;&lt; Arab.</code>
-              </p>
+              <template v-if="locale === 'en'">
+                <div class="doc-crumb">Chapter 7 · Data Formats</div>
+                <h4>7. TSV File Structure & Editorial Pipeline</h4>
+                <p class="modal-text">
+                  In read-only browser mode, master data edits and imports are disabled. In installed PWAs (<code>IndexedDB</code>) and the Desktop App (<code>SQLite</code>), custom TSV files can be imported into any corpus:
+                </p>
+                <table class="help-table">
+                  <thead><tr><th>Column</th><th>Status</th><th>Example</th><th>Purpose</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>volume</code></td><td>Optional</td><td><code>hb1</code></td><td>Volume ID (creates new volume if needed).</td></tr>
+                    <tr><td><code>lesson</code></td><td>Optional</td><td><code>1</code></td><td>Lesson number as integer.</td></tr>
+                    <tr><td><code>native</code></td><td><strong>Required</strong></td><td><code>किताब</code></td><td>Lemma in native script (used for duplicate merging).</td></tr>
+                    <tr><td><code>transliteration</code></td><td>Recommended</td><td><code>kitāb</code></td><td>Academic transliteration.</td></tr>
+                    <tr><td><code>pos</code></td><td>Recommended</td><td><code>noun</code></td><td>Part of speech (<code>noun</code>, <code>verb</code>, <code>adj</code>, <code>adv</code>, <code>postp</code>, <code>pron</code>).</td></tr>
+                    <tr><td><code>gender</code></td><td><strong>Required for nouns</strong></td><td><code>f</code></td><td><code>m</code>, <code>f</code>, <code>n</code>, <code>m/f</code>, or <code>-</code>.</td></tr>
+                    <tr><td><code>meaning_de</code></td><td><strong>Required</strong></td><td><code>Buch</code></td><td>Meaning / translation (any header containing <code>meaning</code> works).</td></tr>
+                    <tr><td><code>tags</code></td><td>Optional</td><td><code>school;a1</code></td><td>Semicolon-separated tags.</td></tr>
+                    <tr><td><code>notes</code></td><td>Optional</td><td><code>&lt; Arab.</code></td><td>Etymology, syntax, or study notes (9th column, compatible with 8-column TSV/Anki).</td></tr>
+                  </tbody>
+                </table>
+                <p class="modal-text">
+                  <strong>Sample Row (Tab-separated):</strong><br>
+                  <code>hb1&#9;1&#9;किताब&#9;kitāb&#9;noun&#9;f&#9;Buch&#9;schule;a1&#9;&lt; Arab.</code>
+                </p>
+              </template>
+              <template v-else>
+                <div class="doc-crumb">Kapitel 7 · Datenformate</div>
+                <h4>7. Struktur der TSV-Dateien & Redaktions-Pipeline</h4>
+                <p class="modal-text">
+                  In der reinen Server-/Browser-Ansicht sind Einlesen, Prüfung und Editieren am Referenz-Wortschatz ausgeschaltet. In der installierten PWA (<code>IndexedDB</code>) sowie der Desktop-App (<code>SQLite</code>) lassen sich eigene TSV-Dateien importieren und Einträge lokal pflegen. Der Export pro Lektion oder Auswahl als <code>.tsv</code> steht jederzeit zur Verfügung:
+                </p>
+                <table class="help-table">
+                  <thead><tr><th>Spaltenname</th><th>Status</th><th>Beispiel</th><th>Bedeutung / Funktion</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>volume</code></td><td>Optional</td><td><code>hb1</code></td><td>Band-Kennung (z.B. <code>hb1</code>, <code>hb2</code>). Legt bei neuen Werten automatisch einen neuen Band an.</td></tr>
+                    <tr><td><code>lesson</code></td><td>Optional</td><td><code>1</code></td><td>Lektionsnummer als Ganzzahl (z.B. <code>1</code>, <code>2</code>). Legt bei neuen Werten eine neue Lektion an.</td></tr>
+                    <tr><td><code>native</code></td><td><strong>Pflicht</strong></td><td><code>किताब</code></td><td>Wort in Nativschrift. Dient als Schlüssel zur Duplikaterkennung und Bedeutungsverschmelzung.</td></tr>
+                    <tr><td><code>transliteration</code></td><td>Empfohlen</td><td><code>kitāb</code></td><td>Wissenschaftliche Umschrift (IAST / Latein).</td></tr>
+                    <tr><td><code>pos</code></td><td>Empfohlen</td><td><code>noun</code></td><td>Wortart (z.B. <code>noun</code>, <code>verb</code>, <code>adj</code>, <code>adv</code>, <code>postp</code>, <code>pron</code>).</td></tr>
+                    <tr><td><code>gender</code></td><td><strong>Pflicht für Nomen</strong></td><td><code>f</code></td><td>Grammatisches Geschlecht: <code>m</code>, <code>f</code>, <code>n</code>, <code>m/f</code> oder <code>-</code>.</td></tr>
+                    <tr><td><code>meaning_de</code></td><td><strong>Pflicht</strong></td><td><code>Buch</code></td><td>Bedeutung bzw. Übersetzung (jede Spalte, deren Name <code>meaning</code> enthält, wird akzeptiert).</td></tr>
+                    <tr><td><code>tags</code></td><td>Optional</td><td><code>schule;a1</code></td><td>Semikolon-getrennte Schlagwörter (<code>tag1;tag2</code>).</td></tr>
+                    <tr><td><code>notes</code></td><td>Optional</td><td><code>&lt; Arab.; mit ko</code></td><td>Freitext-Hinweis (9. Spalte: Etymologie, Rektion oder persönliche Lernnotiz).</td></tr>
+                  </tbody>
+                </table>
+                <p class="modal-text">
+                  <strong>Musterzeile (Tab-getrennt):</strong><br>
+                  <code>hb1&#9;1&#9;किताब&#9;kitāb&#9;noun&#9;f&#9;Buch&#9;schule;a1&#9;&lt; Arab.</code>
+                </p>
+              </template>
             </section>
 
             <!-- Kapitel 8 -->
             <section v-show="activeHelpSection === 'sec-8'" class="doc-section">
-              <div class="doc-crumb">Kapitel 8 · Ausblick</div>
-              <h4>8. Usability-Konzept & Roadmap (Vergleich mit Anki)</h4>
-              <table class="help-table">
-                <thead>
-                  <tr>
-                    <th>Aspekt</th>
-                    <th>Klassisch (z.B. Anki)</th>
-                    <th>Alexis-Prinzip</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><strong>Bedienung & Setup</strong></td>
-                    <td>Desktop-Installation, Account-Zwang, Dutzende Schwellenwerte und Optionen (Ease, Steps, Leech).</td>
-                    <td><strong>Zero-Config Local-First:</strong> Sofort im Browser nutzbar, 100% offline-fähig, keine Registrierung.</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Lektionswahl</strong></td>
-                    <td>Starre Deck-Hierarchien; Filtern erfordert komplexe Suchsyntax.</td>
-                    <td><strong>Direkte Multi-Selektion:</strong> Beliebige Bände und Lektionen per Klick auswählen.</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Lernrichtung</strong></td>
-                    <td>Erfordert separate Notiztypen und doppelte Kartendaten.</td>
-                    <td><strong>Dynamische Inversion:</strong> Taste <code>r</code> wechselt die Richtung on-the-fly.</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Philologie & Grammatik</strong></td>
-                    <td>Reiner Freitext; Tabellen müssen manuell gebaut werden.</td>
-                    <td><strong>Automatisierte Paradigmen:</strong> Nativ integrierte Deklinationstabellen, Verbstämme und Ergativ-Regeln.</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Lernlogik</strong></td>
-                    <td>Komplexe Algorithmen mit Gefahr der „Ease Hell“ und Kartenbergen.</td>
-                    <td><strong>5-Boxen-Leitner:</strong> Transparente Intervalle (1, 3, 7, 14, 30 Tage) – stressfrei und berechenbar.</td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <p class="modal-text">
-                <strong>Ausbaustufen (Roadmap):</strong>
-                <br>• <strong>✓ Phase 1: Vokabel-Explorer & Listenansicht (Live):</strong> Gesamtschau aller Vokabeln im Reiter „Vokabelliste“ mit Sofortsuche, Leitner-Box-Filtern, Wortart-Filter, morphologischen Paradigmen und 1-Klick-Lernstart.
-                <br>• <strong>✓ Phase 2: Native Sprachausgabe (TTS - Live):</strong> Audio-Aussprache über die Web Speech API per Taste <code>v</code> sowie Lautsprecher-Buttons auf Lernkarten und im Vokabel-Explorer.
-                <br>• <strong>Phase 3: Session-Recap:</strong> Am Ende einer Sitzung die Fehlkarten mit 1 Klick nochmals festigen.
-                <br>• <strong>Phase 4: Favoriten / Prüfungs-Merkliste (★):</strong> Schwierige Vokabeln markieren und gezielt abfragen.
-                <br>• <strong>Phase 5: Optionales Tastatur-Schrifttraining:</strong> Zuschaltbarer Modus zum aktiven Eintippen.
-              </p>
+              <template v-if="locale === 'en'">
+                <div class="doc-crumb">Chapter 8 · Outlook</div>
+                <h4>8. Usability Concept & Roadmap (vs. Anki)</h4>
+                <table class="help-table">
+                  <thead><tr><th>Aspect</th><th>Classic (e.g. Anki)</th><th>Alexis Approach</th></tr></thead>
+                  <tbody>
+                    <tr><td><strong>Setup</strong></td><td>Account-driven sync, complex ease/step/leech thresholds.</td><td><strong>Zero-Config Local-First:</strong> Instant browser/PWA/Desktop use, 100% offline.</td></tr>
+                    <tr><td><strong>Unit Selection</strong></td><td>Rigid deck trees; filtering requires query syntax.</td><td><strong>Direct Multi-Selection:</strong> Pick any textbooks, volumes, or lessons with one click.</td></tr>
+                    <tr><td><strong>Direction</strong></td><td>Requires duplicate card templates.</td><td><strong>Dynamic Inversion:</strong> Press <code>r</code> to flip direction on the fly.</td></tr>
+                    <tr><td><strong>Philology</strong></td><td>Plain free text; manual tables.</td><td><strong>Built-in Linguistics:</strong> Native paradigms, transliteration converters, and online lexicon integration.</td></tr>
+                    <tr><td><strong>SRS Logic</strong></td><td>Complex algorithms prone to “ease hell”.</td><td><strong>5-Box Leitner:</strong> Transparent intervals (1, 3, 7, 14, 30 days).</td></tr>
+                  </tbody>
+                </table>
+              </template>
+              <template v-else>
+                <div class="doc-crumb">Kapitel 8 · Ausblick</div>
+                <h4>8. Usability-Konzept & Roadmap (Vergleich mit Anki)</h4>
+                <table class="help-table">
+                  <thead><tr><th>Aspekt</th><th>Klassisch (z.B. Anki)</th><th>Alexis-Prinzip</th></tr></thead>
+                  <tbody>
+                    <tr><td><strong>Bedienung & Setup</strong></td><td>Desktop-Installation, Account-Zwang, Dutzende Schwellenwerte (Ease, Steps, Leech).</td><td><strong>Zero-Config Local-First:</strong> Sofort im Browser nutzbar, 100% offline-fähig, keine Registrierung.</td></tr>
+                    <tr><td><strong>Lektionswahl</strong></td><td>Starre Deck-Hierarchien; Filtern erfordert komplexe Suchsyntax.</td><td><strong>Direkte Multi-Selektion:</strong> Beliebige Bände und Lektionen per Klick auswählen.</td></tr>
+                    <tr><td><strong>Lernrichtung</strong></td><td>Erfordert separate Notiztypen und doppelte Kartendaten.</td><td><strong>Dynamische Inversion:</strong> Taste <code>r</code> wechselt die Richtung on-the-fly.</td></tr>
+                    <tr><td><strong>Philologie & Grammatik</strong></td><td>Reiner Freitext; Tabellen müssen manuell gebaut werden.</td><td><strong>Automatisierte Paradigmen:</strong> Nativ integrierte Deklinationstabellen, Verbstämme und Wörterbuch-Hub.</td></tr>
+                    <tr><td><strong>Lernlogik</strong></td><td>Komplexe Algorithmen mit Gefahr der „Ease Hell“.</td><td><strong>5-Boxen-Leitner:</strong> Transparente Intervalle (1, 3, 7, 14, 30 Tage) – stressfrei und berechenbar.</td></tr>
+                  </tbody>
+                </table>
+              </template>
             </section>
 
             <!-- Kapitel 9 -->
             <section v-show="activeHelpSection === 'sec-9'" class="doc-section">
-              <div class="doc-crumb">Kapitel 9 · Updates &amp; Release Notes</div>
-              <h4>9. Programm-Updates &amp; Versionshistorie</h4>
+              <div class="doc-crumb">{{ locale === 'en' ? 'Chapter 9 · Updates & Release Notes' : 'Kapitel 9 · Updates & Release Notes' }}</div>
+              <h4>{{ locale === 'en' ? '9. App Updates & Version History' : '9. Programm-Updates & Versionshistorie' }}</h4>
               <div class="doc-callout">
-                <strong>Installierte Version:</strong> <code>v{{ appVersion }}</code> ·
+                <strong>{{ locale === 'en' ? 'Installed Version:' : 'Installierte Version:' }}</strong> <code>v{{ appVersion }}</code> ·
                 <span>{{ runtimeModeInfo.badge }}</span>
               </div>
               <div v-if="isTauri" class="desktop-update-help-box">
@@ -1325,14 +1500,14 @@
                     @click="runDesktopUpdateCheck(true)"
                     :disabled="desktopUpdateChecking || desktopUpdateInstalling || desktopUpdateInstalled"
                   >
-                    {{ desktopUpdateChecking ? "Prüft..." : "🔄 Nach Updates suchen (Check for Updates...)" }}
+                    {{ desktopUpdateChecking ? t("update.checking") : t("update.checkForUpdatesMenu") }}
                   </button>
                   <button
                     v-if="desktopUpdateInstalled"
                     class="btn-primary"
                     @click="triggerDesktopRelaunch"
                   >
-                    🔄 App jetzt neu starten
+                    {{ t("update.relaunchAppNow") }}
                   </button>
                   <button
                     v-else-if="desktopUpdateInfo?.available"
@@ -1340,12 +1515,17 @@
                     @click="installDesktopUpdate"
                     :disabled="desktopUpdateInstalling"
                   >
-                    {{ desktopUpdateInstalling ? (desktopUpdateProgress !== null ? `Installiert (${desktopUpdateProgress}%)...` : "Installiert...") : `Jetzt auf ${desktopUpdateVersionLabel} aktualisieren` }}
+                    {{ desktopUpdateInstalling ? (desktopUpdateProgress !== null ? t("update.installingPct", { progress: desktopUpdateProgress }) : t("update.installing")) : t("update.updateToVersion", { version: desktopUpdateVersionLabel }) }}
                   </button>
                 </div>
               </div>
               <p v-else class="modal-text">
-                Im Browser und in der installierten PWA werden Updates bei bestehender Internetverbindung automatisch über den Service Worker geladen. Für die Desktop-App sind neue Versionen über die <a :href="GITHUB_RELEASES_URL" target="_blank" rel="noopener noreferrer" class="dict-link">GitHub Releases</a> verfügbar.
+                <template v-if="locale === 'en'">
+                  In browsers and installed PWAs, updates load automatically over the Service Worker when online. For Desktop builds, releases are available on <a :href="GITHUB_RELEASES_URL" target="_blank" rel="noopener noreferrer" class="dict-link">GitHub Releases</a>.
+                </template>
+                <template v-else>
+                  Im Browser und in der installierten PWA werden Updates bei bestehender Internetverbindung automatisch über den Service Worker geladen. Für die Desktop-App sind neue Versionen über die <a :href="GITHUB_RELEASES_URL" target="_blank" rel="noopener noreferrer" class="dict-link">GitHub Releases</a> verfügbar.
+                </template>
               </p>
 
               <h5>Release Notes</h5>
@@ -1371,7 +1551,7 @@
     <div v-if="showInstallModal" class="modal-backdrop" @click.self="showInstallModal = false">
       <div class="modal-box install-modal">
         <div class="modal-header">
-          <h3>Offline-Nutzung & Datendownload</h3>
+          <h3>{{ t("offline.modalTitle") }}</h3>
           <button class="modal-close-btn" @click="showInstallModal = false">✕</button>
         </div>
         <div class="modal-body">
@@ -1384,7 +1564,7 @@
           </div>
 
           <div v-if="isTauri" class="desktop-update-modal-box">
-            <h4>Desktop-App Updates (Tauri)</h4>
+            <h4>{{ t("offline.desktopUpdates") }}</h4>
             <p class="modal-text" v-if="desktopUpdateNotice">{{ desktopUpdateNotice }}</p>
             <p class="modal-text desktop-update-error" v-if="desktopUpdateError">⚠ {{ desktopUpdateError }}</p>
             <div class="modal-btn-row">
@@ -1393,14 +1573,14 @@
                 @click="runDesktopUpdateCheck(true)"
                 :disabled="desktopUpdateChecking || desktopUpdateInstalling || desktopUpdateInstalled"
               >
-                {{ desktopUpdateChecking ? "Prüft..." : "🔄 Nach Updates suchen" }}
+                {{ desktopUpdateChecking ? t("update.checking") : t("update.checkForUpdates") }}
               </button>
               <button
                 v-if="desktopUpdateInstalled"
                 class="btn-primary"
                 @click="triggerDesktopRelaunch"
               >
-                🔄 App jetzt neu starten
+                {{ t("update.relaunchAppNow") }}
               </button>
               <button
                 v-else-if="desktopUpdateInfo?.available"
@@ -1408,17 +1588,27 @@
                 @click="installDesktopUpdate"
                 :disabled="desktopUpdateInstalling"
               >
-                {{ desktopUpdateInstalling ? (desktopUpdateProgress !== null ? `Installiert (${desktopUpdateProgress}%)...` : "Installiert...") : `Jetzt auf ${desktopUpdateVersionLabel} aktualisieren` }}
+                {{ desktopUpdateInstalling ? (desktopUpdateProgress !== null ? t("update.installingPct", { progress: desktopUpdateProgress }) : t("update.installing")) : t("update.updateToVersion", { version: desktopUpdateVersionLabel }) }}
               </button>
             </div>
           </div>
 
-          <h4>1. Welcher Modus passt zu meinem Anwendungsfall? (3 Use Cases)</h4>
-          <p class="modal-text">
-            <strong>Use Case 1 — Reiner Online-Betrieb im Browser (Server-Ansicht):</strong> Du übst online mit dem kuratierten Referenz-Wortschatz (Stammdaten schreibgeschützt; Wortschatz-Prüfung und -Editor ausgeschaltet); dein Lernfortschritt (Boxen 1–5) und persönliche Notizen liegen lokal in <code>IndexedDB</code>.
-            <br><strong>Use Case 2 — Installierte Web-App (PWA) für Offline-Lernen &amp; individuelle Anpassungen:</strong> App-Fenster für kompletten Offline-Betrieb; Online-Wörterbuchprüfung, Einzelwort-Editor und TSV-Import sind lokal in <code>IndexedDB</code> freigeschaltet und bleiben bei App-Updates erhalten <em>(regelmässiges <code>.json</code>-Backup empfohlen)</em>.
-            <br><strong>Use Case 3 — Desktop-Applikation (macOS, Windows, Linux) für dauerhafte Eigenbestände:</strong> Offline-Betrieb mit lokaler <code>SQLite</code>-Datenbank für dauerhafte Korrekturen, eigene TSV-Importe und unbegrenzte Offline-Wörterbücher.
-          </p>
+          <template v-if="locale === 'en'">
+            <h4>1. Choosing the right mode (3 Use Cases)</h4>
+            <p class="modal-text">
+              <strong>Use Case 1 — Browser Server View:</strong> Study online with curated reference corpora (editing/auditing disabled); Leitner state and notes stay in local <code>IndexedDB</code>.
+              <br><strong>Use Case 2 — Installed Web App (PWA):</strong> Full offline use; online audit, word editor, custom corpora, and TSV import are enabled in <code>IndexedDB</code> and survive app updates <em>(regular <code>.json</code> backup recommended)</em>.
+              <br><strong>Use Case 3 — Desktop App (macOS, Windows, Linux):</strong> Offline-first local <code>SQLite</code> database for permanent custom corpora and edits.
+            </p>
+          </template>
+          <template v-else>
+            <h4>1. Welcher Modus passt zu meinem Anwendungsfall? (3 Use Cases)</h4>
+            <p class="modal-text">
+              <strong>Use Case 1 — Reiner Online-Betrieb im Browser (Server-Ansicht):</strong> Du übst online mit dem kuratierten Referenz-Wortschatz (Stammdaten schreibgeschützt; Wortschatz-Prüfung und -Editor ausgeschaltet); dein Lernfortschritt (Boxen 1–5) und persönliche Notizen liegen lokal in <code>IndexedDB</code>.
+              <br><strong>Use Case 2 — Installierte Web-App (PWA) für Offline-Lernen &amp; individuelle Anpassungen:</strong> App-Fenster für kompletten Offline-Betrieb; Online-Wörterbuchprüfung, Einzelwort-Editor und TSV-Import sind lokal in <code>IndexedDB</code> freigeschaltet und bleiben bei App-Updates erhalten <em>(regelmässiges <code>.json</code>-Backup empfohlen)</em>.
+              <br><strong>Use Case 3 — Desktop-Applikation (macOS, Windows, Linux) für dauerhafte Eigenbestände:</strong> Offline-Betrieb mit lokaler <code>SQLite</code>-Datenbank für dauerhafte Korrekturen, eigene TSV-Importe und unbegrenzte Offline-Wörterbücher.
+            </p>
+          </template>
           <div v-if="!isTauri" class="modal-btn-row">
             <a
               :href="GITHUB_RELEASES_URL"
@@ -1426,29 +1616,41 @@
               rel="noopener noreferrer"
               class="btn-outline download-btn"
             >
-              🖥️ Desktop-App herunterladen (macOS / Windows / Linux)
+              {{ t("offline.downloadDesktopBtn") }}
             </a>
           </div>
 
-          <h4>2. Als Browser-PWA installieren</h4>
+          <h4>{{ locale === 'en' ? '2. Install as Browser PWA' : '2. Als Browser-PWA installieren' }}</h4>
           <p class="modal-text" v-if="deferredInstallPrompt">
-            Klicke unten, um Alexis als eigenständige Desktop- oder Mobil-App zu installieren:
+            {{ locale === 'en' ? 'Click below to install Alexis as a standalone desktop or mobile app:' : 'Klicke unten, um Alexis als eigenständige Desktop- oder Mobil-App zu installieren:' }}
           </p>
           <p class="modal-text" v-else>
-            Alexis kann als Progressive Web App (PWA) direkt zum Desktop oder Home-Bildschirm hinzugefügt werden:
-            <br>• <strong>Chrome / Edge:</strong> Klicke rechts oben in der Adressleiste auf das Installations-Icon.
-            <br>• <strong>Safari (iOS / macOS):</strong> Im Menü auf <em>„Teilen“</em> -> <em>„Zum Home-Bildschirm hinzufügen“</em> bzw. <em>„Zum Dock hinzufügen“</em>.
+            <template v-if="locale === 'en'">
+              Alexis can be installed as a Progressive Web App (PWA) directly onto your Desktop or Home Screen:
+              <br>• <strong>Chrome / Edge:</strong> Click the install icon in the right side of the address bar.
+              <br>• <strong>Safari (iOS / macOS):</strong> Open the Share menu -> <em>“Add to Home Screen”</em> or <em>“Add to Dock”</em>.
+            </template>
+            <template v-else>
+              Alexis kann als Progressive Web App (PWA) direkt zum Desktop oder Home-Bildschirm hinzugefügt werden:
+              <br>• <strong>Chrome / Edge:</strong> Klicke rechts oben in der Adressleiste auf das Installations-Icon.
+              <br>• <strong>Safari (iOS / macOS):</strong> Im Menü auf <em>„Teilen“</em> -> <em>„Zum Home-Bildschirm hinzufügen“</em> bzw. <em>„Zum Dock hinzufügen“</em>.
+            </template>
           </p>
           <div v-if="deferredInstallPrompt" class="modal-btn-row">
             <button class="btn-primary" @click="triggerPwaInstall">
-              📥 Jetzt als App installieren
+              {{ t("offline.installPwaBtn") }}
             </button>
           </div>
 
           <div v-if="!isTauri && audioCacheStatus.supported" class="pwa-audio-cache-box">
-            <h4>Sanskrit-Audio offline speichern (PWA)</h4>
+            <h4>{{ t("offline.audioCacheTitle") }}</h4>
             <p class="modal-text">
-              Status: <strong>{{ audioCacheStatus.cached }} / {{ audioCacheStatus.total }}</strong> Sanskrit-Wortaufnahmen (<code>~5,7 MB</code>) offline zwischengespeichert.
+              <template v-if="locale === 'en'">
+                Status: <strong>{{ audioCacheStatus.cached }} / {{ audioCacheStatus.total }}</strong> Sanskrit audio clips (<code>~5.7 MB</code>) cached offline.
+              </template>
+              <template v-else>
+                Status: <strong>{{ audioCacheStatus.cached }} / {{ audioCacheStatus.total }}</strong> Sanskrit-Wortaufnahmen (<code>~5,7 MB</code>) offline zwischengespeichert.
+              </template>
             </p>
             <p class="modal-text pwa-audio-notice" v-if="audioCacheNotice">{{ audioCacheNotice }}</p>
             <div class="modal-btn-row pwa-audio-actions">
@@ -1457,31 +1659,31 @@
                 class="btn-outline"
                 @click="downloadAllSanskritAudio"
               >
-                {{ audioCacheStatus.cached >= audioCacheStatus.total ? "🔄 Audio-Cache prüfen" : "📥 Sanskrit-Audio offline speichern (~5,7 MB)" }}
+                {{ audioCacheStatus.cached >= audioCacheStatus.total ? t("offline.audioCacheCheck") : t("offline.audioCacheSave") }}
               </button>
               <button
                 v-else
                 class="btn-outline"
                 @click="cancelSanskritAudioDownload"
               >
-                ⏹️ Lädt… ({{ audioCacheStatus.cached }} / {{ audioCacheStatus.total }}) — Abbrechen
+                {{ t("offline.audioCacheCancel", { cached: audioCacheStatus.cached, total: audioCacheStatus.total }) }}
               </button>
               <button
                 v-if="audioCacheStatus.cached > 0 && !audioCaching"
                 class="btn-outline"
                 @click="removeSanskritAudioCache"
               >
-                🗑️ Cache leeren
+                {{ t("offline.audioCacheClear") }}
               </button>
             </div>
           </div>
 
-          <h4>3. Lokale Vokabeldaten &amp; Backups</h4>
+          <h4>{{ locale === 'en' ? '3. Local Vocabulary Data & Backups' : '3. Lokale Vokabeldaten & Backups' }}</h4>
           <p class="modal-text">
-            Sichere deinen persönlichen Lernstand (inkl. Notizen und lokaler Anpassungen) oder exportiere das aktive Korpus:
+            {{ locale === 'en' ? 'Save your personal study progress (including notes and custom edits) or export the active corpus:' : 'Sichere deinen persönlichen Lernstand (inkl. Notizen und lokaler Anpassungen) oder exportiere das aktive Korpus:' }}
           </p>
           <BackupMeccano
-            title="Backup-Status"
+            :title="t('backup.statusTitle')"
             :summary="lastBackupSummary"
             :notice="backupStatusNotice"
             :error="backupStatusError"
@@ -1491,13 +1693,87 @@
           >
             <template #extra-actions>
               <button class="btn-outline download-btn" @click="downloadActiveCorpus">
-                💾 Vokabeldatei herunterladen ({{ selectedCorpusId }}.json)
+                {{ t("offline.downloadActiveCorpus", { corpus: selectedCorpusId }) }}
               </button>
               <button class="btn-outline download-btn" @click="exportSelectedLessonsTSV">
-                📥 Aktuelle Auswahl als TSV exportieren (.tsv)
+                {{ t("offline.exportSelectionTsv") }}
               </button>
             </template>
           </BackupMeccano>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create Custom Corpus Modal -->
+    <div v-if="showCreateCorpusModal" class="modal-backdrop" @click.self="showCreateCorpusModal = false">
+      <div class="modal-box install-modal">
+        <div class="modal-header">
+          <h3>{{ t("createCorpus.title") }}</h3>
+          <button class="modal-close-btn" @click="showCreateCorpusModal = false">✕</button>
+        </div>
+        <div class="modal-body">
+          <p v-if="createCorpusError" class="modal-text desktop-update-error">⚠ {{ createCorpusError }}</p>
+          <div class="create-corpus-form">
+            <label class="form-field">
+              <span>{{ t("createCorpus.langLabel") }}</span>
+              <select v-model="newCorpusLangCode" class="form-input">
+                <option
+                  v-for="prof in languageProfiles"
+                  :key="prof.code"
+                  :value="prof.code"
+                >
+                  {{ prof.label }} ({{ prof.code.toUpperCase() }} · {{ prof.script }})
+                </option>
+              </select>
+            </label>
+            <label class="form-field">
+              <span>{{ t("createCorpus.titleLabel") }}</span>
+              <input
+                v-model="newCorpusTitle"
+                type="text"
+                class="form-input"
+                :placeholder="t('createCorpus.titlePlaceholder')"
+                @keyup.enter="submitCreateCorpus"
+              />
+            </label>
+            <label class="form-field">
+              <span>{{ t("createCorpus.volumeLabel") }}</span>
+              <input
+                v-model="newCorpusVolumeTitle"
+                type="text"
+                class="form-input"
+                :placeholder="t('createCorpus.volumePlaceholder')"
+                @keyup.enter="submitCreateCorpus"
+              />
+            </label>
+            <label class="form-field">
+              <span>{{ t("createCorpus.descLabel") }}</span>
+              <input
+                v-model="newCorpusDescription"
+                type="text"
+                class="form-input"
+                :placeholder="t('createCorpus.descPlaceholder')"
+                @keyup.enter="submitCreateCorpus"
+              />
+            </label>
+          </div>
+          <div class="modal-btn-row">
+            <button
+              type="button"
+              class="btn-primary"
+              :disabled="creatingCorpus"
+              @click="submitCreateCorpus"
+            >
+              {{ creatingCorpus ? t("createCorpus.creating") : t("createCorpus.submitBtn") }}
+            </button>
+            <button
+              type="button"
+              class="btn-outline"
+              @click="showCreateCorpusModal = false"
+            >
+              {{ t("common.cancel") }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1514,12 +1790,45 @@ import {
   shallowRef,
   watch,
 } from "vue";
-import releaseNotesRaw from "../docs/release-notes.md?raw";
 import pkg from "../package.json";
 import BackupMeccano from "./components/BackupMeccano.vue";
 import VocabularyExplorer from "./components/VocabularyExplorer.vue";
-import { HindiDictionaryProvider } from "./providers/hindiDictionary";
-import { MonierWilliamsProvider } from "./providers/monierWilliams";
+import {
+  type LanguageInputMode,
+  getLanguageLabel,
+  getLanguageProfile,
+  listLanguageProfiles,
+} from "./config/languages";
+import {
+  localizeCorpusDescription,
+  localizeCorpusTitle,
+  localizeLessonTitle,
+  localizeVolumeLevel,
+  localizeVolumeTitle,
+  useI18n,
+} from "./i18n";
+import { iastToSlp1 } from "./providers/monierWilliams";
+import { getDictionaryProvider } from "./providers/registry";
+import {
+  type DictionaryLinkTemplate,
+  type DictionaryQueryTokens,
+  dictionaryLinksVersion,
+  getDictionaryLinkTemplates,
+  getExampleTokensForLang,
+  getPlaceholdersForLang,
+  hasCustomDictionaryLinks,
+  isValidDictionaryUrlTemplate,
+  renderDictionaryUrl,
+  resetDictionaryLinkTemplates,
+  saveDictionaryLinkTemplates,
+} from "./services/dictionaryLinks";
+import {
+  betaCodeToGreek,
+  containsGreek,
+  greekToBetaCode,
+  greekToLatinTranslit,
+  stripGreekDiacritics,
+} from "./services/greekTransliteration";
 import {
   type HindiNounDeclension,
   type HindiVerbParadigm,
@@ -1537,14 +1846,21 @@ import {
 } from "./services/speech";
 import {
   type LastBackupMeta,
+  downloadBlob,
   downloadTSV,
+  isCanonicalCorpus,
   isTauriEnvironment,
   storage,
 } from "./services/storage";
 import {
   containsDevanagari,
+  devanagariHindiToIastSync,
+  devanagariToIastSync,
+  hkToIast,
+  iastToDevanagariSync,
+  iastToHk,
+  isHarvardKyotoInput,
   normalizeHindiDevanagariFromRoman,
-  toggleTransliteration,
 } from "./services/transliteration";
 import {
   type AppUpdateInfo,
@@ -1563,7 +1879,8 @@ import type {
   VolumeData,
 } from "./types";
 
-// Theme & Environment
+// Theme, i18n & Environment
+const { locale, t, toggleLocale } = useI18n();
 const isTauri = ref(isTauriEnvironment());
 const isLocalHost =
   typeof window !== "undefined" &&
@@ -1594,49 +1911,43 @@ const canEditCorpora = computed(
 const runtimeModeInfo = computed(() => {
   if (isTauri.value) {
     return {
-      badge: "Desktop-App · SQLite (Read-Write)",
-      title: "100% Offline-fähig als Desktop-App (Tauri)",
-      detail:
-        "Vokabeln und Lernstände liegen dauerhaft in einer lokalen SQLite-Datenbank. Eigene TSV-Wortlisten und Korrekturen werden dauerhaft lokal gespeichert.",
+      badge: t("runtime.tauri.badge"),
+      title: t("runtime.tauri.title"),
+      detail: t("runtime.tauri.detail"),
     };
   }
   if (isReviewMode && !forceReadOnly) {
     return {
-      badge: "Gutachter-Modus · Delta-Export (?review=1)",
-      title: "Externer Fachreview-Modus (Lokaler Zwischenspeicher)",
-      detail:
-        "Änderungen werden lokal im Browser vorgemerkt (Server bleibt unverändert) und können als kompaktes Korrektur-Delta (.json) exportiert werden.",
+      badge: t("runtime.review.badge"),
+      title: t("runtime.review.title"),
+      detail: t("runtime.review.detail"),
     };
   }
   if (isLocalHost && !forceReadOnly) {
     if (import.meta.env.DEV) {
       return {
-        badge: "Lokaler Redaktionsmodus · Git-Sync (Read-Write)",
-        title: "Lokaler Entwicklungs-/Redaktionsmodus",
-        detail:
-          "Änderungen über Einzelwort-Editor, Online-Prüfung und TSV-Import schreiben auf localhost direkt in data/corpora/*.json für das nächste Git-Release.",
+        badge: t("runtime.dev.badge"),
+        title: t("runtime.dev.title"),
+        detail: t("runtime.dev.detail"),
       };
     }
     return {
-      badge: "Lokale Vorschau · IndexedDB (Read-Write)",
-      title: "Lokale Produktionsvorschau",
-      detail:
-        "Produktionsvorschau ohne Vite-Dev-Git-Sync: Änderungen werden lokal in IndexedDB gespeichert.",
+      badge: t("runtime.preview.badge"),
+      title: t("runtime.preview.title"),
+      detail: t("runtime.preview.detail"),
     };
   }
   if (isStandalonePwa.value && !forceReadOnly) {
     return {
-      badge: "PWA · Lokal editierbar (IndexedDB)",
-      title: "100% Offline-fähig als installierte PWA",
-      detail:
-        "Für deinen individuellen PWA-Datensatz sind Online-Prüfung, Einzelwort-Editor und TSV-Import lokal in IndexedDB freigeschaltet. Bitte regelmässig ein JSON-Backup sichern.",
+      badge: t("runtime.pwa.badge"),
+      title: t("runtime.pwa.title"),
+      detail: t("runtime.pwa.detail"),
     };
   }
   return {
-    badge: "Server-Ansicht · Referenzwortschatz (Read-Only)",
-    title: "Online-Referenzmodus im Browser",
-    detail:
-      "Prüf- und Editierfunktionen am Wortschatz sind in der Server-Ansicht ausgeschaltet. Für individuelle, lokal editierbare Datensätze bitte Alexis als PWA installieren oder die Desktop-App nutzen.",
+    badge: t("runtime.readonly.badge"),
+    title: t("runtime.readonly.title"),
+    detail: t("runtime.readonly.detail"),
   };
 });
 const currentTheme = ref<"light" | "dark">("light");
@@ -1650,9 +1961,10 @@ const lastBackupSummary = computed(() => {
   const meta = lastBackupMeta.value;
   if (!meta) return null;
   const dateObj = new Date(meta.timestamp);
+  const dateFmt = locale.value === "en" ? "en-GB" : "de-DE";
   const dateLabel = Number.isNaN(dateObj.getTime())
     ? meta.timestamp
-    : dateObj.toLocaleString("de-DE", {
+    : dateObj.toLocaleString(dateFmt, {
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
@@ -1662,12 +1974,14 @@ const lastBackupSummary = computed(() => {
   const daysAgo = Number.isNaN(dateObj.getTime())
     ? 0
     : Math.max(0, Math.floor((Date.now() - dateObj.getTime()) / 86_400_000));
-  const parts = [`${meta.studyEntriesCount} Lernstände`];
+  const parts = [t("backup.studyCount", { count: meta.studyEntriesCount })];
   if (meta.overridesCount > 0) {
-    parts.push(`${meta.overridesCount} Anpassungen`);
+    parts.push(t("backup.overridesCount", { count: meta.overridesCount }));
   }
   if (meta.customEntriesCount > 0) {
-    parts.push(`${meta.customEntriesCount} eigene Einträge`);
+    parts.push(
+      t("backup.customEntriesCount", { count: meta.customEntriesCount }),
+    );
   }
   return {
     dateLabel,
@@ -1683,13 +1997,43 @@ type Tab = "trainer" | "explorer" | "corpora" | "dictionary" | "stats";
 const currentTab = ref<Tab>("trainer");
 
 // Corpora & Gliederung State
+const languageProfiles = computed(() => listLanguageProfiles(locale.value));
 const corporaList = ref<CorpusMeta[]>([]);
+const selectedLangFilter = ref<string>("all");
 const selectedCorpusId = ref<string>("hindi-bolo");
 const volumesList = ref<VolumeData[]>([]);
 const selectedVolumeIds = ref<string[]>(["hb1"]);
 const lessonsList = ref<LessonData[]>([]);
 const selectedLessonIds = ref<string[]>([]);
 const dueOnly = ref(true);
+
+const corporaLanguages = computed(() => {
+  const counts = new Map<string, number>();
+  for (const corp of corporaList.value) {
+    const code = corp.lang_code.toLowerCase().trim();
+    counts.set(code, (counts.get(code) ?? 0) + 1);
+  }
+  return Array.from(counts.entries()).map(([code, count]) => ({
+    code,
+    label: getLanguageLabel(code, locale.value),
+    count,
+  }));
+});
+
+const filteredCorporaList = computed(() => {
+  if (selectedLangFilter.value === "all") return corporaList.value;
+  return corporaList.value.filter(
+    (c) => c.lang_code.toLowerCase().trim() === selectedLangFilter.value,
+  );
+});
+
+const showCreateCorpusModal = ref(false);
+const newCorpusLangCode = ref("grc");
+const newCorpusTitle = ref("");
+const newCorpusVolumeTitle = ref("Band 1");
+const newCorpusDescription = ref("");
+const createCorpusError = ref("");
+const creatingCorpus = ref(false);
 
 const filteredLessons = computed(() => {
   let list = lessonsList.value.filter((l) => (l.entry_count ?? 0) > 0);
@@ -1701,7 +2045,7 @@ const filteredLessons = computed(() => {
 
 function getVolumeTitle(volId: string): string {
   const v = volumesList.value.find((vol) => vol.id === volId);
-  return v ? v.title : volId;
+  return v ? localizeVolumeTitle(v, locale.value) : volId;
 }
 
 // Study Session Queue State
@@ -1722,17 +2066,15 @@ const studyDirection = ref<StudyDirection>(
 
 const targetLangLabel = computed(() => {
   const corp = corporaList.value.find((c) => c.id === selectedCorpusId.value);
-  if (!corp) return "Hindi";
-  if (corp.lang_code === "hi") return "Hindi";
-  if (corp.lang_code === "sa") return "Sanskrit";
-  return corp.title;
+  if (!corp) return getLanguageLabel("hi", locale.value);
+  return getLanguageLabel(corp.lang_code, locale.value);
 });
 
 const directionLabel = computed(() => {
   if (studyDirection.value === "target-to-de") {
-    return `${targetLangLabel.value} ➔ DE`;
+    return t("trainer.directionTargetToUi", { lang: targetLangLabel.value });
   }
-  return `DE ➔ ${targetLangLabel.value}`;
+  return t("trainer.directionUiToTarget", { lang: targetLangLabel.value });
 });
 
 function toggleDirection() {
@@ -1760,13 +2102,35 @@ function toggleShuffle() {
 }
 
 // Dictionary State
-const mwProvider = new MonierWilliamsProvider();
-const hindiDictProvider = new HindiDictionaryProvider();
-const dictLang = ref<"sa" | "hi">("hi");
+const dictLang = ref<string>("hi");
 const dictQuery = ref("");
 const dictInputRef = ref<HTMLInputElement | null>(null);
 const dictLoading = ref(false);
 const dictResults = ref<DictionaryResult[]>([]);
+const dictLinksEditorOpen = ref(false);
+const dictLinkDrafts = ref<DictionaryLinkTemplate[]>([]);
+const dictLinksError = ref("");
+const dictLinksNotice = ref("");
+
+const activeDictProfile = computed(() =>
+  getLanguageProfile(dictLang.value, locale.value),
+);
+
+const enabledDictLinksCount = computed(() => {
+  void dictionaryLinksVersion.value;
+  return getDictionaryLinkTemplates(dictLang.value, locale.value).filter(
+    (item) => item.enabled,
+  ).length;
+});
+
+const isDictLangCustomized = computed(() => {
+  void dictionaryLinksVersion.value;
+  return hasCustomDictionaryLinks(dictLang.value);
+});
+
+const activeDictPlaceholders = computed(() =>
+  getPlaceholdersForLang(dictLang.value),
+);
 
 // Stats & Leitner Box Preview State
 const deckStats = ref<DeckStats | null>(null);
@@ -1775,7 +2139,9 @@ const LEITNER_EASY_DAYS = [2, 5, 10, 21, 45] as const;
 const hoveredRating = ref<1 | 2 | 3 | 4 | null>(null);
 
 function formatDaysLabel(days: number): string {
-  return days === 1 ? "1 Tag" : `${days} Tage`;
+  return days === 1
+    ? t("trainer.daySingular")
+    : t("trainer.dayPlural", { days });
 }
 
 // Computed Helpers
@@ -1783,8 +2149,14 @@ const activeCorpus = computed(() => {
   return corporaList.value.find((c) => c.id === selectedCorpusId.value);
 });
 
+const activeLanguageProfile = computed(() => {
+  return getLanguageProfile(activeCorpus.value?.lang_code, locale.value);
+});
+
 const activeCorpusTitle = computed(() => {
-  return activeCorpus.value ? activeCorpus.value.title : selectedCorpusId.value;
+  return activeCorpus.value
+    ? localizeCorpusTitle(activeCorpus.value, locale.value)
+    : selectedCorpusId.value;
 });
 
 const currentCard = computed(() => {
@@ -1815,7 +2187,7 @@ const ratingOptions = computed(() => {
   }> = [
     {
       rating: 1,
-      label: "Nochmal",
+      label: t("trainer.rateAgain"),
       btnClass: "btn-again",
       tone: "again",
       targetBox: 1,
@@ -1823,7 +2195,7 @@ const ratingOptions = computed(() => {
     },
     {
       rating: 2,
-      label: "Schwer",
+      label: t("trainer.rateHard"),
       btnClass: "btn-hard",
       tone: "hard",
       targetBox: curBox,
@@ -1831,7 +2203,7 @@ const ratingOptions = computed(() => {
     },
     {
       rating: 3,
-      label: "Gut",
+      label: t("trainer.rateGood"),
       btnClass: "btn-good",
       tone: "good",
       targetBox: goodBox,
@@ -1839,7 +2211,7 @@ const ratingOptions = computed(() => {
     },
     {
       rating: 4,
-      label: "Einfach",
+      label: t("trainer.rateEasy"),
       btnClass: "btn-easy",
       tone: "easy",
       targetBox: easyBox,
@@ -1850,8 +2222,14 @@ const ratingOptions = computed(() => {
     ...item,
     subLabel:
       item.targetBox === curBox
-        ? `bleibt Box ${item.targetBox} · ${formatDaysLabel(item.interval)}`
-        : `➔ Box ${item.targetBox} · ${formatDaysLabel(item.interval)}`,
+        ? t("trainer.rateStaySub", {
+            box: item.targetBox,
+            days: formatDaysLabel(item.interval),
+          })
+        : t("trainer.rateMoveSub", {
+            box: item.targetBox,
+            days: formatDaysLabel(item.interval),
+          }),
   }));
 });
 
@@ -1888,44 +2266,38 @@ const statsBoxCards = computed(() => {
     {
       title: "Box 1",
       count: s.box_1,
-      stage: "Neu / Nochmal",
-      interval: "1 Tag",
+      stage: t("stats.box1Stage"),
+      interval: formatDaysLabel(1),
     },
     {
       title: "Box 2",
       count: s.box_2,
-      stage: "Erster Erfolg",
-      interval: "3 Tage",
+      stage: t("stats.box2Stage"),
+      interval: formatDaysLabel(3),
     },
     {
       title: "Box 3",
       count: s.box_3,
-      stage: "Festigung",
-      interval: "7 Tage",
+      stage: t("stats.box3Stage"),
+      interval: formatDaysLabel(7),
     },
     {
       title: "Box 4",
       count: s.box_4,
-      stage: "Vertiefung",
-      interval: "14 Tage",
+      stage: t("stats.box4Stage"),
+      interval: formatDaysLabel(14),
     },
     {
       title: "Box 5",
       count: s.box_5,
-      stage: "Langzeit",
-      interval: "30 Tage",
+      stage: t("stats.box5Stage"),
+      interval: formatDaysLabel(30),
     },
   ];
 });
 
 const isHindi = computed<boolean>(() => {
-  if (currentCard.value) {
-    const cId = (currentCard.value.corpus_id || "").toLowerCase();
-    if (cId.includes("hindi")) return true;
-  }
-  const corp = activeCorpus.value;
-  if (!corp) return false;
-  return corp.lang_code === "hi" || corp.id.toLowerCase().includes("hindi");
+  return activeLanguageProfile.value.code === "hi";
 });
 
 const showGrammarDrawer = ref(
@@ -1956,6 +2328,7 @@ const hindiNounDeclension = computed<HindiNounDeclension | null>(() => {
     currentCard.value.lemma_native,
     currentCard.value.lemma_translit,
     currentCard.value.gender,
+    locale.value,
   );
 });
 
@@ -1974,6 +2347,7 @@ const hindiVerbParadigm = computed<HindiVerbParadigm | null>(() => {
   return getHindiVerbParadigm(
     currentCard.value.lemma_native,
     currentCard.value.lemma_translit,
+    locale.value,
   );
 });
 
@@ -2035,45 +2409,40 @@ const selectedVolumesSummary = computed(() => {
       selectedLessonIds.value.includes(l.id),
     );
     if (selectedLessons.length === 1) {
-      return selectedLessons[0].title;
+      return localizeLessonTitle(selectedLessons[0].title, locale.value);
     }
     if (selectedLessons.length <= 3) {
       return selectedLessons
         .map((l) => {
-          const m = l.title.match(/^(Lektion\s+\d+)/i);
-          return m ? m[1] : l.title;
+          const localized = localizeLessonTitle(l.title, locale.value);
+          const m = localized.match(/^((?:Lektion|Lesson)\s+\d+)/i);
+          return m ? m[1] : localized;
         })
         .join(", ");
     }
-    return `${selectedLessons.length} Lektionen (${selectedLessons
-      .map((l) => {
-        const m = l.title.match(/\d+/);
-        return m ? `L${m[0]}` : l.id;
-      })
-      .slice(0, 4)
-      .join(", ")}${selectedLessons.length > 4 ? "…" : ""})`;
+    return t("common.lessonsCount", { count: selectedLessons.length });
   }
-  if (selectedVolumeIds.value.length === 0) return "Keine Gliederung";
+  if (selectedVolumeIds.value.length === 0) return t("common.noUnit");
   if (
     selectedVolumeIds.value.length === volumesList.value.length &&
     volumesList.value.length > 0
   ) {
-    return `Alle Bände (1–${volumesList.value.length})`;
+    return t("common.allVolumesCount", { count: volumesList.value.length });
   }
   const titles = volumesList.value
     .filter((v) => selectedVolumeIds.value.includes(v.id))
-    .map((v) => v.title);
+    .map((v) => localizeVolumeTitle(v, locale.value));
   return titles.join(" + ");
 });
 
 // Linguistic format helpers
 function formatGender(gender?: string | null): string {
-  if (!gender || gender === "-") return "m./f. unbestimmt";
+  if (!gender || gender === "-") return t("gender.unknown");
   const g = gender.toLowerCase().trim();
-  if (g === "m") return "m. (Maskulinum)";
-  if (g === "f") return "f. (Femininum)";
-  if (g === "n") return "n. (Neutrum)";
-  if (g === "m/f") return "m./f. (Maskulin / Feminin)";
+  if (g === "m") return t("gender.m");
+  if (g === "f") return t("gender.f");
+  if (g === "n") return t("gender.n");
+  if (g === "m/f") return t("gender.mf");
   return `${gender}.`;
 }
 
@@ -2093,29 +2462,29 @@ function formatPos(pos?: string | null): string {
   switch (p) {
     case "noun":
     case "subst":
-      return "Substantiv";
+      return t("pos.noun");
     case "verb":
-      return "Verb";
+      return t("pos.verb");
     case "adj":
-      return "Adjektiv";
+      return t("pos.adj");
     case "adv":
-      return "Adverb";
+      return t("pos.adv");
     case "pron":
-      return "Pronomen";
+      return t("pos.pron");
     case "num":
-      return "Zahlwort";
+      return t("pos.num");
     case "interj":
-      return "Interjektion";
+      return t("pos.interj");
     case "konj":
     case "conj":
-      return "Konjunktion";
+      return t("pos.conj");
     case "ptk":
     case "part":
-      return "Partikel";
+      return t("pos.part");
     case "postp":
-      return "Postposition";
+      return t("pos.postp");
     case "ind":
-      return "Indeklinabel";
+      return t("pos.ind");
     default:
       return pos;
   }
@@ -2124,7 +2493,7 @@ function formatPos(pos?: string | null): string {
 // Speech Synthesis & Offline Audio helper
 function speakCurrentCard() {
   if (!currentCard.value) return;
-  const lang = activeCorpus.value?.lang_code || (isHindi.value ? "hi" : "sa");
+  const lang = activeLanguageProfile.value.code;
   speechService.speak(currentCard.value.lemma_native, lang, {
     entryId: currentCard.value.entry_id,
   });
@@ -2210,22 +2579,35 @@ const showHelpModal = ref(false);
 
 // Help Modal Section State
 const activeHelpSection = ref<string>("sec-1");
-const helpSections = [
-  { id: "sec-1", title: "1. Datensouveränität & Architektur", num: "1" },
-  { id: "sec-2", title: "2. Leitner-System & 4 Tasten", num: "2" },
-  { id: "sec-3", title: "3. Sprachausgabe (TTS)", num: "3" },
-  { id: "sec-4", title: "4. Vokabel-Explorer & Umschrift", num: "4" },
-  { id: "sec-5", title: "5. Grammatik, Richtung & Shuffle", num: "5" },
-  { id: "sec-6", title: "6. Tastaturkürzel-Referenz", num: "6" },
-  { id: "sec-7", title: "7. TSV-Spezifikation", num: "7" },
-  { id: "sec-8", title: "8. Anki-Vergleich & Roadmap", num: "8" },
-  { id: "sec-9", title: "9. Updates & Release Notes", num: "9" },
-];
+const helpSections = computed(() => [
+  { id: "sec-1", title: t("help.sec1"), num: "1" },
+  { id: "sec-2", title: t("help.sec2"), num: "2" },
+  { id: "sec-3", title: t("help.sec3"), num: "3" },
+  { id: "sec-4", title: t("help.sec4"), num: "4" },
+  { id: "sec-5", title: t("help.sec5"), num: "5" },
+  { id: "sec-6", title: t("help.sec6"), num: "6" },
+  { id: "sec-7", title: t("help.sec7"), num: "7" },
+  { id: "sec-8", title: t("help.sec8"), num: "8" },
+  { id: "sec-9", title: t("help.sec9"), num: "9" },
+]);
 
 const appVersion = pkg.version;
+const releaseNotesRaw = ref("");
+
+watch(showHelpModal, async (open) => {
+  if (open && !releaseNotesRaw.value) {
+    try {
+      const mod = await import("../docs/release-notes.md?raw");
+      releaseNotesRaw.value = mod.default;
+    } catch (err) {
+      console.warn("Could not load release notes:", err);
+    }
+  }
+});
 
 const releaseNotesEntries = computed(() => {
-  const blocks = releaseNotesRaw
+  if (!releaseNotesRaw.value) return [];
+  const blocks = releaseNotesRaw.value
     .split(/\n---\n/)
     .map((b) => b.trim())
     .filter(Boolean);
@@ -2281,14 +2663,25 @@ async function downloadAllSanskritAudio() {
       };
     }, audioCacheAbort.signal);
     if (audioCacheAbort.signal.aborted) {
-      audioCacheNotice.value = `Download pausiert (${res.cached} / ${res.total} gespeichert).`;
+      audioCacheNotice.value = t("offline.audioPaused", {
+        cached: res.cached,
+        total: res.total,
+      });
     } else if (res.failed > 0) {
-      audioCacheNotice.value = `${res.cached} / ${res.total} Clips gespeichert (${res.failed} fehlgeschlagen).`;
+      audioCacheNotice.value = t("offline.audioPartial", {
+        cached: res.cached,
+        total: res.total,
+        failed: res.failed,
+      });
     } else {
-      audioCacheNotice.value = `Alle ${res.cached} Sanskrit-Clips sind jetzt offline verfügbar.`;
+      audioCacheNotice.value = t("offline.audioAllDone", {
+        cached: res.cached,
+      });
     }
   } catch (err: unknown) {
-    audioCacheNotice.value = `Audio-Caching fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`;
+    audioCacheNotice.value = t("offline.audioFailed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
   } finally {
     audioCaching.value = false;
     audioCacheAbort = null;
@@ -2304,9 +2697,11 @@ async function removeSanskritAudioCache() {
   if (audioCaching.value) return;
   try {
     await clearSanskritAudioCache();
-    audioCacheNotice.value = "Lokaler Sanskrit-Audio-Cache geleert.";
+    audioCacheNotice.value = t("offline.audioCleared");
   } catch (err: unknown) {
-    audioCacheNotice.value = `Audio-Cache konnte nicht geleert werden: ${err instanceof Error ? err.message : String(err)}`;
+    audioCacheNotice.value = t("offline.audioClearFailed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
   } finally {
     await refreshAudioCacheStatus();
   }
@@ -2331,22 +2726,16 @@ async function triggerPwaInstall() {
   }
 }
 
-function downloadJSON(data: any, filename: string) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], {
-    type: "application/json",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+function downloadJSON(data: unknown, filename: string) {
+  downloadBlob(
+    JSON.stringify(data, null, 2),
+    filename,
+    "application/json;charset=utf-8",
+  );
 }
 
-function downloadActiveCorpus() {
-  const bundle = storage.getCorpusBundle(selectedCorpusId.value);
+async function downloadActiveCorpus() {
+  const bundle = await storage.getCorpusBundleAsync(selectedCorpusId.value);
   if (bundle) {
     downloadJSON(bundle, `${selectedCorpusId.value}_vokabeln.json`);
   }
@@ -2379,7 +2768,7 @@ async function downloadStudyBackup() {
   };
   storage.setLastBackupMeta(meta);
   lastBackupMeta.value = meta;
-  showBackupNotice(`Backup gespeichert: ${filename}`);
+  showBackupNotice(t("backup.savedNotice", { filename }));
 }
 
 async function handleBackupRestoreUpload(e: Event) {
@@ -2391,26 +2780,41 @@ async function handleBackupRestoreUpload(e: Event) {
   try {
     const parsed = JSON.parse(await file.text());
     const inspection = await storage.inspectStudyBackup(parsed);
+    const dateFmt = locale.value === "en" ? "en-GB" : "de-DE";
     const createdLabel = inspection.createdAt
-      ? new Date(inspection.createdAt).toLocaleString("de-DE", {
+      ? new Date(inspection.createdAt).toLocaleString(dateFmt, {
           day: "2-digit",
           month: "2-digit",
           year: "numeric",
           hour: "2-digit",
           minute: "2-digit",
         })
-      : "unbekanntes Datum";
+      : t("common.unknownDate");
+    const skippedSuffix =
+      inspection.skippedStudyCount > 0
+        ? t("backup.skippedUnknown", { count: inspection.skippedStudyCount })
+        : "";
     const previewParts = [
-      `${inspection.applicableStudyCount} Lernstände${inspection.skippedStudyCount > 0 ? ` (${inspection.skippedStudyCount} unbekannte IDs ignoriert)` : ""}`,
+      `${t("backup.studyCount", { count: inspection.applicableStudyCount })}${skippedSuffix}`,
     ];
     if (inspection.overridesCount > 0) {
-      previewParts.push(`${inspection.overridesCount} Anpassungen`);
+      previewParts.push(
+        t("backup.overridesCount", { count: inspection.overridesCount }),
+      );
     }
     if (inspection.customEntriesCount > 0) {
-      previewParts.push(`${inspection.customEntriesCount} eigene Einträge`);
+      previewParts.push(
+        t("backup.customEntriesCount", {
+          count: inspection.customEntriesCount,
+        }),
+      );
     }
     const confirmed = window.confirm(
-      `Backup einspielen (${inspection.schemaVersion}, Stand: ${createdLabel})?\n\nUmfang: ${previewParts.join(", ")}\n\nVorhandene Box-Stände der enthaltenen Vokabeln werden überschrieben; lokale Lernnotizen ohne Backup-Ersatz bleiben erhalten.`,
+      t("backup.restoreConfirm", {
+        schema: inspection.schemaVersion,
+        date: createdLabel,
+        parts: previewParts.join(", "),
+      }),
     );
     if (!confirmed) return;
 
@@ -2420,19 +2824,25 @@ async function handleBackupRestoreUpload(e: Event) {
     lessonsList.value = await storage.listLessons(selectedCorpusId.value);
     await reloadQueue(dueOnly.value);
     await refreshStats();
-    const parts = [`${result.restoredStudyCount} Lernstände`];
+    const parts = [
+      t("backup.studyCount", { count: result.restoredStudyCount }),
+    ];
     if (result.restoredOverridesCount > 0) {
-      parts.push(`${result.restoredOverridesCount} Anpassungen`);
+      parts.push(
+        t("backup.overridesCount", { count: result.restoredOverridesCount }),
+      );
     }
     if (result.restoredCustomEntriesCount > 0) {
-      parts.push(`${result.restoredCustomEntriesCount} eigene Einträge`);
+      parts.push(
+        t("backup.customEntriesCount", {
+          count: result.restoredCustomEntriesCount,
+        }),
+      );
     }
-    showBackupNotice(`Backup eingespielt (${parts.join(", ")}).`);
+    showBackupNotice(t("backup.restoredNotice", { parts: parts.join(", ") }));
   } catch (err) {
     backupStatusError.value =
-      err instanceof Error
-        ? err.message
-        : "Backup konnte nicht gelesen werden.";
+      err instanceof Error ? err.message : t("backup.readError");
   } finally {
     target.value = "";
   }
@@ -2492,8 +2902,15 @@ onMounted(async () => {
   // Load available corpora
   corporaList.value = await storage.listCorpora();
   if (corporaList.value.length > 0) {
-    const initialCorpus = params.get("corpus") || "hindi-bolo";
+    const requested = params.get("corpus");
+    const initialCorpus =
+      requested && corporaList.value.some((c) => c.id === requested)
+        ? requested
+        : corporaList.value.some((c) => c.id === "hindi-bolo")
+          ? "hindi-bolo"
+          : corporaList.value[0].id;
     await selectCorpus(initialCorpus, false);
+    dictLang.value = activeLanguageProfile.value.code;
   }
 
   // Handle lesson/volume params
@@ -2623,8 +3040,7 @@ const desktopUpdateVersionLabel = computed(() =>
 async function runDesktopUpdateCheck(manual: boolean) {
   if (!isTauri.value || desktopUpdateChecking.value) return;
   if (desktopUpdateInstalled.value) {
-    desktopUpdateNotice.value =
-      "Update bereits installiert. Bitte App neu starten, um die neue Version zu aktivieren.";
+    desktopUpdateNotice.value = t("update.alreadyInstalled");
     return;
   }
   desktopUpdateChecking.value = true;
@@ -2639,14 +3055,14 @@ async function runDesktopUpdateCheck(manual: boolean) {
       desktopUpdateDismissed.value = false;
       const verLabel = formatReleaseVersion(info.version);
       desktopUpdateNotice.value = verLabel
-        ? `Version ${verLabel} verfügbar.`
-        : "Neue Desktop-Version verfügbar.";
+        ? t("update.versionAvailable", { version: verLabel })
+        : t("update.newDesktopAvailable");
     } else if (manual) {
       if (info.error) {
         desktopUpdateError.value = info.error;
         desktopUpdateNotice.value = "";
       } else {
-        desktopUpdateNotice.value = "Du nutzt bereits die neueste Version.";
+        desktopUpdateNotice.value = t("update.alreadyLatest");
       }
     }
   } finally {
@@ -2658,7 +3074,9 @@ async function triggerDesktopRelaunch() {
   try {
     await relaunchDesktopApp();
   } catch (err: unknown) {
-    desktopUpdateError.value = `Neustart fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`;
+    desktopUpdateError.value = t("update.relaunchFailed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
   }
 }
 
@@ -2680,12 +3098,14 @@ async function installDesktopUpdate() {
     });
     desktopUpdateInstalled.value = true;
     desktopUpdateProgress.value = 100;
-    desktopUpdateNotice.value = "Update installiert. App startet in Kürze neu…";
+    desktopUpdateNotice.value = t("update.installedSoon");
     setTimeout(() => {
       triggerDesktopRelaunch();
     }, 400);
   } catch (err: unknown) {
-    desktopUpdateError.value = `Installation fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`;
+    desktopUpdateError.value = t("update.installFailed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
     desktopUpdateNotice.value = "";
   } finally {
     desktopUpdateInstalling.value = false;
@@ -2735,13 +3155,95 @@ async function selectCorpus(corpusId: string, syncSession = true) {
   corporaSelectionDirty = false;
   if (syncSession) {
     if (!dictQuery.value.trim()) {
-      dictLang.value = activeCorpus.value?.lang_code === "hi" ? "hi" : "sa";
+      dictLang.value = activeLanguageProfile.value.code;
     }
     await Promise.all([reloadQueue(dueOnly.value), refreshStats()]);
   }
 }
 
 const importNotice = ref<string>("");
+
+function openCreateCorpusModal() {
+  if (!canImportCorpora.value) return;
+  createCorpusError.value = "";
+  newCorpusLangCode.value =
+    selectedLangFilter.value !== "all"
+      ? selectedLangFilter.value
+      : activeLanguageProfile.value.code || "grc";
+  newCorpusTitle.value = "";
+  newCorpusVolumeTitle.value = t("createCorpus.volumePlaceholder");
+  newCorpusDescription.value = "";
+  showCreateCorpusModal.value = true;
+}
+
+async function submitCreateCorpus() {
+  if (!canImportCorpora.value || creatingCorpus.value) return;
+  createCorpusError.value = "";
+  const title = newCorpusTitle.value.trim();
+  if (!title) {
+    createCorpusError.value = t("createCorpus.missingTitle");
+    return;
+  }
+  creatingCorpus.value = true;
+  try {
+    const created = await storage.createCorpus({
+      title,
+      lang_code: newCorpusLangCode.value,
+      description: newCorpusDescription.value.trim() || undefined,
+      initial_volume_title:
+        newCorpusVolumeTitle.value.trim() ||
+        t("createCorpus.volumePlaceholder"),
+    });
+    corporaList.value = await storage.listCorpora();
+    if (
+      selectedLangFilter.value !== "all" &&
+      selectedLangFilter.value !== created.lang_code
+    ) {
+      selectedLangFilter.value = created.lang_code;
+    }
+    showCreateCorpusModal.value = false;
+    await selectCorpus(created.id, true);
+    importNotice.value = t("corpora.createdNotice", {
+      title: created.title,
+      lang: getLanguageLabel(created.lang_code, locale.value),
+    });
+    setTimeout(() => {
+      importNotice.value = "";
+    }, 4000);
+  } catch (err: unknown) {
+    createCorpusError.value =
+      err instanceof Error ? err.message : t("createCorpus.createFailed");
+  } finally {
+    creatingCorpus.value = false;
+  }
+}
+
+async function handleDeleteCorpus(corp: CorpusMeta) {
+  if (!canImportCorpora.value || isCanonicalCorpus(corp.id)) return;
+  const displayTitle = localizeCorpusTitle(corp, locale.value);
+  const confirmed = window.confirm(
+    t("corpora.deleteConfirm", { title: displayTitle }),
+  );
+  if (!confirmed) return;
+
+  await storage.deleteCorpus(corp.id);
+  corporaList.value = await storage.listCorpora();
+  if (
+    selectedLangFilter.value !== "all" &&
+    !corporaList.value.some(
+      (c) => c.lang_code.toLowerCase() === selectedLangFilter.value,
+    )
+  ) {
+    selectedLangFilter.value = "all";
+  }
+  if (selectedCorpusId.value === corp.id && corporaList.value.length > 0) {
+    await selectCorpus(corporaList.value[0].id, true);
+  }
+  importNotice.value = t("corpora.deletedNotice", { title: displayTitle });
+  setTimeout(() => {
+    importNotice.value = "";
+  }, 4000);
+}
 
 async function handleFileUpload(e: Event) {
   if (!canImportCorpora.value) return;
@@ -2750,7 +3252,7 @@ async function handleFileUpload(e: Event) {
   const file = target.files[0];
   const text = await file.text();
   const count = await storage.importTSV(text, selectedCorpusId.value);
-  importNotice.value = `${count} Vokabeln aus "${file.name}" erfolgreich importiert!`;
+  importNotice.value = t("corpora.importedNotice", { count, file: file.name });
   volumesList.value = await storage.listVolumes(selectedCorpusId.value);
   lessonsList.value = await storage.listLessons(selectedCorpusId.value);
   if (selectedVolumeIds.value.length === 0) {
@@ -2831,30 +3333,7 @@ async function refreshStats() {
 let dictSearchSeq = 0;
 let dictTranslitSeq = 0;
 
-async function convertDictChunk(
-  chunk: string,
-  scheme: "iast" | "hk",
-): Promise<string> {
-  if (containsDevanagari(chunk)) {
-    const converted = await toggleTransliteration(chunk, scheme);
-    if (dictLang.value === "hi") {
-      return converted.replace(
-        /(\S*[aeiouāīūṛṝḷḹAIUR](?:[kgcjṭḍtdpbTD]h|[bcdfghjklmnpqrstvwxyzṅñṭḍṇśṣġGJNTDNSz]))a(?=\s|$)/gu,
-        "$1",
-      );
-    }
-    return converted;
-  }
-
-  const input = scheme === "iast" ? chunk.toLowerCase() : chunk;
-  const deva = await toggleTransliteration(input, scheme);
-  if (dictLang.value === "hi") {
-    return normalizeHindiDevanagariFromRoman(deva);
-  }
-  return deva;
-}
-
-async function toggleDictTransliteration(scheme: "iast" | "hk") {
+async function toggleDictTransliteration(mode: LanguageInputMode) {
   if (!dictQuery.value.trim()) {
     dictInputRef.value?.focus();
     return;
@@ -2869,7 +3348,7 @@ async function toggleDictTransliteration(scheme: "iast" | "hk") {
     selStart !== null && selEnd !== null && selStart !== selEnd;
 
   const targetSlice = hasSelection ? full.slice(selStart, selEnd) : full;
-  const convertedSlice = await convertDictChunk(targetSlice, scheme);
+  const convertedSlice = await mode.toggle(targetSlice);
   if (seq !== dictTranslitSeq) return;
 
   if (hasSelection) {
@@ -2894,28 +3373,163 @@ async function toggleDictTransliteration(scheme: "iast" | "hk") {
 
 function onDictInputKeydown(e: KeyboardEvent) {
   if (e.altKey && (e.metaKey || e.ctrlKey)) {
-    if (e.code === "KeyD") {
+    const mode = activeDictProfile.value.inputModes.find(
+      (m) => m.shortcutCode === e.code,
+    );
+    if (mode) {
       e.preventDefault();
-      void toggleDictTransliteration("iast");
-    } else if (e.code === "KeyH") {
-      e.preventDefault();
-      void toggleDictTransliteration("hk");
+      void toggleDictTransliteration(mode);
     }
   }
 }
 
 function openDictionaryTab() {
   if (dictResults.value.length === 0 && !dictQuery.value.trim()) {
-    dictLang.value = activeCorpus.value?.lang_code === "hi" ? "hi" : "sa";
+    dictLang.value = activeLanguageProfile.value.code;
   }
   currentTab.value = "dictionary";
 }
 
-function selectDictLang(lang: "sa" | "hi") {
+function loadDictLinkDrafts() {
+  dictLinkDrafts.value = getDictionaryLinkTemplates(
+    dictLang.value,
+    locale.value,
+  ).map((item) => ({ ...item }));
+  dictLinksError.value = "";
+}
+
+function toggleDictLinksEditor() {
+  if (dictLinksEditorOpen.value) {
+    dictLinksEditorOpen.value = false;
+    return;
+  }
+  dictLinksNotice.value = "";
+  loadDictLinkDrafts();
+  dictLinksEditorOpen.value = true;
+}
+
+function closeDictLinksEditor() {
+  dictLinksEditorOpen.value = false;
+  dictLinksError.value = "";
+}
+
+function addDraftDictLink() {
+  const newId = `${dictLang.value}-custom-${Date.now().toString(36)}-${dictLinkDrafts.value.length + 1}`;
+  dictLinkDrafts.value.push({
+    id: newId,
+    label: "",
+    urlTemplate: "",
+    enabled: true,
+    isDefault: false,
+  });
+  dictLinksError.value = "";
+  dictLinksNotice.value = "";
+}
+
+function removeDraftDictLink(idx: number) {
+  dictLinkDrafts.value.splice(idx, 1);
+  dictLinksError.value = "";
+  dictLinksNotice.value = "";
+}
+
+function buildDictTestTokens(langCode: string): Partial<DictionaryQueryTokens> {
+  const raw = dictQuery.value.trim();
+  if (!raw) {
+    return getExampleTokensForLang(langCode);
+  }
+  if (langCode === "grc") {
+    const native = containsGreek(raw)
+      ? raw.normalize("NFC")
+      : betaCodeToGreek(raw);
+    return {
+      query: raw,
+      native,
+      translit: greekToLatinTranslit(native),
+      stripped: stripGreekDiacritics(native),
+      beta: greekToBetaCode(native),
+    };
+  }
+  if (langCode === "hi") {
+    const isDeva = containsDevanagari(raw);
+    const iast = isDeva
+      ? devanagariHindiToIastSync(raw)
+      : isHarvardKyotoInput(raw, true)
+        ? hkToIast(raw)
+        : raw.toLowerCase();
+    const native = isDeva
+      ? raw
+      : normalizeHindiDevanagariFromRoman(iastToDevanagariSync(iast));
+    return {
+      query: raw,
+      native,
+      translit: iast,
+      stripped: native,
+      hk: iastToHk(iast),
+    };
+  }
+  const isDeva = containsDevanagari(raw);
+  const iast = isDeva
+    ? devanagariToIastSync(raw)
+    : isHarvardKyotoInput(raw, true)
+      ? hkToIast(raw)
+      : raw.toLowerCase();
+  const native = isDeva ? raw : iastToDevanagariSync(iast);
+  return {
+    query: raw,
+    native,
+    translit: iast,
+    stripped: iast,
+    hk: iastToHk(iast),
+    slp1: iastToSlp1(iast),
+  };
+}
+
+function getDraftTestUrl(urlTemplate: string): string | null {
+  return renderDictionaryUrl(urlTemplate, buildDictTestTokens(dictLang.value));
+}
+
+function saveDraftDictLinks() {
+  dictLinksError.value = "";
+  dictLinksNotice.value = "";
+  for (const item of dictLinkDrafts.value) {
+    const label = item.label.trim();
+    const url = item.urlTemplate.trim();
+    if (!label) {
+      dictLinksError.value = t("dict.linksErrorMissingLabel");
+      return;
+    }
+    if (!isValidDictionaryUrlTemplate(url)) {
+      dictLinksError.value = t("dict.linksErrorInvalidUrl", { label });
+      return;
+    }
+  }
+  saveDictionaryLinkTemplates(dictLang.value, dictLinkDrafts.value);
+  loadDictLinkDrafts();
+  dictLinksNotice.value = t("dict.linksSaved");
+  if (dictResults.value.length > 0 && dictQuery.value.trim()) {
+    void performDictSearch();
+  }
+}
+
+function handleResetDictLinks() {
+  resetDictionaryLinkTemplates(dictLang.value);
+  dictLinksNotice.value = t("dict.linksResetDone");
+  loadDictLinkDrafts();
+  if (dictResults.value.length > 0 && dictQuery.value.trim()) {
+    void performDictSearch();
+  }
+}
+
+function selectDictLang(lang: string) {
   dictSearchSeq += 1;
   dictLang.value = lang;
   dictLoading.value = false;
   dictResults.value = [];
+  dictLinksNotice.value = "";
+  dictLinksError.value = "";
+  if (dictLinksEditorOpen.value) {
+    loadDictLinkDrafts();
+  }
 }
 
 async function performDictSearch() {
@@ -2924,7 +3538,7 @@ async function performDictSearch() {
   const seq = ++dictSearchSeq;
   dictLoading.value = true;
   try {
-    const provider = dictLang.value === "hi" ? hindiDictProvider : mwProvider;
+    const provider = getDictionaryProvider(dictLang.value);
     const results = await provider.lookup(query);
     if (seq !== dictSearchSeq) return;
     dictResults.value = results;
@@ -3025,6 +3639,34 @@ async function performDictSearch() {
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
   color: var(--text-muted);
+}
+
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  transition: border-color 0.15s ease;
+}
+
+.lang-toggle:hover {
+  border-color: var(--accent-gold);
+}
+
+.lang-toggle .lang-active {
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+.lang-toggle .lang-sep {
+  opacity: 0.45;
 }
 
 .theme-toggle {
@@ -4030,6 +4672,45 @@ async function performDictSearch() {
   margin-bottom: 1.5rem;
 }
 
+.corpora-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.lang-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.lang-filter-pill {
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.lang-filter-pill:hover {
+  border-color: var(--accent-gold);
+}
+
+.lang-filter-pill.active {
+  background-color: var(--accent-gold);
+  border-color: var(--accent-gold);
+  color: #ffffff;
+}
+
 .corpus-selector-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -4053,9 +4734,62 @@ async function performDictSearch() {
 .corpus-card-header {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   font-size: 0.75rem;
   color: var(--text-muted);
   margin-bottom: 0.5rem;
+}
+
+.corpus-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.corpus-delete-btn {
+  padding: 0.15rem 0.3rem;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  line-height: 1;
+  opacity: 0.7;
+  transition:
+    opacity 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.corpus-delete-btn:hover {
+  opacity: 1;
+  background-color: var(--bg-surface);
+}
+
+.create-corpus-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.form-input {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.92rem;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--accent-gold);
 }
 
 .volume-selection-panel {
@@ -4331,16 +5065,27 @@ async function performDictSearch() {
   color: #34d399;
 }
 
+.translit-tag-beta {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .translit-tag-beta {
+  color: #60a5fa;
+}
+
 .translit-arrow {
   color: var(--text-muted);
 }
 
+.translit-tag-native,
 .translit-tag-deva {
   color: #b22222;
   font-weight: 700;
   font-size: 0.92rem;
 }
 
+[data-theme="dark"] .translit-tag-native,
 [data-theme="dark"] .translit-tag-deva {
   color: #ff6b6b;
 }
@@ -4421,6 +5166,174 @@ async function performDictSearch() {
   color: var(--accent-gold);
   font-size: 0.85rem;
   text-decoration: none;
+}
+
+.dict-translit-row-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.dict-links-panel {
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 1rem 1.15rem;
+  margin-bottom: 1.25rem;
+}
+
+.dict-links-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 0.65rem;
+}
+
+.dict-links-panel-head h4 {
+  margin: 0;
+  font-size: 0.98rem;
+  color: var(--text-primary);
+}
+
+.dict-links-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.dict-links-action-btn {
+  padding: 0.32rem 0.65rem;
+  font-size: 0.8rem;
+}
+
+.dict-links-placeholders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  margin-bottom: 0.8rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.dict-placeholder-chip {
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--accent-gold);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Liberation Mono",
+    monospace;
+  font-size: 0.76rem;
+}
+
+.dict-links-static-note {
+  color: var(--text-muted);
+}
+
+.dict-links-feedback {
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.dict-links-feedback.error {
+  border: 1px solid #dc2626;
+  color: #dc2626;
+  background-color: rgba(220, 38, 38, 0.08);
+}
+
+[data-theme="dark"] .dict-links-feedback.error {
+  color: #fca5a5;
+  border-color: #f87171;
+}
+
+.dict-links-feedback.success {
+  border: 1px solid var(--accent-gold);
+  color: var(--accent-gold);
+  background-color: var(--bg-surface);
+}
+
+.dict-links-empty {
+  padding: 0.75rem 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.dict-links-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dict-link-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.dict-link-check {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--accent-gold);
+  cursor: pointer;
+}
+
+.dict-link-input-label,
+.dict-link-input-url {
+  padding: 0.42rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+}
+
+.dict-link-input-label {
+  flex: 1 1 11rem;
+  min-width: 9rem;
+}
+
+.dict-link-input-url {
+  flex: 2 1 18rem;
+  min-width: 12rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Liberation Mono",
+    monospace;
+  font-size: 0.8rem;
+}
+
+.dict-link-input-url.is-invalid {
+  border-color: #dc2626;
+}
+
+.dict-link-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.45rem;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.dict-link-icon-btn.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.dict-links-panel-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .runtime-mode-pill {

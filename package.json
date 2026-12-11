@@ -1,7 +1,7 @@
 {
   "name": "@birchville/alexis",
   "version": "0.11.5",
-  "private": false,
+  "private": true,
   "description": "Universal vocabulary trainer, corpus reader, and dictionary hub",
   "type": "module",
   "scripts": {
@@ -12,7 +12,10 @@
     "tauri": "tauri",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "test:iast": "node scripts/test-iast.mjs"
+    "test:iast": "node scripts/test-iast.mjs",
+    "test:greek": "node scripts/test-greek.mjs",
+    "test:i18n": "node scripts/test-i18n.mjs",
+    "test:dict": "node scripts/test-dictionary-links.mjs"
   },
   "keywords": [
     "philology",

@@ -81,7 +81,8 @@ Anki ist ein bewährtes, generisches Karteikartenprogramm, erzeugt jedoch im Ler
 - **Umfang**: Feinschliff der bestehenden HI/SA-Korpora, persönliche Lernnotizen (`user_note`) + 9-Spalten-TSV (`notes`), Einzelwort-Editor mit `Git-Sync`, `?review=1`-Gutachter-Deltas (`alexis-review-delta-v1`), Online-Wörterbuchprüfung (`Wiktionary hi`, `Cologne MW`) sowie optional Umsetzung der Phasen 3–5.
 
 ### Release v2.0 — Multi-Language-Verallgemeinerung (`grc`, `fr`, `it`, `en`, `rm`, …)
-- **Sprach-Profile (`LanguageProfile`)**: Ablösung der binären `isHindi`-Logik durch deklarative Profile pro `lang_code` (Transliteration, Morphologie, TTS-Locale, UI-Platzhalter).
-- **Neues Korpus anlegen (Desktop-App)**: Direkt in *Korpora & Gliederung* (bei Schreibzugriff in SQLite) neue Sprachkurse anlegen und eigene `.tsv`-Listen kuratieren.
-- **Erweiterter Wörterbuch-Hub & Audit**: Generischer Wiktionary-Provider (`data[lang_code]`) sowie Fachportale wie **Logeion / LSJ** (Altgriechisch) und **Pledari Grond** (Rätoromanisch).
-- **Typografie & Suche**: Polytonische Griechisch-Normalisierung (`NFD` ohne Akzente/Spiritus) und optionale `transliteration`-Spalte für lateinschriftliche Sprachen.
+- **Sprach-Profile (`LanguageProfile`) (✓ Implementiert)**: Ablösung der binären `isHindi`-Logik durch deklarative Profile pro `lang_code` (Transliteration, Morphologie, TTS-Locale, UI-Platzhalter).
+- **Neues Korpus anlegen & verwalten (✓ Implementiert)**: Direkt in *Korpora & Gliederung* eigene Sprachkurse anlegen/löschen und per `.tsv` oder Einzelwort-Editor kuratieren (inkl. Starter-Korpus *Kantharos Altgriechisch*).
+- **Erweiterter Wörterbuch-Hub, Audit & Editierbare URLs (✓ Implementiert)**: Konfigurierbare Online-Wörterbuch-Links pro Sprache (`dictionaryLinks.ts`) mit Platzhaltern, Altgriechisch-Provider (`Wiktionary`, `Logeion`, `LSJ.gr`, `Perseus`, `de.wiktionary.org`, `Gottwein`) und `alexis-backup-v2`-Sicherung.
+- **Zweisprachiges UI (`DE` / `EN`) & Typografie (✓ Implementiert)**: Umschaltbare Oberfläche inkl. lokalisierter Korpus-/Band-/Lektions-Metadaten, polytonische Griechisch-Normalisierung (`NFD`) und `.script-grek`-Schriftbild.
+- **Zurückgestellte strukturelle Architektur-Refactorings**: Aufteilung der grösseren SFC-Komponenten (`App.vue`, `VocabularyExplorer.vue`) und Trennung der Speicher-Backends (`TauriBackend` / `IndexedDbBackend`), Listen-Virtualisierung im Explorer sowie Self-Hosting der Webfonts (`Inter`, `Newsreader`).

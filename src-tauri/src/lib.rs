@@ -6,20 +6,9 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{Emitter, Manager, State};
-use vidyut_lipi::{Lipika, Scheme};
 
 pub struct AppState {
     pub db: Mutex<rusqlite::Connection>,
-}
-
-fn map_scheme_name(name: &str) -> Option<Scheme> {
-    match name.to_lowercase().as_str() {
-        "iast" => Some(Scheme::Iast),
-        "devanagari" | "deva" => Some(Scheme::Devanagari),
-        "hk" | "harvardkyoto" | "harvard-kyoto" => Some(Scheme::HarvardKyoto),
-        "slp1" => Some(Scheme::Slp1),
-        _ => None,
-    }
 }
 
 #[tauri::command]
@@ -28,28 +17,15 @@ fn restart_app(app: tauri::AppHandle) {
 }
 
 #[tauri::command]
-fn transliterate(text: String, from: String, to: String) -> String {
-    let from_scheme = match map_scheme_name(&from) {
-        Some(s) => s,
-        None => return text,
-    };
-    let to_scheme = match map_scheme_name(&to) {
-        Some(s) => s,
-        None => return text,
-    };
-
-    if from_scheme == to_scheme || text.is_empty() {
-        return text;
-    }
-
-    let mut lipika = Lipika::new();
-    lipika.transliterate(&text, from_scheme, to_scheme)
-}
-
-#[tauri::command]
 fn import_corpus_bundle(state: State<AppState>, bundle: CorpusBundle) -> Result<usize, String> {
     let mut conn = state.db.lock().map_err(|e| e.to_string())?;
     db::import_bundle(&mut conn, &bundle).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn delete_corpus(state: State<AppState>, corpus_id: String) -> Result<usize, String> {
+    let mut conn = state.db.lock().map_err(|e| e.to_string())?;
+    db::delete_corpus(&mut conn, &corpus_id).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -355,8 +331,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             restart_app,
-            transliterate,
             import_corpus_bundle,
+            delete_corpus,
             sync_canonical_corpus_bundle,
             update_corpus_entries,
             save_user_note,

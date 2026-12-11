@@ -191,7 +191,19 @@ class SpeechService {
       if (hiFallback) return hiFallback;
     }
 
-    // 3. German
+    // 3. Ancient Greek / Modern Greek fallback (el-GR)
+    if (
+      cleanLang === "grc" ||
+      cleanLang === "el" ||
+      cleanLang.startsWith("el-")
+    ) {
+      const elVoice = this.voices.find((v) =>
+        v.lang.toLowerCase().startsWith("el"),
+      );
+      if (elVoice) return elVoice;
+    }
+
+    // 4. German
     if (cleanLang === "de" || cleanLang.startsWith("de")) {
       const deVoice = this.voices.find((v) =>
         v.lang.toLowerCase().startsWith("de"),
@@ -282,9 +294,11 @@ class SpeechService {
         utterance.lang =
           langCode === "hi" || langCode === "sa"
             ? "hi-IN"
-            : langCode === "de"
-              ? "de-DE"
-              : langCode;
+            : langCode === "grc" || langCode === "el"
+              ? "el-GR"
+              : langCode === "de"
+                ? "de-DE"
+                : langCode;
       }
 
       // Slightly relaxed rate (0.88) provides clearer phonetic articulation

@@ -8,6 +8,7 @@ function alexisLocalCorpusSyncPlugin(): Plugin {
   const CORPUS_FILES: Record<string, string> = {
     "hindi-bolo": resolve(__dirname, "data/corpora/hindi_bolo.json"),
     "payer-sanskrit": resolve(__dirname, "data/corpora/payer_sanskrit.json"),
+    kantharos_grc: resolve(__dirname, "data/corpora/kantharos_greek.json"),
   };
   let ignoreCorpusHmrUntil = 0;
 
@@ -171,8 +172,7 @@ function alexisLocalCorpusSyncPlugin(): Plugin {
     handleHotUpdate(ctx) {
       if (
         Date.now() < ignoreCorpusHmrUntil &&
-        (ctx.file.endsWith("data/corpora/hindi_bolo.json") ||
-          ctx.file.endsWith("data/corpora/payer_sanskrit.json"))
+        Object.values(CORPUS_FILES).some((filePath) => ctx.file === filePath)
       ) {
         for (const mod of ctx.modules) {
           ctx.server.moduleGraph.invalidateModule(mod);
