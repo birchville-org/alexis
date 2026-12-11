@@ -1,5 +1,13 @@
 # Release Notes — Alexis (Ἀλέξις / Lexis)
 
+## v0.12.0 (2026-12-11)
+
+- **Multi-Language & Korpus-Verwaltung:** Einführung sprachspezifischer `LanguageProfile`-Konfigurationen sowie Erstellung, Bearbeitung, Export und Löschung benutzerdefinierter Korpora und Lehrbücher.
+- **Altgriechisch & Kantharos-Korpus:** Integration von Altgriechisch (`grc`) samt Kantharos-Korpus, Beta-Code-/Transliterations-Normalisierung sowie lokalem Dev-Sync-Korpus `kantharos_grc`.
+- **Zweisprachige Oberfläche (DE/EN):** Umschaltbare UI-Sprache Deutsch/Englisch inklusive zweisprachiger Korpus-Metadaten und symmetrischer Abfragerichtungen (`DE`/`EN`).
+- **Konfigurierbare Online-Wörterbuchlinks:** Sprachspezifische Wörterbuchvorlagen (Hindi, Sanskrit, Altgriechisch mit `de.wiktionary.org`, Gottwein und Logeion, ohne `zeno.org`), direkt im Wörterbuch-Hub editierbar und auf Werkseinstellungen zurücksetzbar.
+- **Architektur, Performance & Sicherheit:** Lazy-Loading für Korpus- und Release-Notes-Bundles, SQLite-Single-Source-of-Truth mit `app_meta`-FNV-1a-Hash-Prüfung, `prepare_cached` und inkrementellem TSV-Import-Delta, reine TypeScript-Transliteration ohne `vidyut-lipi`/`regex`, debounced Explorer-Suche mit `Intl.Collator`-Cache, gehärtete CSP (`public/recovery.js`, `sw.js` `alexis-cache-v6`) sowie symmetrische TSV-Zellmaskierung gegen Formel-Injektion.
+
 ## v0.11.5 (2026-12-07)
 
 ### Datenintegrität & Kernfunktionen
