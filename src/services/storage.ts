@@ -182,7 +182,10 @@ export function loadCanonicalBundle(
   if (!loader) return Promise.resolve(undefined);
   let pending = canonicalBundleCache.get(corpusId);
   if (!pending) {
-    pending = loader();
+    pending = loader().catch((err) => {
+      canonicalBundleCache.delete(corpusId);
+      throw err;
+    });
     canonicalBundleCache.set(corpusId, pending);
   }
   return pending;
@@ -1517,6 +1520,11 @@ class StorageService {
     const defaultVolId = bundle.volumes[0]?.id || "hb1";
 
     const mergedExistingMap = new Map<string, EntryPatch>();
+    const deltaVolumesMap = new Map<string, VolumeData>();
+    const deltaLessonsMap = new Map<string, LessonData>();
+    const deltaEntriesMap = new Map<string, CorpusBundle["entries"][number]>();
+    const volumeById = new Map(bundle.volumes.map((v) => [v.id, v] as const));
+    const lessonById = new Map(bundle.lessons.map((l) => [l.id, l] as const));
     const isDevGitSync = this.isDevGitSyncEnabled();
     const usedIds = new Set(bundle.entries.map((e) => e.id));
     const lessonCounts = new Map<string, number>();
@@ -1531,34 +1539,42 @@ class StorageService {
       const parts = lines[i].split("\t");
       if (parts.length < 4) continue;
       const vol =
-        colVol >= 0 ? parts[colVol]?.trim() || defaultVolId : defaultVolId;
-      const les = colLes >= 0 ? parts[colLes]?.trim() : "1";
-      const nat = colNat >= 0 ? parts[colNat]?.trim() : "";
-      const trn = colTrn >= 0 ? parts[colTrn]?.trim() : "";
-      const pos = colPos >= 0 ? parts[colPos]?.trim() : "";
-      const gen = colGen >= 0 ? parts[colGen]?.trim() : "";
-      const mng = colMng >= 0 ? parts[colMng]?.trim() : "";
-      const rawNotes = colNotes >= 0 ? parts[colNotes] : "";
+        colVol >= 0
+          ? unescapeTsvCell(parts[colVol]) || defaultVolId
+          : defaultVolId;
+      const les = colLes >= 0 ? unescapeTsvCell(parts[colLes]) || "1" : "1";
+      const cleanNat = colNat >= 0 ? unescapeTsvCell(parts[colNat]) : "";
+      const cleanTrn = colTrn >= 0 ? unescapeTsvCell(parts[colTrn]) : "";
+      const pos = colPos >= 0 ? unescapeTsvCell(parts[colPos]) : "";
+      const gen = colGen >= 0 ? unescapeTsvCell(parts[colGen]) : "";
+      const cleanMng = colMng >= 0 ? unescapeTsvCell(parts[colMng]) : "";
+      const cleanNotes = colNotes >= 0 ? unescapeTsvCell(parts[colNotes]) : "";
 
-      if (!nat || !mng) continue;
-      const cleanNat = nat.replace(/\r/g, "").trim();
-      const cleanMng = mng.replace(/\r/g, "").trim();
-      const cleanTrn = trn.replace(/\r/g, "").trim();
-      const cleanNotes = rawNotes ? rawNotes.replace(/\r/g, "").trim() : "";
-      const cleanTags = (
-        colTag >= 0 && parts[colTag]
-          ? parts[colTag].replace(/\r/g, "").split(";")
-          : []
-      )
-        .map((t) => t.trim())
-        .filter(Boolean);
+      if (!cleanNat || !cleanMng) continue;
+      const rawTags = colTag >= 0 ? unescapeTsvCell(parts[colTag]) : "";
+      const cleanTags = rawTags
+        ? rawTags
+            .split(";")
+            .map((t) => t.trim())
+            .filter(Boolean)
+        : [];
 
       const lesNum = Number.parseInt(les, 10) || 1;
-      const { volume: targetVol, lessonId } = this.ensureVolumeAndLesson(
-        bundle,
-        vol,
-        lesNum,
-      );
+      const {
+        volume: targetVol,
+        lesson: targetLesson,
+        lessonId,
+        createdVolume,
+        createdLesson,
+      } = this.ensureVolumeAndLesson(bundle, vol, lesNum);
+      if (createdVolume) {
+        volumeById.set(targetVol.id, targetVol);
+        deltaVolumesMap.set(targetVol.id, targetVol);
+      }
+      if (createdLesson) {
+        lessonById.set(targetLesson.id, targetLesson);
+        deltaLessonsMap.set(targetLesson.id, targetLesson);
+      }
 
       const existing = bundle.entries.find(
         (e) =>
@@ -1592,14 +1608,21 @@ class StorageService {
           }
         }
         if (!existing.pos && pos) {
-          existing.pos = pos.trim();
+          existing.pos = pos;
           changed = true;
         }
         if (!existing.gender && gen && gen !== "-") {
-          existing.gender = gen.trim();
+          existing.gender = gen;
           changed = true;
         }
         if (changed) {
+          const exVol = volumeById.get(existing.volume_id);
+          if (exVol) deltaVolumesMap.set(exVol.id, exVol);
+          const exLes = existing.lesson_id
+            ? lessonById.get(existing.lesson_id)
+            : undefined;
+          if (exLes) deltaLessonsMap.set(exLes.id, exLes);
+          deltaEntriesMap.set(existing.id, existing);
           mergedExistingMap.set(existing.id, {
             id: existing.id,
             lemma_native: existing.lemma_native,
@@ -1619,15 +1642,15 @@ class StorageService {
           usedIds,
           lessonCounts,
         );
-        bundle.entries.push({
+        const createdEntry: CorpusBundle["entries"][number] = {
           id,
           corpus_id: targetCorpusId,
           volume_id: targetVol.id,
           lesson_id: lessonId,
           lemma_native: cleanNat,
           lemma_translit: cleanTrn,
-          pos: pos ? pos.trim() : undefined,
-          gender: gen && gen !== "-" ? gen.trim() : undefined,
+          pos: pos || undefined,
+          gender: gen && gen !== "-" ? gen : undefined,
           definitions: [
             {
               lang: "de",
@@ -1636,15 +1659,31 @@ class StorageService {
             },
           ],
           tags: cleanTags,
-        });
+        };
+        bundle.entries.push(createdEntry);
+        deltaVolumesMap.set(targetVol.id, targetVol);
+        deltaLessonsMap.set(targetLesson.id, targetLesson);
+        deltaEntriesMap.set(createdEntry.id, createdEntry);
         count++;
       }
     }
 
     try {
       if (isTauriEnvironment()) {
-        const { invoke } = await import("@tauri-apps/api/core");
-        await invoke("import_corpus_bundle", { bundle });
+        if (
+          deltaVolumesMap.size > 0 ||
+          deltaLessonsMap.size > 0 ||
+          deltaEntriesMap.size > 0
+        ) {
+          const { invoke } = await import("@tauri-apps/api/core");
+          const deltaBundle: CorpusBundle = {
+            corpus: bundle.corpus,
+            volumes: Array.from(deltaVolumesMap.values()),
+            lessons: Array.from(deltaLessonsMap.values()),
+            entries: Array.from(deltaEntriesMap.values()),
+          };
+          await invoke("import_corpus_bundle", { bundle: deltaBundle });
+        }
       } else {
         const syncedToDisk = await this.syncDevCorpusToDisk({
           action: "save_bundle",
@@ -1736,16 +1775,18 @@ class StorageService {
         userNoteMap[e.id]?.userNote,
       );
       return [
-        sanitizeTsvField(e.volume_id),
-        sanitizeTsvField(lesNum),
-        sanitizeTsvField(e.lemma_native),
-        sanitizeTsvField(e.lemma_translit),
-        sanitizeTsvField(e.pos || ""),
-        sanitizeTsvField(e.gender || "-"),
+        e.volume_id,
+        lesNum,
+        e.lemma_native,
+        e.lemma_translit,
+        e.pos || "",
+        e.gender || "-",
         mean,
         tags,
         notes,
-      ].join("\t");
+      ]
+        .map((cell) => formatTsvCell(cell))
+        .join("\t");
     });
 
     return [header, ...rows].join("\n");
@@ -2432,9 +2473,21 @@ export function formatCombinedNotes(
 
 export function sanitizeTsvField(val: string | null | undefined): string {
   if (!val) return "";
-  const clean = val.replace(/[\r\n\t]+/g, " ").trim();
-  // Neutralize spreadsheet formula triggers without altering `-` placeholders or hyphenated suffixes
+  return val.replace(/[\r\n\t]+/g, " ").trim();
+}
+
+export function formatTsvCell(val: string | null | undefined): string {
+  const clean = sanitizeTsvField(val);
+  // Neutralize spreadsheet formula triggers at the cell boundary without altering `-` placeholders
   return clean.replace(/^[=+@]/, "'$&");
+}
+
+export function unescapeTsvCell(val: string | null | undefined): string {
+  if (!val) return "";
+  return val
+    .replace(/\r/g, "")
+    .trim()
+    .replace(/^'(?=[=+@])/, "");
 }
 
 export function downloadBlob(

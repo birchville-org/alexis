@@ -178,6 +178,7 @@ export const deMessages = {
   "corpora.deleteConfirm":
     "Eigenes Korpus „{title}“ inklusive aller darin gespeicherten Vokabeln und Lernstände unwiderruflich löschen?",
   "corpora.deletedNotice": "Korpus „{title}“ gelöscht.",
+  "corpora.deleteFailed": "Korpus konnte nicht gelöscht werden: {error}",
   "corpora.createdNotice": "Korpus „{title}“ ({lang}) angelegt.",
   "corpora.volumesHeader": "Gliederungen für „{title}“",
   "corpora.customHintBtn": "🔒 Eigene Datensätze (PWA / Desktop-App)",

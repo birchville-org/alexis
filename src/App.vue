@@ -3,7 +3,7 @@
     <!-- Header (Hidden in strict embed mode or minimal embed header) -->
     <header v-if="!isEmbedded" class="app-header">
       <div class="header-left">
-        <img src="/icons/icon-192.png" alt="Alexis" class="header-logo" />
+        <img :src="logoSrc" alt="Alexis" class="header-logo" />
         <div class="header-title-wrap">
           <h1 class="header-title">Alexis</h1>
           <span class="header-tagline">{{ t("app.tagline") }}</span>
@@ -70,7 +70,7 @@
     <!-- Compact Breadcrumb Bar in Embedded Mode -->
     <div v-else class="embedded-header">
       <div class="embed-title">
-        <img src="/icons/icon-192.png" alt="Alexis" class="embed-logo" />
+        <img :src="logoSrc" alt="Alexis" class="embed-logo" />
         <strong>{{ t("app.embedTitle") }}</strong>
         <span class="embed-sub">{{ activeCorpusTitle }} · {{ selectedVolumesSummary }}</span>
       </div>
@@ -666,6 +666,10 @@
           >
             {{ t("corpora.newBtn") }}
           </button>
+        </div>
+
+        <div v-if="corporaError" class="dict-links-feedback error">
+          ⚠ {{ corporaError }}
         </div>
 
         <!-- Corpus Picker -->
@@ -1881,6 +1885,7 @@ import type {
 
 // Theme, i18n & Environment
 const { locale, t, toggleLocale } = useI18n();
+const logoSrc = `${import.meta.env.BASE_URL}icons/icon-192.png`;
 const isTauri = ref(isTauriEnvironment());
 const isLocalHost =
   typeof window !== "undefined" &&
@@ -2028,6 +2033,7 @@ const filteredCorporaList = computed(() => {
 });
 
 const showCreateCorpusModal = ref(false);
+const corporaError = ref("");
 const newCorpusLangCode = ref("grc");
 const newCorpusTitle = ref("");
 const newCorpusVolumeTitle = ref("Band 1");
@@ -3220,29 +3226,36 @@ async function submitCreateCorpus() {
 
 async function handleDeleteCorpus(corp: CorpusMeta) {
   if (!canImportCorpora.value || isCanonicalCorpus(corp.id)) return;
+  corporaError.value = "";
   const displayTitle = localizeCorpusTitle(corp, locale.value);
   const confirmed = window.confirm(
     t("corpora.deleteConfirm", { title: displayTitle }),
   );
   if (!confirmed) return;
 
-  await storage.deleteCorpus(corp.id);
-  corporaList.value = await storage.listCorpora();
-  if (
-    selectedLangFilter.value !== "all" &&
-    !corporaList.value.some(
-      (c) => c.lang_code.toLowerCase() === selectedLangFilter.value,
-    )
-  ) {
-    selectedLangFilter.value = "all";
+  try {
+    await storage.deleteCorpus(corp.id);
+    corporaList.value = await storage.listCorpora();
+    if (
+      selectedLangFilter.value !== "all" &&
+      !corporaList.value.some(
+        (c) => c.lang_code.toLowerCase() === selectedLangFilter.value,
+      )
+    ) {
+      selectedLangFilter.value = "all";
+    }
+    if (selectedCorpusId.value === corp.id && corporaList.value.length > 0) {
+      await selectCorpus(corporaList.value[0].id, true);
+    }
+    importNotice.value = t("corpora.deletedNotice", { title: displayTitle });
+    setTimeout(() => {
+      importNotice.value = "";
+    }, 4000);
+  } catch (err: unknown) {
+    corporaError.value = t("corpora.deleteFailed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
   }
-  if (selectedCorpusId.value === corp.id && corporaList.value.length > 0) {
-    await selectCorpus(corporaList.value[0].id, true);
-  }
-  importNotice.value = t("corpora.deletedNotice", { title: displayTitle });
-  setTimeout(() => {
-    importNotice.value = "";
-  }, 4000);
 }
 
 async function handleFileUpload(e: Event) {
@@ -3531,6 +3544,20 @@ function selectDictLang(lang: string) {
     loadDictLinkDrafts();
   }
 }
+
+watch(dictLang, () => {
+  dictLinksNotice.value = "";
+  dictLinksError.value = "";
+  if (dictLinksEditorOpen.value) {
+    loadDictLinkDrafts();
+  }
+});
+
+watch(dictionaryLinksVersion, () => {
+  if (dictLinksEditorOpen.value) {
+    loadDictLinkDrafts();
+  }
+});
 
 async function performDictSearch() {
   const query = dictQuery.value.trim();

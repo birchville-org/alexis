@@ -180,6 +180,7 @@ export const enMessages: Record<keyof typeof deMessages, string> = {
   "corpora.deleteConfirm":
     "Permanently delete custom corpus “{title}” along with all saved entries and study progress?",
   "corpora.deletedNotice": "Corpus “{title}” deleted.",
+  "corpora.deleteFailed": "Could not delete corpus: {error}",
   "corpora.createdNotice": "Corpus “{title}” ({lang}) created.",
   "corpora.volumesHeader": "Units for “{title}”",
   "corpora.customHintBtn": "🔒 Custom datasets (PWA / Desktop App)",

@@ -1274,6 +1274,7 @@ import {
   downloadBlob,
   downloadTSV,
   formatCombinedNotes,
+  formatTsvCell,
   sanitizeTsvField,
   snapshotsEqual,
   storage,
@@ -2661,31 +2662,35 @@ function buildFilteredTsvRows(includeCurriculumLabels: boolean): string {
     const notes = formatCombinedNotes(e.definitions, e.user_note);
     if (includeCurriculumLabels) {
       return [
-        sanitizeTsvField(e.lemma_native),
-        sanitizeTsvField(e.lemma_translit),
-        sanitizeTsvField(e.pos || ""),
-        sanitizeTsvField(e.gender || ""),
+        e.lemma_native,
+        e.lemma_translit,
+        e.pos || "",
+        e.gender || "",
         meanings,
-        sanitizeTsvField(formatLessonLabel(e)),
+        formatLessonLabel(e),
         `Box ${e.box_number}`,
         notes,
-      ].join("\t");
+      ]
+        .map((cell) => formatTsvCell(cell))
+        .join("\t");
     }
     const tags = (e.tags || [])
       .map((t) => sanitizeTsvField(t))
       .filter(Boolean)
       .join(";");
     return [
-      sanitizeTsvField(e.volume_id),
-      sanitizeTsvField(e.lesson_id ? e.lesson_id.replace(/^.*_l0?/, "") : "1"),
-      sanitizeTsvField(e.lemma_native),
-      sanitizeTsvField(e.lemma_translit),
-      sanitizeTsvField(e.pos || ""),
-      sanitizeTsvField(e.gender || "-"),
+      e.volume_id,
+      e.lesson_id ? e.lesson_id.replace(/^.*_l0?/, "") : "1",
+      e.lemma_native,
+      e.lemma_translit,
+      e.pos || "",
+      e.gender || "-",
       meanings,
       tags,
       notes,
-    ].join("\t");
+    ]
+      .map((cell) => formatTsvCell(cell))
+      .join("\t");
   });
   return [header, ...rows].join("\n");
 }
