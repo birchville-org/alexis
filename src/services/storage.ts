@@ -1523,8 +1523,6 @@ class StorageService {
     const deltaVolumesMap = new Map<string, VolumeData>();
     const deltaLessonsMap = new Map<string, LessonData>();
     const deltaEntriesMap = new Map<string, CorpusBundle["entries"][number]>();
-    const volumeById = new Map(bundle.volumes.map((v) => [v.id, v] as const));
-    const lessonById = new Map(bundle.lessons.map((l) => [l.id, l] as const));
     const isDevGitSync = this.isDevGitSyncEnabled();
     const usedIds = new Set(bundle.entries.map((e) => e.id));
     const lessonCounts = new Map<string, number>();
@@ -1568,11 +1566,9 @@ class StorageService {
         createdLesson,
       } = this.ensureVolumeAndLesson(bundle, vol, lesNum);
       if (createdVolume) {
-        volumeById.set(targetVol.id, targetVol);
         deltaVolumesMap.set(targetVol.id, targetVol);
       }
       if (createdLesson) {
-        lessonById.set(targetLesson.id, targetLesson);
         deltaLessonsMap.set(targetLesson.id, targetLesson);
       }
 
@@ -1616,12 +1612,6 @@ class StorageService {
           changed = true;
         }
         if (changed) {
-          const exVol = volumeById.get(existing.volume_id);
-          if (exVol) deltaVolumesMap.set(exVol.id, exVol);
-          const exLes = existing.lesson_id
-            ? lessonById.get(existing.lesson_id)
-            : undefined;
-          if (exLes) deltaLessonsMap.set(exLes.id, exLes);
           deltaEntriesMap.set(existing.id, existing);
           mergedExistingMap.set(existing.id, {
             id: existing.id,
@@ -1661,8 +1651,6 @@ class StorageService {
           tags: cleanTags,
         };
         bundle.entries.push(createdEntry);
-        deltaVolumesMap.set(targetVol.id, targetVol);
-        deltaLessonsMap.set(targetLesson.id, targetLesson);
         deltaEntriesMap.set(createdEntry.id, createdEntry);
         count++;
       }

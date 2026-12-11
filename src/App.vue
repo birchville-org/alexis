@@ -1342,7 +1342,7 @@
                 <h4>5. Grammatical Gender, Study Direction & Order</h4>
                 <p class="modal-text">
                   • <strong>Grammatical Gender Badges:</strong> Nouns carry gender tags (<strong>m.</strong> = Masculine, <strong>f.</strong> = Feminine, <strong>n.</strong> = Neuter, <strong>m./f.</strong> = Common).<br>
-                  • <strong>Reversible Direction (⇄ / key <code>r</code>):</strong> Switch anytime between <em>Target Language ➔ Meaning</em> and <em>Meaning ➔ Target Language</em>.<br>
+                  • <strong>Reversible Direction (⇄ / key <code>r</code>):</strong> Switch anytime between <em>Target Language ➔ EN</em> and <em>EN ➔ Target Language</em>.<br>
                   • <strong>Ordering (🔀 / key <code>s</code>):</strong> Toggle between textbook order and random shuffle.
                 </p>
               </template>
@@ -3517,7 +3517,6 @@ function saveDraftDictLinks() {
     }
   }
   saveDictionaryLinkTemplates(dictLang.value, dictLinkDrafts.value);
-  loadDictLinkDrafts();
   dictLinksNotice.value = t("dict.linksSaved");
   if (dictResults.value.length > 0 && dictQuery.value.trim()) {
     void performDictSearch();
@@ -3538,11 +3537,6 @@ function selectDictLang(lang: string) {
   dictLang.value = lang;
   dictLoading.value = false;
   dictResults.value = [];
-  dictLinksNotice.value = "";
-  dictLinksError.value = "";
-  if (dictLinksEditorOpen.value) {
-    loadDictLinkDrafts();
-  }
 }
 
 watch(dictLang, () => {

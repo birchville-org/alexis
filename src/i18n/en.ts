@@ -53,8 +53,8 @@ export const enMessages: Record<keyof typeof deMessages, string> = {
   // Trainer View
   "trainer.directionTitle":
     "Switch study direction (key R). Current: {direction}",
-  "trainer.directionTargetToUi": "{lang} ➔ Meaning",
-  "trainer.directionUiToTarget": "Meaning ➔ {lang}",
+  "trainer.directionTargetToUi": "{lang} ➔ EN",
+  "trainer.directionUiToTarget": "EN ➔ {lang}",
   "trainer.shuffleTitle": "Switch card order (key S). Current: {mode}",
   "trainer.shuffleModeRandom": "Random",
   "trainer.shuffleModeAlpha": "Alphabetical",
