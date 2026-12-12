@@ -6,7 +6,7 @@ Lokale Redaktions-Pipeline für Hindi-Vokabeltabellen in Alexis:
 1. Massenprüfung bestehender Tabellen via Free Dictionary API (ohne 200er-Limit)
 2. Präzise Genus- & Wortart-Validierung via Lexicala API mit SQLite-Cache
 3. IAST-Prüfung (Schwa-Tilgung & Nukta) via Regelwerk, IPA-Abgleich & optionalem LLM-Check
-4. Kontrollierter Import geprüfter TSV-Dateien in data/corpora/hindi_bolo.json
+4. Kontrollierter Import geprüfter TSV-Dateien in data/corpora/hi_core.json
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-CORPUS_PATH = ROOT_DIR / "data" / "corpora" / "hindi_bolo.json"
+CORPUS_PATH = ROOT_DIR / "data" / "corpora" / "hi_core.json"
 CACHE_DB_PATH = Path(__file__).resolve().parent / ".cache" / "hindi_lexicon.sqlite"
 
 # Devanagari characters with Nukta and their expected IAST counterparts
@@ -72,6 +72,7 @@ class VocabRow:
     gender: str | None
     meaning_de: str
     tags: list[str]
+    meaning_en: str = ""
     notes: str = ""
     issues: list[ValidationIssue] = field(default_factory=list)
 
@@ -312,12 +313,16 @@ def load_tsv(path: Path) -> list[VocabRow]:
         if not reader.fieldnames:
             raise ValueError(f"TSV-Datei {path} hat keine Kopfzeile.")
         fields = {k.strip().lower(): k for k in reader.fieldnames}
-        meaning_col = next((v for k, v in fields.items() if "meaning" in k), None)
-        if "native" not in fields or not meaning_col:
-            raise ValueError("Pflichtspalten 'native' und 'meaning*' fehlen.")
+        meaning_de_col = fields.get("meaning_de") or next(
+            (v for k, v in fields.items() if "meaning" in k and k != "meaning_en"),
+            None,
+        )
+        meaning_en_col = fields.get("meaning_en")
+        if "native" not in fields or (not meaning_de_col and not meaning_en_col):
+            raise ValueError("Pflichtspalten 'native' und 'meaning_de'/'meaning_en' fehlen.")
 
         for raw in reader:
-            vol = sanitize_text(raw.get(fields.get("volume", ""), "hb1")) or "hb1"
+            vol = sanitize_text(raw.get(fields.get("volume", ""), "hi_core_v1")) or "hi_core_v1"
             les_raw = sanitize_text(raw.get(fields.get("lesson", ""), "1")) or "1"
             les_num = int(re.sub(r"\D+", "", les_raw) or "1")
             native = sanitize_text(raw.get(fields["native"], ""))
@@ -327,7 +332,10 @@ def load_tsv(path: Path) -> list[VocabRow]:
             pos = sanitize_text(raw.get(fields.get("pos", ""), ""))
             gender_raw = sanitize_text(raw.get(fields.get("gender", ""), ""))
             gender = None if gender_raw in ("", "-") else gender_raw
-            meaning = sanitize_text(raw.get(meaning_col, ""))
+            meaning_de = sanitize_text(raw.get(meaning_de_col, "")) if meaning_de_col else ""
+            meaning_en = sanitize_text(raw.get(meaning_en_col, "")) if meaning_en_col else ""
+            if not meaning_de and not meaning_en:
+                continue
             tags_raw = sanitize_text(raw.get(fields.get("tags", ""), ""))
             tags = [t.strip() for t in tags_raw.split(";") if t.strip()]
             notes_col = (
@@ -346,7 +354,8 @@ def load_tsv(path: Path) -> list[VocabRow]:
                     translit=translit,
                     pos=pos,
                     gender=gender,
-                    meaning_de=meaning,
+                    meaning_de=meaning_de,
+                    meaning_en=meaning_en,
                     tags=tags,
                     notes=notes,
                 )
@@ -355,7 +364,7 @@ def load_tsv(path: Path) -> list[VocabRow]:
 
 
 def load_backup_rows(
-    backup_path: Path, corpus_id: str = "hindi-bolo"
+    backup_path: Path, corpus_id: str = "hi-core"
 ) -> list[VocabRow]:
     data = json.loads(backup_path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or data.get("schema") != "alexis-backup-v2":
@@ -376,13 +385,20 @@ def load_backup_rows(
             if not isinstance(e, dict):
                 continue
             native = sanitize_text(e.get("lemma_native", ""))
-            defs = e.get("definitions") or []
-            meaning = "; ".join(
+            defs = [d for d in (e.get("definitions") or []) if isinstance(d, dict)]
+            meaning_de = "; ".join(
                 sanitize_text(d.get("meaning", ""))
                 for d in defs
-                if isinstance(d, dict) and sanitize_text(d.get("meaning", ""))
+                if (d.get("lang") or "de").lower().strip() == "de"
+                and sanitize_text(d.get("meaning", ""))
             )
-            if not native or not meaning:
+            meaning_en = "; ".join(
+                sanitize_text(d.get("meaning", ""))
+                for d in defs
+                if (d.get("lang") or "").lower().strip() == "en"
+                and sanitize_text(d.get("meaning", ""))
+            )
+            if not native or (not meaning_de and not meaning_en):
                 continue
             lesson_id = str(e.get("lesson_id") or "")
             if lesson_id in lessons_by_id:
@@ -395,17 +411,18 @@ def load_backup_rows(
             notes = "; ".join(
                 sanitize_text(d.get("notes", ""))
                 for d in defs
-                if isinstance(d, dict) and sanitize_text(d.get("notes", ""))
+                if sanitize_text(d.get("notes", ""))
             )
             rows.append(
                 VocabRow(
-                    volume=sanitize_text(e.get("volume_id") or "hb1") or "hb1",
+                    volume=sanitize_text(e.get("volume_id") or "hi_core_v1") or "hi_core_v1",
                     lesson=les_num,
                     native=native,
                     translit=sanitize_text(e.get("lemma_translit") or ""),
                     pos=sanitize_text(e.get("pos") or ""),
                     gender=gender,
-                    meaning_de=meaning,
+                    meaning_de=meaning_de,
+                    meaning_en=meaning_en,
                     tags=[
                         sanitize_text(str(t))
                         for t in (e.get("tags") or [])
@@ -422,19 +439,28 @@ def load_corpus_rows(corpus: dict[str, Any]) -> list[VocabRow]:
     lessons_by_id = {l["id"]: l["lesson_number"] for l in corpus.get("lessons", [])}
     for e in corpus.get("entries", []):
         les_num = lessons_by_id.get(e.get("lesson_id", ""), 1)
-        meaning = "; ".join(d.get("meaning", "") for d in e.get("definitions", []))
-        notes = "; ".join(
-            d.get("notes", "") for d in e.get("definitions", []) if d.get("notes")
+        defs = [d for d in e.get("definitions", []) if isinstance(d, dict)]
+        meaning_de = "; ".join(
+            d.get("meaning", "")
+            for d in defs
+            if (d.get("lang") or "de").lower().strip() == "de" and d.get("meaning")
         )
+        meaning_en = "; ".join(
+            d.get("meaning", "")
+            for d in defs
+            if (d.get("lang") or "").lower().strip() == "en" and d.get("meaning")
+        )
+        notes = "; ".join(d.get("notes", "") for d in defs if d.get("notes"))
         rows.append(
             VocabRow(
-                volume=e.get("volume_id", "hb1"),
+                volume=e.get("volume_id", "hi_core_v1"),
                 lesson=int(les_num),
                 native=e.get("lemma_native", ""),
                 translit=e.get("lemma_translit", ""),
                 pos=e.get("pos", ""),
                 gender=e.get("gender"),
-                meaning_de=meaning,
+                meaning_de=meaning_de,
+                meaning_en=meaning_en,
                 tags=list(e.get("tags") or []),
                 notes=notes,
             )
@@ -495,7 +521,10 @@ def validate_rows(
 
 def apply_rows_to_corpus(rows: list[VocabRow], corpus_path: Path) -> tuple[int, int]:
     corpus = json.loads(corpus_path.read_text(encoding="utf-8"))
+    volumes = corpus.setdefault("volumes", [])
+    existing_volumes = {v["id"]: v for v in volumes if isinstance(v, dict) and v.get("id")}
     existing_lessons = {l["id"]: l for l in corpus.get("lessons", [])}
+    used_ids = {e["id"] for e in corpus.get("entries", []) if isinstance(e, dict) and e.get("id")}
     existing_entries_by_key: dict[tuple[str, str], dict[str, Any]] = {}
     for e in corpus.get("entries", []):
         key = (
@@ -507,6 +536,17 @@ def apply_rows_to_corpus(rows: list[VocabRow], corpus_path: Path) -> tuple[int, 
     added = 0
     merged = 0
     for row in rows:
+        if row.volume not in existing_volumes:
+            vol_num = re.sub(r"^[a-zA-Z_]+", "", row.volume) or row.volume
+            vol_obj = {
+                "id": row.volume,
+                "corpus_id": corpus["corpus"]["id"],
+                "title": f"Band {vol_num}",
+                "sort_order": len(volumes) + 1,
+            }
+            volumes.append(vol_obj)
+            existing_volumes[row.volume] = vol_obj
+
         lesson_id = f"{row.volume}_l{row.lesson:02d}"
         if lesson_id not in existing_lessons:
             les_obj = {
@@ -519,30 +559,59 @@ def apply_rows_to_corpus(rows: list[VocabRow], corpus_path: Path) -> tuple[int, 
             corpus["lessons"].append(les_obj)
             existing_lessons[lesson_id] = les_obj
 
+        row_defs = [
+            (lang, val)
+            for lang, val in (("de", row.meaning_de), ("en", row.meaning_en))
+            if val
+        ]
         row_key = (row.native.strip(), row.pos.strip().lower())
         if row_key in existing_entries_by_key:
             entry = existing_entries_by_key[row_key]
             defs = entry.setdefault("definitions", [])
-            matching = next((d for d in defs if d.get("meaning") == row.meaning_de), None)
-            if row.meaning_de and matching is None:
-                new_def: dict[str, Any] = {"lang": "de", "meaning": row.meaning_de}
-                if row.notes:
-                    new_def["notes"] = row.notes
-                defs.append(new_def)
-                merged += 1
-            elif matching is not None and row.notes and not matching.get("notes"):
-                matching["notes"] = row.notes
-                merged += 1
+            attached_notes = not row.notes or any(
+                (d.get("notes") or "").strip() == row.notes for d in defs
+            )
+            for lang, meaning_val in row_defs:
+                matching = next(
+                    (
+                        d
+                        for d in defs
+                        if (d.get("lang") or "de").lower().strip() == lang
+                        and d.get("meaning") == meaning_val
+                    ),
+                    None,
+                )
+                if matching is None:
+                    new_def: dict[str, Any] = {"lang": lang, "meaning": meaning_val}
+                    if row.notes and not attached_notes:
+                        new_def["notes"] = row.notes
+                        attached_notes = True
+                    defs.append(new_def)
+                    merged += 1
+                elif row.notes and not matching.get("notes") and not attached_notes:
+                    matching["notes"] = row.notes
+                    attached_notes = True
+                    merged += 1
             for tag in row.tags:
                 if tag not in entry.setdefault("tags", []):
                     entry["tags"].append(tag)
         else:
             seq = sum(1 for e in corpus["entries"] if e.get("lesson_id") == lesson_id) + 1
-            first_def: dict[str, Any] = {"lang": "de", "meaning": row.meaning_de}
-            if row.notes:
-                first_def["notes"] = row.notes
+            entry_id = f"{lesson_id}_{seq:03d}"
+            while entry_id in used_ids:
+                seq += 1
+                entry_id = f"{lesson_id}_{seq:03d}"
+            used_ids.add(entry_id)
+
+            new_defs: list[dict[str, Any]] = []
+            for idx, (lang, meaning_val) in enumerate(row_defs):
+                def_obj: dict[str, Any] = {"lang": lang, "meaning": meaning_val}
+                if idx == 0 and row.notes:
+                    def_obj["notes"] = row.notes
+                new_defs.append(def_obj)
+
             new_entry = {
-                "id": f"{lesson_id}_{seq:03d}",
+                "id": entry_id,
                 "corpus_id": corpus["corpus"]["id"],
                 "volume_id": row.volume,
                 "lesson_id": lesson_id,
@@ -550,7 +619,7 @@ def apply_rows_to_corpus(rows: list[VocabRow], corpus_path: Path) -> tuple[int, 
                 "lemma_translit": row.translit,
                 "pos": row.pos,
                 "gender": row.gender,
-                "definitions": [first_def],
+                "definitions": new_defs,
                 "tags": row.tags,
             }
             corpus["entries"].append(new_entry)
@@ -572,17 +641,17 @@ def main() -> int:
     group.add_argument(
         "--from-backup",
         type=Path,
-        help="Pfad zu einer alexis-backup-v2 JSON-Datei (übernimmt custom_corpora für hindi-bolo)",
+        help="Pfad zu einer alexis-backup-v2 JSON-Datei (übernimmt custom_corpora für hi-core)",
     )
     group.add_argument(
         "--audit-corpus",
         action="store_true",
-        help="Bestehendes data/corpora/hindi_bolo.json prüfen",
+        help="Bestehendes data/corpora/hi_core.json prüfen",
     )
     parser.add_argument(
         "--apply",
         action="store_true",
-        help="Geprüfte TSV-Einträge in data/corpora/hindi_bolo.json schreiben",
+        help="Geprüfte TSV-Einträge in data/corpora/hi_core.json schreiben",
     )
     parser.add_argument(
         "--skip-network",

@@ -30,7 +30,7 @@ Dieses Dokument beschreibt den verbindlichen Prozess für Redaktoren zum Prüfen
  2. Bereinigte TSV / Prüfbericht (Menschliche Freigabe durch den Redaktor)
          │
          ▼
- 3. Einpflegen in data/corpora/hindi_bolo.json (--apply)
+ 3. Einpflegen in data/corpora/hi_core.json (--apply)
     (Automatische Deduplizierung, Bedeutungs-Merging, Lektionszuordnung)
          │
          ▼
@@ -64,10 +64,10 @@ Dieses Dokument beschreibt den verbindlichen Prozess für Redaktoren zum Prüfen
 python3 scripts/validate_and_import_hindi.py --audit-corpus --skip-network
 
 # 2. Neue Lektions-TSV vorab prüfen (Dry-Run mit Free Dictionary API + SQLite-Cache)
-python3 scripts/validate_and_import_hindi.py --input data/raw/hb1_l04.tsv
+python3 scripts/validate_and_import_hindi.py --input data/raw/hi_core_v1_l04.tsv
 
-# 3. Geprüfte Lektions-TSV in data/corpora/hindi_bolo.json einspielen
-python3 scripts/validate_and_import_hindi.py --input data/raw/hb1_l04.tsv --apply
+# 3. Geprüfte Lektions-TSV in data/corpora/hi_core.json einspielen
+python3 scripts/validate_and_import_hindi.py --input data/raw/hi_core_v1_l04.tsv --apply
 
 # 4. Lokal gesammelte Neuzugänge (custom_corpora aus alexis-backup-v2) prüfen & übernehmen
 python3 scripts/validate_and_import_hindi.py --from-backup ~/Downloads/alexis_lernstand.json --skip-network

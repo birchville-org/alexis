@@ -5,6 +5,9 @@ export interface CorpusMeta {
   script: string;
   target_lang: string;
   description?: string;
+  license?: string;
+  source_attribution?: string;
+  source_url?: string;
 }
 
 export interface VolumeData {

@@ -89,7 +89,7 @@ fn get_deck_stats(state: State<AppState>, corpus_id: Option<String>) -> Result<D
 fn list_corpora(state: State<AppState>) -> Result<Vec<CorpusMeta>, String> {
     let conn = state.db.lock().map_err(|e| e.to_string())?;
     let mut stmt = conn
-        .prepare("SELECT id, title, lang_code, script, target_lang, description FROM corpora ORDER BY title ASC")
+        .prepare("SELECT id, title, lang_code, script, target_lang, description, license, source_attribution, source_url FROM corpora ORDER BY title ASC")
         .map_err(|e| e.to_string())?;
 
     let rows = stmt
@@ -101,6 +101,9 @@ fn list_corpora(state: State<AppState>) -> Result<Vec<CorpusMeta>, String> {
                 script: row.get(3)?,
                 target_lang: row.get(4)?,
                 description: row.get(5)?,
+                license: row.get(6)?,
+                source_attribution: row.get(7)?,
+                source_url: row.get(8)?,
             })
         })
         .map_err(|e| e.to_string())?;

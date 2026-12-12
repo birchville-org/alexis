@@ -382,6 +382,12 @@
               <td class="col-meaning">
                 <div class="meaning-text">
                   {{ formatMeanings(item) }}
+                  <span
+                    v-if="getMeaningFallbackLang(item)"
+                    class="def-lang-fallback"
+                  >
+                    {{ getMeaningFallbackLang(item) }}
+                  </span>
                 </div>
                 <div
                   v-if="(item.tags && item.tags.length > 0) || item.user_note || item.definitions.some((d) => d.notes)"
@@ -617,8 +623,14 @@
 
               <template v-else>
                 <ul class="meanings-list">
-                  <li v-for="(def, dIdx) in selectedEntry.definitions" :key="dIdx">
+                  <li v-for="(def, dIdx) in getLocalizedDefinitions(selectedEntry.definitions, locale)" :key="dIdx">
                     <strong>{{ def.meaning }}</strong>
+                    <span
+                      v-if="def.lang && def.lang.toLowerCase() !== locale"
+                      class="def-lang-fallback"
+                    >
+                      {{ def.lang.toUpperCase() }}
+                    </span>
                     <span v-if="def.notes" class="def-notes">({{ def.notes }})</span>
                   </li>
                 </ul>
@@ -1244,7 +1256,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { getLanguageProfile } from "../config/languages";
-import { localizeLessonTitle, localizeVolumeTitle, useI18n } from "../i18n";
+import {
+  getLocalizedDefinitions,
+  localizeLessonTitle,
+  localizeVolumeTitle,
+  useI18n,
+} from "../i18n";
 import { buildAncientGreekLinks } from "../providers/greekDictionary";
 import {
   type McGregorEntry,
@@ -1271,9 +1288,11 @@ import {
   type EntrySnapshot,
   type ReviewDeltaDocument,
   type ReviewDeltaItem,
+  TSV_EXPORT_HEADER,
   downloadBlob,
   downloadTSV,
   formatCombinedNotes,
+  formatStandardTsvRow,
   formatTsvCell,
   sanitizeTsvField,
   snapshotsEqual,
@@ -1339,6 +1358,7 @@ const POS_OPTION_VALUES = new Set<string>([
   "adv",
   "pron",
   "num",
+  "prep",
   "postp",
   "conj",
   "part",
@@ -1353,6 +1373,7 @@ const POS_OPTIONS = computed(() => [
   { value: "adv", label: `adv (${t("pos.adv")})` },
   { value: "pron", label: `pron (${t("pos.pron")})` },
   { value: "num", label: `num (${t("pos.num")})` },
+  { value: "prep", label: `prep (${t("pos.prep")})` },
   { value: "postp", label: `postp (${t("pos.postp")})` },
   { value: "conj", label: `conj (${t("pos.conj")})` },
   { value: "part", label: `part (${t("pos.part")})` },
@@ -1721,8 +1742,12 @@ const filteredEntries = computed(() => {
       break;
     case "meaning-asc": {
       sorted.sort((a, b) => {
-        const mA = (a.definitions[0]?.meaning || "").toLowerCase();
-        const mB = (b.definitions[0]?.meaning || "").toLowerCase();
+        const mA = (
+          getLocalizedDefinitions(a.definitions, locale.value)[0]?.meaning || ""
+        ).toLowerCase();
+        const mB = (
+          getLocalizedDefinitions(b.definitions, locale.value)[0]?.meaning || ""
+        ).toLowerCase();
         return sortCollator.compare(mA, mB);
       });
       break;
@@ -2128,6 +2153,7 @@ function formatPosShort(pos?: string | null): string {
   if (p.includes("interj")) return t("pos.short.interj");
   if (p.includes("conj") || p.includes("konj")) return t("pos.short.conj");
   if (p.includes("part") || p.includes("ptk")) return t("pos.short.part");
+  if (p.includes("prep") || p.includes("präp")) return t("pos.short.prep");
   if (p.includes("postp")) return t("pos.short.postp");
   if (p.includes("ind")) return t("pos.short.ind");
   return pos;
@@ -2145,6 +2171,7 @@ function formatPosFull(pos?: string | null): string {
   if (p.includes("interj")) return t("pos.interj");
   if (p.includes("conj") || p.includes("konj")) return t("pos.conj");
   if (p.includes("part") || p.includes("ptk")) return t("pos.part");
+  if (p.includes("prep") || p.includes("präp")) return t("pos.prep");
   if (p.includes("postp")) return t("pos.postp");
   if (p.includes("ind")) return t("pos.ind");
   return pos;
@@ -2161,14 +2188,21 @@ function formatGenderFull(gender?: string | null): string {
 }
 
 function formatMeanings(item: StudyCardItem): string {
-  return item.definitions.map((d) => d.meaning).join("; ");
+  return getLocalizedDefinitions(item.definitions, locale.value)
+    .map((d) => d.meaning)
+    .join("; ");
+}
+
+function getMeaningFallbackLang(item: StudyCardItem): string {
+  const defs = getLocalizedDefinitions(item.definitions, locale.value);
+  const firstLang = defs[0]?.lang?.toLowerCase().trim() ?? "";
+  if (!firstLang || firstLang === locale.value) return "";
+  return firstLang.toUpperCase();
 }
 
 function formatLessonLabel(item: StudyCardItem): string {
   const vol = props.volumesList.find((v) => v.id === item.volume_id);
-  const vTitle = vol
-    ? localizeVolumeTitle(vol, locale.value).replace(/Hindi bolo\s*/i, "Hb ")
-    : item.volume_id;
+  const vTitle = vol ? localizeVolumeTitle(vol, locale.value) : item.volume_id;
   const les = props.lessonsList.find((l) => l.id === item.lesson_id);
   const lTitle = les
     ? les.title.replace(/(?:Lektion|Lesson)\s*/i, "L")
@@ -2256,7 +2290,7 @@ function getDefaultAddVolumeAndLesson(): {
     filterVolumeId.value ||
     props.selectedVolumeIds[0] ||
     props.volumesList[0]?.id ||
-    "hb1";
+    "v1";
   const volLessons = props.lessonsList.filter((l) => l.volume_id === volumeId);
   const highest = volLessons.reduce(
     (max, les) => Math.max(max, les.lesson_number || 1),
@@ -2439,7 +2473,7 @@ async function saveNewEntry(keepOpen: boolean) {
       .map((t) => t.trim())
       .filter(Boolean);
     const created = await storage.addEntry(props.corpusId, {
-      volume_id: addFormVolumeId.value || props.volumesList[0]?.id || "hb1",
+      volume_id: addFormVolumeId.value || props.volumesList[0]?.id || "v1",
       lesson_number: lessonNum,
       lemma_native: cleanNative,
       lemma_translit: cleanTranslit,
@@ -2656,11 +2690,11 @@ function buildFilteredTsvRows(includeCurriculumLabels: boolean): string {
     ? locale.value === "en"
       ? `${isGreek.value ? "Greek" : "Devanagari"}\tTransliteration\tPOS\tGender\tMeaning\tCurriculum\tBox\tNotes`
       : `${isGreek.value ? "Griechisch" : "Devanagari"}\tUmschrift\tWortart\tGenus\tBedeutung\tGliederung\tBox\tNotizen`
-    : "volume\tlesson\tnative\ttransliteration\tpos\tgender\tmeaning_de\ttags\tnotes";
+    : TSV_EXPORT_HEADER;
   const rows = filteredEntries.value.map((e) => {
-    const meanings = sanitizeTsvField(formatMeanings(e));
-    const notes = formatCombinedNotes(e.definitions, e.user_note);
     if (includeCurriculumLabels) {
+      const meanings = sanitizeTsvField(formatMeanings(e));
+      const notes = formatCombinedNotes(e.definitions, e.user_note);
       return [
         e.lemma_native,
         e.lemma_translit,
@@ -2674,23 +2708,15 @@ function buildFilteredTsvRows(includeCurriculumLabels: boolean): string {
         .map((cell) => formatTsvCell(cell))
         .join("\t");
     }
-    const tags = (e.tags || [])
-      .map((t) => sanitizeTsvField(t))
-      .filter(Boolean)
-      .join(";");
-    return [
-      e.volume_id,
-      e.lesson_id ? e.lesson_id.replace(/^.*_l0?/, "") : "1",
-      e.lemma_native,
-      e.lemma_translit,
-      e.pos || "",
-      e.gender || "-",
-      meanings,
-      tags,
-      notes,
-    ]
-      .map((cell) => formatTsvCell(cell))
-      .join("\t");
+    const les = e.lesson_id
+      ? props.lessonsList.find((l) => l.id === e.lesson_id)
+      : undefined;
+    const lesNum = les
+      ? les.lesson_number
+      : e.lesson_id
+        ? e.lesson_id.replace(/^.*_l0?/, "")
+        : "1";
+    return formatStandardTsvRow(e, lesNum, e.user_note);
   });
   return [header, ...rows].join("\n");
 }

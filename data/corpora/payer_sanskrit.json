@@ -5,7 +5,10 @@
     "lang_code": "sa",
     "script": "Deva",
     "target_lang": "de",
-    "description": "Systematischer Sanskrit-Lehrgang von Prof. Alois Payer (Lektionen 1–61), konsolidiert aus Glossar und Wortlisten."
+    "description": "Systematischer Sanskrit-Lehrgang von Prof. Alois Payer (Lektionen 1–61), konsolidiert aus Glossar und Wortlisten.",
+    "license": "Persönliche Erlaubnis (nicht-kommerziell)",
+    "source_attribution": "Prof. Alois Payer & Simone Dünneisen (payer.de) — mit persönlicher Erlaubnis ausschliesslich für nicht-kommerzielle Bildungsnutzung in Alexis.",
+    "source_url": "http://www.payer.de"
   },
   "volumes": [
     {

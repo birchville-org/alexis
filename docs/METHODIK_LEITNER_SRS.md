@@ -152,23 +152,25 @@ Alexis akzeptiert tabulatorgetrennte Textdateien (`.tsv`, `.txt`, UTF-8). Die er
 
 | Spalte | Status | Standard / Typ | Bedeutung & Funktion |
 | :--- | :--- | :--- | :--- |
-| **`volume`** | Optional | `hb1` (String) | Kennung des Bandes. Neue Bände (z.B. `hb2`, `hb3`) werden im UI automatisch registriert. |
+| **`volume`** | Optional | `v1` (String) | Kennung des Bandes. Neue Bände (z.B. `v2`, `v3`) werden im UI automatisch registriert. |
 | **`lesson`** | Optional | `1` (Integer) | Lektionsnummer (z.B. `1`, `2`, `14`). Erzeugt bei neuen Werten automatisch neue Lektionskarten. |
 | **`native`** | **Pflicht** | Text (Devanāgarī) | Das Lemma in Originalschrift (`किताब`). Dient als Deduplizierungsschlüssel. |
 | **`transliteration`** | Empfohlen | Text (IAST) | Wissenschaftliche Umschrift (`kitāb`). |
-| **`pos`** | Empfohlen | Text | Wortart (`noun`, `subst`, `verb`, `adj`, `adv`, `postp`, `pron`, `ptk`). |
+| **`pos`** | Empfohlen | Text | Wortart (`noun`, `subst`, `verb`, `adj`, `adv`, `prep`, `postp`, `pron`, `ptk`). |
 | **`gender`** | **Pflicht bei Nomen** | `m` / `f` / `n` / `m/f` | Grammatisches Geschlecht des Lemmas (`m` = Maskulinum, `f` = Femininum, `-` = nicht zutreffend). |
-| **`meaning_de`** | **Pflicht** | Text | Deutsche Übersetzung. Jede Spalte mit Teilstring `meaning` wird automatisch erkannt. |
+| **`meaning_de`** | **Pflicht** (oder `meaning_en`) | Text | Deutsche Übersetzung. Spalten nach Muster `meaning_<lang>` (z. B. `meaning_de`, `meaning_en`) bewahren ihre Sprachkennung beim Import/Export; jede andere Spalte mit Teilstring `meaning` wird als `de` erkannt. |
+| **`meaning_en`** | Optional | Text | Englische Übersetzung (wird beim Export getrennt ausgegeben, damit Fallback-Badges erhalten bleiben). |
 | **`tags`** | Optional | Semikolon-Liste | Themen-Tags (`schule;gegenstaende;a1`) für gezielte Abfragen. |
+| **`notes`** | Optional | Text | Einzeilige Hinweise / Lernnotizen. |
 
 ### Beispiel einer gültigen TSV-Datei (Tabstopps als `\t`):
 
 ```tsv
-volume	lesson	native	transliteration	pos	gender	meaning_de	tags
-hb1	1	अच्छा	acchā	adj	-	1. gut; 2. aha!, ach so!; (nun) gut	adjektive;begruessung;a1
-hb1	1	अध्यापक	adhyāpak	noun	m	Lehrer	beruf;personen;a1
-hb1	1	अध्यापिका	adhyāpikā	noun	f	Lehrerin	beruf;personen;a1
-hb1	1	किताब	kitāb	noun	f	Buch	schule;gegenstaende;a1
+volume	lesson	native	transliteration	pos	gender	meaning_de	meaning_en	tags
+v1	1	अच्छा	acchā	adj	-	1. gut; 2. aha!, ach so!; (nun) gut	good; fine, nice	adjektive;begruessung;a1
+v1	1	अध्यापक	adhyāpak	noun	m	Lehrer	teacher	beruf;personen;a1
+v1	1	अध्यापिका	adhyāpikā	noun	f	Lehrerin		beruf;personen;a1
+v1	1	किताब	kitāb	noun	f	Buch	book	schule;gegenstaende;a1
 ```
 
 ---

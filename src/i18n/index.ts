@@ -94,7 +94,10 @@ export function useI18n() {
 }
 
 export {
+  getLocalizedDefinitions,
+  localizeCorpusAttribution,
   localizeCorpusDescription,
+  localizeCorpusLicense,
   localizeCorpusTitle,
   localizeLessonTitle,
   localizeVolumeLevel,

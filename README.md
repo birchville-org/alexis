@@ -2,16 +2,20 @@
 
 > Universal vocabulary trainer, corpus reader, and dictionary hub.
 
-Alexis is an offline-capable, corpus-driven vocabulary learning platform designed for classical and philological languages (Sanskrit, Latin, Ancient Greek, Pali, etc.). It decouples curated learning corpora (such as the Alois Payer Sanskrit course) from static course materials and interfaces directly with authoritative digital lexicons (Monier-Williams, Cologne Sanskrit Dictionaries, Apte, Lewis & Short, LSJ).
+Alexis is an offline-capable, corpus-driven vocabulary learning platform designed for classical and philological languages (Ancient Greek, Hindi, Sanskrit, etc.). It separates neutral, openly licensed frequency and thematic core corpora (`grc-core`, `hi-core`) plus authorized course materials (`payer-sanskrit`) from external dictionary lookup providers (Wiktionary, Logeion, LSJ, Perseus, Gottwein, DSAL McGregor/Platts, Cologne Monier-Williams & Böhtlingk).
 
 ---
 
 ## Key Pillars
 
-1. **Pluggable Corpora (Corpus Adapters)**
-   - Import structured wordlists from courses, textbooks, and text editions.
-   - Preserves lesson progress, grammatical metadata (part of speech, root, class/gana, voice, gender), and original sentence context.
-   - Built-in adapter for the 48-language Alois Payer Sanskrit course (`sanskritkurs-payer`).
+1. **Pluggable & Neutral Corpora**
+   - Built-in openly licensed core corpora for **Ancient Greek** (`grc_core.json`, 2,500 entries, `CC BY-SA 4.0`) and **Hindi** (`hi_core.json`, 1,276 entries, `CC BY-SA 4.0`), generated reproducibly by `scripts/build_greek_core.py` and `scripts/build_hindi_core.py`.
+   - Includes the authorized **Sanskrit Course by Prof. Alois Payer** (`payer_sanskrit.json`, 880 entries with offline audio clips, non-commercial educational permission).
+   - Preserves lesson progress, grammatical metadata (part of speech, root, gender), and bilingual `de`/`en` definitions with automatic language fallback.
+
+2. **Private Textbook & Custom Corpus Workflow (Local-First)**
+   - Users can map any personal course or textbook strictly on their own device without publishing copyrighted textbook data: create a private corpus via **➕ New Corpus / Textbook** (e.g. *“My Textbook — Volume 1, Lesson 1”*), export/adapt open core TSV slices with custom volumes, lessons, tags, or notes via scripts or spreadsheets, and import via **📥 Import TSV** (or **➕ Add Word**).
+   - All custom corpora stay locally in `IndexedDB` (PWA) or `SQLite` (Desktop App) and are included in `alexis-backup-v2` JSON backups.
 
 2. **Authoritative Dictionary Hub (Dictionary Providers)**
    - Deep-linking and on-demand entry lookups into authoritative scholarly dictionaries.
@@ -45,9 +49,8 @@ Alexis is an offline-capable, corpus-driven vocabulary learning platform designe
                  │                               │
         ┌────────┴────────┐             ┌────────┴────────┐
         │                 │             │                 │
-     Payer            Classical      Monier-            Cologne
-    Sanskrit          Editions      Williams              API
-    (48 langs)       (TEI/JSON)      (Cache)           (On-demand)
+  Core Corpora       Private TSV     Cologne /       Logeion /
+ (GRC, HI, SA)        & Notes       Wiktionary      DSAL Links
 ```
 
 See [docs/BENUTZERHANDBUCH.md](docs/BENUTZERHANDBUCH.md) for the complete user manual, data sovereignty architecture, and TSV specifications.
@@ -104,8 +107,7 @@ alexis/
 
 ## License
 
-Alexis is published under a **Dual-Licensing Model**:
+Alexis uses a **per-corpus licensing model** separating code from linguistic datasets (see [LICENSE](LICENSE) for full terms):
 - **Software & Source Code**: [MIT License](LICENSE) (c) 2026 Marco Demarmels.
-- **Corpora & Linguistic Data** (`data/corpora/`): [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
-  - Payer Sanskrit Course materials derived from Alois Payer & Simone Dünneisen.
-  - Curated and synthesized by Birchville Scholarly Synthesis.
+- **Open Core Corpora** (`data/corpora/grc_core.json`, `data/corpora/hi_core.json`): [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/) (DCC Greek Core `CC BY-SA 3.0`, Nabu/GLAUx `CC BY-SA 4.0`, Leipzig Corpora Collection `CC BY 4.0`, Wiktionary/Kaikki.org `CC BY-SA 4.0`).
+- **Payer Sanskrit Corpus** (`data/corpora/payer_sanskrit.json`): **Excluded from CC BY / CC BY-SA** — used with personal permission from Prof. Alois Payer exclusively for non-commercial educational use in Alexis (glossary compiled by Simone Dünneisen, `payer.de`).

@@ -3,7 +3,7 @@
  * test-greek.mjs
  * Regression tests for Ancient Greek (grc) Beta Code, polytonic Unicode NFC,
  * diacritic-insensitive search normalization, academic transliteration, and the
- * Kantharos starter corpus (`data/corpora/kantharos_greek.json`).
+ * neutral Ancient Greek corpus (`data/corpora/grc_core.json`).
  */
 
 import assert from "node:assert/strict";
@@ -121,28 +121,24 @@ assert.equal(containsGreek("ἄνθρωπος"), true);
 assert.equal(containsGreek("lo/gos"), false);
 assert.equal(containsGreek("धर्म"), false);
 
-// 6. Validate Kantharos starter corpus JSON
-const kantharosPath = path.join(
-  ROOT_DIR,
-  "data",
-  "corpora",
-  "kantharos_greek.json",
-);
-const kantharos = JSON.parse(fs.readFileSync(kantharosPath, "utf8"));
-assert.equal(kantharos.corpus.id, "kantharos_grc");
-assert.equal(kantharos.corpus.lang_code, "grc");
-assert.equal(kantharos.corpus.script, "Grek");
-assert.ok(Array.isArray(kantharos.volumes) && kantharos.volumes.length >= 1);
-assert.ok(Array.isArray(kantharos.lessons) && kantharos.lessons.length >= 2);
-assert.equal(
-  kantharos.entries.length,
-  20,
-  "Kantharos starter should contain 20 entries",
+// 6. Validate neutral Ancient Greek core corpus JSON
+const grcCorePath = path.join(ROOT_DIR, "data", "corpora", "grc_core.json");
+const grcCore = JSON.parse(fs.readFileSync(grcCorePath, "utf8"));
+assert.equal(grcCore.corpus.id, "grc-core");
+assert.equal(grcCore.corpus.lang_code, "grc");
+assert.equal(grcCore.corpus.script, "Grek");
+assert.equal(grcCore.corpus.license, "CC BY-SA 4.0");
+assert.ok(grcCore.corpus.source_attribution?.trim());
+assert.ok(Array.isArray(grcCore.volumes) && grcCore.volumes.length >= 3);
+assert.ok(Array.isArray(grcCore.lessons) && grcCore.lessons.length >= 20);
+assert.ok(
+  grcCore.entries.length >= 2000,
+  `grc-core should contain at least 2000 entries, got ${grcCore.entries.length}`,
 );
 
-for (const entry of kantharos.entries) {
+for (const entry of grcCore.entries) {
   assert.ok(entry.id, "Entry missing id");
-  assert.equal(entry.corpus_id, "kantharos_grc");
+  assert.equal(entry.corpus_id, "grc-core");
   assert.ok(
     containsGreek(entry.lemma_native),
     `Non-Greek lemma: ${entry.lemma_native}`,
@@ -157,17 +153,27 @@ for (const entry of kantharos.entries) {
     `Missing transliteration for ${entry.id}`,
   );
   assert.ok(
-    Array.isArray(entry.definitions) && entry.definitions[0]?.meaning?.trim(),
-    `Missing German definition for ${entry.id}`,
+    Array.isArray(entry.definitions) &&
+      entry.definitions.length > 0 &&
+      entry.definitions.every((d) => d.meaning?.trim()),
+    `Missing definition for ${entry.id}`,
   );
+  for (const def of entry.definitions) {
+    if (def.lang === "de") {
+      assert.ok(
+        !/[ßẞ]/.test(def.meaning),
+        `Swiss-German orthography violation in ${entry.id}: ${def.meaning}`,
+      );
+    }
+  }
   if (entry.pos === "noun") {
     assert.ok(
-      ["m", "f", "n"].includes(entry.gender),
+      ["m", "f", "n", "m/f"].includes(entry.gender),
       `Missing/invalid gender for noun ${entry.id}`,
     );
   }
 }
 
 console.log(
-  `Greek tests passed: beta=${betaCases.length}, search=${searchCases.length}, translit=${translitCases.length}, kantharos=${kantharos.entries.length} entries`,
+  `Greek tests passed: beta=${betaCases.length}, search=${searchCases.length}, translit=${translitCases.length}, grc-core=${grcCore.entries.length} entries`,
 );

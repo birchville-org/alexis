@@ -161,14 +161,14 @@ export function snapshotsEqual(a: EntrySnapshot, b: EntrySnapshot): boolean {
 }
 
 const CANONICAL_CORPUS_LOADERS: Record<string, () => Promise<CorpusBundle>> = {
-  "hindi-bolo": async () =>
-    (await import("../../data/corpora/hindi_bolo.json"))
+  "hi-core": async () =>
+    (await import("../../data/corpora/hi_core.json"))
       .default as unknown as CorpusBundle,
   "payer-sanskrit": async () =>
     (await import("../../data/corpora/payer_sanskrit.json"))
       .default as unknown as CorpusBundle,
-  kantharos_grc: async () =>
-    (await import("../../data/corpora/kantharos_greek.json"))
+  "grc-core": async () =>
+    (await import("../../data/corpora/grc_core.json"))
       .default as unknown as CorpusBundle,
 };
 
@@ -1258,10 +1258,8 @@ class StorageService {
     let createdVolume = false;
     let volume = bundle.volumes.find((v) => v.id === cleanVol);
     if (!volume) {
-      const volNum = cleanVol.replace(/^[a-zA-Z]+/, "");
-      const volTitle = cleanVol.startsWith("hb")
-        ? `Hindi bolo ${volNum || cleanVol}`
-        : `Band ${volNum || cleanVol}`;
+      const volNum = cleanVol.replace(/^[a-zA-Z_]+/, "");
+      const volTitle = `Band ${volNum || cleanVol}`;
       volume = {
         id: cleanVol,
         corpus_id: bundle.corpus.id,
@@ -1484,7 +1482,7 @@ class StorageService {
 
   async importTSV(
     tsvContent: string,
-    targetCorpusId = "hindi-bolo",
+    targetCorpusId = "hi-core",
   ): Promise<number> {
     await this.ensureInitialized();
     const lines = tsvContent.trim().split("\n");
@@ -1497,7 +1495,16 @@ class StorageService {
     const colTrn = header.indexOf("transliteration");
     const colPos = header.indexOf("pos");
     const colGen = header.indexOf("gender");
-    const colMng = header.findIndex((h) => h.includes("meaning"));
+    const meaningCols: Array<{ index: number; lang: string }> = [];
+    for (let idx = 0; idx < header.length; idx++) {
+      const col = header[idx];
+      const langMatch = col.match(/^meaning[_-]([a-z]{2,3})$/);
+      if (langMatch) {
+        meaningCols.push({ index: idx, lang: langMatch[1] });
+      } else if (col.includes("meaning")) {
+        meaningCols.push({ index: idx, lang: "de" });
+      }
+    }
     const colTag = header.indexOf("tags");
     const colNotes = header.findIndex(
       (h) => h === "notes" || h === "note" || h === "notiz" || h === "notizen",
@@ -1517,7 +1524,7 @@ class StorageService {
       bundleSnapshot = bundle ? cloneBundle(bundle) : undefined;
     }
     if (!bundle) return 0;
-    const defaultVolId = bundle.volumes[0]?.id || "hb1";
+    const defaultVolId = bundle.volumes[0]?.id || "v1";
 
     const mergedExistingMap = new Map<string, EntryPatch>();
     const deltaVolumesMap = new Map<string, VolumeData>();
@@ -1535,7 +1542,7 @@ class StorageService {
     let count = 0;
     for (let i = 1; i < lines.length; i++) {
       const parts = lines[i].split("\t");
-      if (parts.length < 4) continue;
+      if (parts.length < 2) continue;
       const vol =
         colVol >= 0
           ? unescapeTsvCell(parts[colVol]) || defaultVolId
@@ -1545,10 +1552,23 @@ class StorageService {
       const cleanTrn = colTrn >= 0 ? unescapeTsvCell(parts[colTrn]) : "";
       const pos = colPos >= 0 ? unescapeTsvCell(parts[colPos]) : "";
       const gen = colGen >= 0 ? unescapeTsvCell(parts[colGen]) : "";
-      const cleanMng = colMng >= 0 ? unescapeTsvCell(parts[colMng]) : "";
       const cleanNotes = colNotes >= 0 ? unescapeTsvCell(parts[colNotes]) : "";
 
-      if (!cleanNat || !cleanMng) continue;
+      const byLang = new Map<string, string[]>();
+      for (const mc of meaningCols) {
+        const val = unescapeTsvCell(parts[mc.index]);
+        if (val) {
+          const list = byLang.get(mc.lang) ?? [];
+          if (!list.includes(val)) list.push(val);
+          byLang.set(mc.lang, list);
+        }
+      }
+      const parsedDefs: Array<{ lang: string; meaning: string }> = [];
+      for (const [lang, meanings] of byLang.entries()) {
+        parsedDefs.push({ lang, meaning: meanings.join("; ") });
+      }
+
+      if (!cleanNat || parsedDefs.length === 0) continue;
       const rawTags = colTag >= 0 ? unescapeTsvCell(parts[colTag]) : "";
       const cleanTags = rawTags
         ? rawTags
@@ -1580,20 +1600,29 @@ class StorageService {
 
       if (existing) {
         let changed = false;
-        // Merge definition without duplicates (or backfill notes)
-        const matchingDef = existing.definitions.find(
-          (d) => d.meaning.trim() === cleanMng,
-        );
-        if (!matchingDef) {
-          existing.definitions.push({
-            lang: "de",
-            meaning: cleanMng,
-            ...(cleanNotes ? { notes: cleanNotes } : {}),
-          });
-          changed = true;
-        } else if (cleanNotes && !matchingDef.notes) {
-          matchingDef.notes = cleanNotes;
-          changed = true;
+        // Merge definitions per language without duplicates (and backfill notes once)
+        let attachedNotes =
+          !cleanNotes ||
+          existing.definitions.some((d) => d.notes?.trim() === cleanNotes);
+        for (const def of parsedDefs) {
+          const matchingDef = existing.definitions.find(
+            (d) =>
+              (d.lang || "de").toLowerCase().trim() === def.lang &&
+              d.meaning.trim() === def.meaning,
+          );
+          if (!matchingDef) {
+            existing.definitions.push({
+              lang: def.lang,
+              meaning: def.meaning,
+              ...(cleanNotes && !attachedNotes ? { notes: cleanNotes } : {}),
+            });
+            attachedNotes = true;
+            changed = true;
+          } else if (cleanNotes && !matchingDef.notes && !attachedNotes) {
+            matchingDef.notes = cleanNotes;
+            attachedNotes = true;
+            changed = true;
+          }
         }
         // Merge tags
         for (const t of cleanTags) {
@@ -1641,13 +1670,11 @@ class StorageService {
           lemma_translit: cleanTrn,
           pos: pos || undefined,
           gender: gen && gen !== "-" ? gen : undefined,
-          definitions: [
-            {
-              lang: "de",
-              meaning: cleanMng,
-              ...(cleanNotes ? { notes: cleanNotes } : {}),
-            },
-          ],
+          definitions: parsedDefs.map((def, idx) => ({
+            lang: def.lang,
+            meaning: def.meaning,
+            ...(idx === 0 && cleanNotes ? { notes: cleanNotes } : {}),
+          })),
           tags: cleanTags,
         };
         bundle.entries.push(createdEntry);
@@ -1742,39 +1769,15 @@ class StorageService {
     }
 
     const lessonById = new Map(bundle.lessons.map((l) => [l.id, l] as const));
-    const header =
-      "volume\tlesson\tnative\ttransliteration\tpos\tgender\tmeaning_de\ttags\tnotes";
+    const header = TSV_EXPORT_HEADER;
     const rows = entries.map((e) => {
       const les = e.lesson_id ? lessonById.get(e.lesson_id) : undefined;
       const lesNum = les
-        ? String(les.lesson_number)
+        ? les.lesson_number
         : e.lesson_id
           ? e.lesson_id.replace(/^.*_l0?/, "")
           : "1";
-      const mean = e.definitions
-        .map((d) => sanitizeTsvField(d.meaning))
-        .join("; ");
-      const tags = (e.tags || [])
-        .map((t) => sanitizeTsvField(t))
-        .filter(Boolean)
-        .join(";");
-      const notes = formatCombinedNotes(
-        e.definitions,
-        userNoteMap[e.id]?.userNote,
-      );
-      return [
-        e.volume_id,
-        lesNum,
-        e.lemma_native,
-        e.lemma_translit,
-        e.pos || "",
-        e.gender || "-",
-        mean,
-        tags,
-        notes,
-      ]
-        .map((cell) => formatTsvCell(cell))
-        .join("\t");
+      return formatStandardTsvRow(e, lesNum, userNoteMap[e.id]?.userNote);
     });
 
     return [header, ...rows].join("\n");
@@ -2439,6 +2442,58 @@ class StorageService {
       restoredCustomEntriesCount,
     };
   }
+}
+
+export const TSV_EXPORT_HEADER =
+  "volume\tlesson\tnative\ttransliteration\tpos\tgender\tmeaning_de\tmeaning_en\ttags\tnotes";
+
+export function formatDefinitionsForTsvLang(
+  definitions: EntryDefinition[],
+  targetLang: string,
+): string {
+  const langNorm = targetLang.toLowerCase().trim();
+  return definitions
+    .filter((d) => (d.lang || "de").toLowerCase().trim() === langNorm)
+    .map((d) => sanitizeTsvField(d.meaning))
+    .filter(Boolean)
+    .join("; ");
+}
+
+export function formatStandardTsvRow(
+  entry: {
+    volume_id: string;
+    lesson_id?: string | null;
+    lemma_native: string;
+    lemma_translit: string;
+    pos?: string | null;
+    gender?: string | null;
+    definitions: EntryDefinition[];
+    tags?: string[];
+  },
+  lessonNumber: string | number,
+  userNote?: string | null,
+): string {
+  const meanDe = formatDefinitionsForTsvLang(entry.definitions, "de");
+  const meanEn = formatDefinitionsForTsvLang(entry.definitions, "en");
+  const tags = (entry.tags || [])
+    .map((t) => sanitizeTsvField(t))
+    .filter(Boolean)
+    .join(";");
+  const notes = formatCombinedNotes(entry.definitions, userNote);
+  return [
+    entry.volume_id,
+    String(lessonNumber),
+    entry.lemma_native,
+    entry.lemma_translit,
+    entry.pos || "",
+    entry.gender || "-",
+    meanDe,
+    meanEn,
+    tags,
+    notes,
+  ]
+    .map((cell) => formatTsvCell(cell))
+    .join("\t");
 }
 
 export function formatCombinedNotes(

@@ -1,12 +1,12 @@
 # Alexis Licensing Terms
 
-Alexis is published under a dual-licensing model, separating the software application and source code from its linguistic corpora and datasets.
+Alexis uses a dual-licensing model separating the application source code from each bundled linguistic corpus according to its upstream license or author permission.
 
 ---
 
 ## 1. Software & Source Code (MIT License)
 
-The source code, application logic, algorithms, user interface, and build scripts of Alexis (including all files in `src/`, `src-tauri/`, and `public/`) are licensed under the MIT License:
+The source code, application logic, algorithms, user interface, and build scripts of Alexis (including all files in `src/`, `src-tauri/`, `public/`, and `scripts/`) are licensed under the MIT License:
 
 MIT License
 
@@ -32,21 +32,21 @@ SOFTWARE.
 
 ---
 
-## 2. Learning Corpora & Linguistic Data (Creative Commons CC BY 4.0)
+## 2. Linguistic Corpora & Vocabulary Datasets (`data/corpora/`)
 
-The learning corpora, vocabulary datasets, and TSV exports in `data/corpora/` are licensed under the **Creative Commons Attribution 4.0 International License (CC BY 4.0)**:
+Each bundled corpus in `data/corpora/` carries its own machine-readable `license` and `source_attribution` metadata and is governed by the respective terms below:
 
-https://creativecommons.org/licenses/by/4.0/
+### 2.1 Ancient Greek Core & Intermediate Corpus (`data/corpora/grc_core.json`) — CC BY-SA 4.0
+Licensed under the **Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0)**: https://creativecommons.org/licenses/by-sa/4.0/
 
-You are free to:
-- **Share** — copy and redistribute the material in any medium or format.
-- **Adapt** — remix, transform, and build upon the material for any purpose, even commercially.
+- **Band 1 (Top 500 Core):** Derived from *Dickinson College Commentaries Greek Core Vocabulary* (CC BY-SA 3.0, https://dcc.dickinson.edu/greek-core-list).
+- **Bands 2–3 (Frequency Progression):** Ranked via *Nabu / GLAUx Ancient Greek Lemma Frequencies* (CC BY-SA 4.0) with lexical entries, morphology, and bilingual definitions from *Wiktionary* via *Kaikki.org* (CC BY-SA 4.0).
 
-Under the following terms:
-- **Attribution** — You must give appropriate credit, provide a link to the license, and indicate if changes were made.
+### 2.2 Hindi Core & Intermediate Corpus (`data/corpora/hi_core.json`) — CC BY-SA 4.0
+Licensed under the **Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0)**: https://creativecommons.org/licenses/by-sa/4.0/
 
-### Specific Dataset Attributions:
-- **Payer Sanskrit Course Corpus (`payer_sanskrit.json`)**:
-  Derived and synthesized from the Sanskrit course by Alois Payer and the canonical vocabulary glossary compiled by Simone Dünneisen (http://www.payer.de). Curated and structured for Alexis by Marco Demarmels / Birchville Scholarly Synthesis.
-- **Hindi bolo! Vocabulary (`hindi_bolo.json`)**:
-  Curated vocabulary dataset for modern standard Hindi. Birchville Scholarly Synthesis.
+- **Band 1 (Thematic Core):** Curated thematic foundation compiled with *Wiktionary* lexical metadata via *Kaikki.org* (CC BY-SA 4.0).
+- **Bands 2–3 (Frequency Progression):** Ranked via *Leipzig Corpora Collection — Hindi* (`hin_mixed_2019_100K`, CC BY 4.0, https://corpora.uni-leipzig.de/) with definitions and grammatical metadata from *Wiktionary* via *Kaikki.org* (CC BY-SA 4.0).
+
+### 2.3 Payer Sanskrit Course Corpus (`data/corpora/payer_sanskrit.json`) — Personal Non-Commercial Permission (Excluded from CC BY / CC BY-SA)
+**Explicitly excluded from Creative Commons licensing:** Derived and structured from the Sanskrit course by **Prof. Alois Payer** and the canonical glossary compiled by **Simone Dünneisen** (http://www.payer.de), included in Alexis with personal permission from Prof. Alois Payer exclusively for **non-commercial educational use** in Alexis. Any commercial reuse or standalone redistribution outside Alexis requires separate written permission from the copyright holders.

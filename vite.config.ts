@@ -6,9 +6,9 @@ import { type Plugin, defineConfig } from "vite";
 
 function alexisLocalCorpusSyncPlugin(): Plugin {
   const CORPUS_FILES: Record<string, string> = {
-    "hindi-bolo": resolve(__dirname, "data/corpora/hindi_bolo.json"),
+    "hi-core": resolve(__dirname, "data/corpora/hi_core.json"),
     "payer-sanskrit": resolve(__dirname, "data/corpora/payer_sanskrit.json"),
-    kantharos_grc: resolve(__dirname, "data/corpora/kantharos_greek.json"),
+    "grc-core": resolve(__dirname, "data/corpora/grc_core.json"),
   };
   let ignoreCorpusHmrUntil = 0;
 

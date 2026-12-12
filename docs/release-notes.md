@@ -3,7 +3,7 @@
 ## v0.12.0 (2026-12-11)
 
 - **Multi-Language & Korpus-Verwaltung:** Einführung sprachspezifischer `LanguageProfile`-Konfigurationen sowie Erstellung, Bearbeitung, Export und Löschung benutzerdefinierter Korpora und Lehrbücher.
-- **Altgriechisch & Kantharos-Korpus:** Integration von Altgriechisch (`grc`) samt Kantharos-Korpus, Beta-Code-/Transliterations-Normalisierung sowie lokalem Dev-Sync-Korpus `kantharos_grc`.
+- **Altgriechisch-Unterstützung:** Integration von Altgriechisch (`grc`) samt Polytonisch-/Beta-Code-Transliteration und Normalisierung sowie Dev-Sync-Unterstützung für `grc`-Korpora.
 - **Zweisprachige Oberfläche (DE/EN):** Umschaltbare UI-Sprache Deutsch/Englisch inklusive zweisprachiger Korpus-Metadaten und symmetrischer Abfragerichtungen (`DE`/`EN`).
 - **Konfigurierbare Online-Wörterbuchlinks:** Sprachspezifische Wörterbuchvorlagen (Hindi, Sanskrit, Altgriechisch mit `de.wiktionary.org`, Gottwein und Logeion, ohne `zeno.org`), direkt im Wörterbuch-Hub editierbar und auf Werkseinstellungen zurücksetzbar.
 - **Architektur, Performance & Sicherheit:** Lazy-Loading für Korpus- und Release-Notes-Bundles, SQLite-Single-Source-of-Truth mit `app_meta`-FNV-1a-Hash-Prüfung, `prepare_cached` und inkrementellem TSV-Import-Delta, reine TypeScript-Transliteration ohne `vidyut-lipi`/`regex`, debounced Explorer-Suche mit `Intl.Collator`-Cache, gehärtete CSP (`public/recovery.js`, `sw.js` `alexis-cache-v6`) sowie symmetrische TSV-Zellmaskierung gegen Formel-Injektion.
@@ -37,7 +37,7 @@
 ## v0.11.3 (2026-12-06)
 
 ### Datenintegrität & Kernfunktionen
-- **Schweizer Rechtschreibung (`ss`) in Korpora, UI & Online-Vorschlägen (`data/corpora/hindi_bolo.json`, `data/corpora/payer_sanskrit.json`, `data/raw/hb1_l04.tsv`, `src/providers/hindiDictionary.ts`, `src/`, `scripts/`, `docs/`):** Sämtliche verbliebenen deutschen Wörter und UI-/Doku-Texte sind durchgängig auf `ss` umgestellt (`saṛak` -> `Strasse`, `gross`, `weiss`, `heiss`, `Fussball` usw.). `fetchHindiGermanSuggestion` in `src/providers/hindiDictionary.ts` normalisiert eingehende Google-Translate-Vorschläge ebenfalls auf `ss`/`SS`. Bestehende Desktop-Datenbanken übernehmen die Korpus-Updates für unveränderte Standard-Einträge (`user_modified = 0`) automatisch beim Start.
+- **Schweizer Rechtschreibung (`ss`) in Korpora, UI & Online-Vorschlägen (`data/corpora/payer_sanskrit.json`, `src/providers/hindiDictionary.ts`, `src/`, `scripts/`, `docs/`):** Sämtliche verbliebenen deutschen Wörter und UI-/Doku-Texte sind durchgängig auf `ss` umgestellt (`saṛak` -> `Strasse`, `gross`, `weiss`, `heiss`, `Fussball` usw.). `fetchHindiGermanSuggestion` in `src/providers/hindiDictionary.ts` normalisiert eingehende Google-Translate-Vorschläge ebenfalls auf `ss`/`SS`. Bestehende Desktop-Datenbanken übernehmen die Korpus-Updates für unveränderte Standard-Einträge (`user_modified = 0`) automatisch beim Start.
 - **Unicode-normalisierte & diakritikaunabhängige Suche (`src/components/VocabularyExplorer.vue`, `docs/BENUTZERHANDBUCH.md`):** Die Volltextsuche in der Vokabelliste normalisiert Abfragen und Felder beidseitig per `NFC` (behebt Unterschiede zwischen zusammengesetztem `ã` und vorkomponiertem `ã`, z. B. bei `mahãgā`) und vergleicht lateinische Umschriften zusätzlich diakritikaunabhängig via `foldLatinDiacritics` (`mahaga`, `mahãga`, `ke piche`, `kitab`), ohne Devanāgarī-Vokalzeichen oder Nuktas zu verändern.
 
 ---
@@ -68,7 +68,7 @@
 ### Datenintegrität & Kernfunktionen
 - **Direkte Einzel-Worteingabe mit Online-McGregor-Lookup (`src/providers/hindiDictionary.ts`, `src/services/storage.ts`, `src/components/VocabularyExplorer.vue`, `src/App.vue`):** Im Vokabel-Explorer können über **`➕ Wort hinzufügen`** (in PWA, Desktop-App und Dev-Git-Sync) neue Wörter direkt erfasst werden. Umschrift-Eingaben in IAST oder Harvard-Kyoto werden live nach Devanāgarī überführt; für Hindi-Korpora fragt **`🔍 McGregor abfragen`** den DSAL-Endpunkt (`dsal.uchicago.edu/cgi-bin/app/mcgregor_query.py`) ab und liefert englische Bedeutung, Etymologie, Wortart und Genus als anklickbare Referenz (bei exaktem Lemma-Treffer Vorbelegung noch leerer Grammatikfelder), während die deutsche Bedeutung manuell ergänzt wird.
 - **Sichere Einzel-Persistenz (`src/services/storage.ts`):** `StorageService.addEntry` prüft vorab auf Duplikate nach `(lemma_native, pos)`, speichert in Tauri (`SQLite` via 1-Eintrag-Delta), PWA (`IndexedDB`) oder lokalem Dev-`Git-Sync`, rollt In-Memory-Änderungen bei Persistenzfehlern atomar zurück und beschleunigt `importTSV` über wiederverwendete ID-/Lektionszähler.
-- **Backup-Delta-Import ins Repository (`scripts/validate_and_import_hindi.py`):** Die neue Option `--from-backup <alexis-backup-v2.json>` (kombinierbar mit `--apply`) extrahiert lokal hinzugefügte Wörter aus App-Backups, prüft sie durch dieselbe Hindi-/Nukta-/Schwa-/Genus-Validierungspipeline und übernimmt sie über den `(lemma_native, pos)`-Schlüssel in `data/corpora/hindi_bolo.json`.
+- **Backup-Delta-Import ins Repository (`scripts/validate_and_import_hindi.py`):** Die neue Option `--from-backup <alexis-backup-v2.json>` (kombinierbar mit `--apply`) extrahiert lokal hinzugefügte Wörter aus App-Backups, prüft sie durch dieselbe Hindi-/Nukta-/Schwa-/Genus-Validierungspipeline und übernimmt sie über den `(lemma_native, pos)`-Schlüssel in das Hindi-Korpus.
 
 ### Plattform- & Backend-Stabilität
 - **Dokumentation aktualisiert (`docs/BENUTZERHANDBUCH.md`, `docs/REDAKTIONSWORKFLOW.md`, `docs/CHEATSHEET_REDAKTION.md`):** Beschreibt den Nutzer-Workflow zur lokalen Worteingabe (inkl. Harvard-Kyoto und Nicht-Hindi-Korpora) sowie die getrennte Eigentümer-Übernahme aus `alexis-backup-v2` ins Repository.
@@ -78,7 +78,7 @@
 ## v0.10.1 (2026-12-01)
 
 ### Plattform- & Backend-Stabilität
-- **Update-Erkennung für installierte PWAs (`src/services/pwaUpdate.ts`, `src/main.ts`, `src/App.vue`):** Eine aus dem Hintergrund fortgesetzte PWA (iPhone, iPad, Android) lud bisher nicht neu und zeigte deshalb weiter die alte Programmversion samt altem Korpus (z. B. nur 3 statt 4 Lektionen in *Hindi bolo 1*). Alexis vergleicht nun beim Start, beim Zurückkehren in die App und alle 30 Minuten den geladenen Bundle-Namen (`assets/index-*.js`) mit der aktuellen `index.html` und zeigt bei Abweichung das Banner **„Neue Version von Alexis verfügbar“** mit **🔄 Jetzt aktualisieren**. Lernstände bleiben erhalten; in der Desktop-App und im Dev-Server ist die Prüfung inaktiv.
+- **Update-Erkennung für installierte PWAs (`src/services/pwaUpdate.ts`, `src/main.ts`, `src/App.vue`):** Eine aus dem Hintergrund fortgesetzte PWA (iPhone, iPad, Android) lud bisher nicht neu und zeigte deshalb weiter die alte Programmversion samt altem Korpus (z. B. ohne neu ergänzte Lektionen). Alexis vergleicht nun beim Start, beim Zurückkehren in die App und alle 30 Minuten den geladenen Bundle-Namen (`assets/index-*.js`) mit der aktuellen `index.html` und zeigt bei Abweichung das Banner **„Neue Version von Alexis verfügbar“** mit **🔄 Jetzt aktualisieren**. Lernstände bleiben erhalten; in der Desktop-App und im Dev-Server ist die Prüfung inaktiv.
 - **Dokumentation (`docs/BENUTZERHANDBUCH.md`):** Abschnitt 1.4 beschreibt das Update-Banner.
 
 ---
@@ -86,14 +86,14 @@
 ## v0.10.0 (2026-11-30)
 
 ### Datenintegrität & Kernfunktionen
-- **Hindi bolo 1, Lektion 4 (`data/corpora/hindi_bolo.json`, `data/raw/hb1_l04.tsv`):** 130 neue Einträge in `hb1_l04` (Korpus nun 529 Einträge; Wortschatz zu Gesundheit, Gefühlen, Familie, Ländern/Städten, Einkaufen und Steigerungsformen). Aufnahme über `scripts/validate_and_import_hindi.py`; drei Nukta-Umschriften (`baġīcā`, `maqṛī`, `muġlaī`) sowie `vairāyiṭī` und `khaṇḍahar` nach Prüfung korrigiert. Die Homographen `काफ़ी` (noun f, „Kaffee“) und `पर` (conj, „aber“) sind eigene Einträge; drei Zeilen (`ज़्यादा`, `दादा`, `दीवार`) ergänzen bestehende Einträge. Desktop-Datenbanken übernehmen die neue Lektion beim Start über den kanonischen Sync (`v0.9.1`).
+- **Erweiterung Hindi-Wortschatz (Lektion 4):** 130 neue Einträge (Wortschatz zu Gesundheit, Gefühlen, Familie, Ländern/Städten, Einkaufen und Steigerungsformen) über `scripts/validate_and_import_hindi.py` validiert und eingepflegt; Nukta-Umschriften (`baġīcā`, `maqṛī`, `muġlaī`) sowie Homographe (`काफ़ी`, `पर`) bereinigt. Desktop-Datenbanken übernehmen neue Lektionen beim Start über den kanonischen Sync (`v0.9.1`).
 
 ---
 
 ## v0.9.1 (2026-11-28)
 
 ### Datenintegrität & Kernfunktionen
-- **Automatischer SQLite-Kanon-Sync für die Desktop-App (`src-tauri/src/db.rs`, `src-tauri/src/lib.rs`, `src/services/storage.ts`):** Bestehende Desktop-Datenbanken (`alexis.db`) werden beim App-Start einmalig pro Sitzung über `sync_canonical_corpus_bundle` mit korrigierten Standardkorpora (`hindi-bolo`, `payer-sanskrit`) abgeglichen (`WHERE entries.user_modified = 0`). Dadurch werden auch ältere Korpus-Tippfehler (wie `"zeihn"` -> `"zehn"` / `"zeihn Millionen"` -> `"zehn Millionen"` in `hindi_bolo`) sowie `context_examples` und `dictionary_refs` automatisch nachgezogen, während manuelle Korrekturen (`update_corpus_entries`), per TSV zusammengeführte/importierte Einträge (`import_corpus_bundle` auf Konflikt setzt `user_modified = 1`), Lernstände (`study_state`) und persönliche Notizen (`user_note`) erhalten bleiben.
+- **Automatischer SQLite-Kanon-Sync für die Desktop-App (`src-tauri/src/db.rs`, `src-tauri/src/lib.rs`, `src/services/storage.ts`):** Bestehende Desktop-Datenbanken (`alexis.db`) werden beim App-Start einmalig pro Sitzung über `sync_canonical_corpus_bundle` mit korrigierten Standardkorpora (Hindi, Sanskrit) abgeglichen (`WHERE entries.user_modified = 0`). Dadurch werden auch ältere Korpus-Tippfehler (wie `"zeihn"` -> `"zehn"` / `"zeihn Millionen"` -> `"zehn Millionen"`) sowie `context_examples` und `dictionary_refs` automatisch nachgezogen, während manuelle Korrekturen (`update_corpus_entries`), per TSV zusammengeführte/importierte Einträge (`import_corpus_bundle` auf Konflikt setzt `user_modified = 1`), Lernstände (`study_state`) und persönliche Notizen (`user_note`) erhalten bleiben.
 - **Sichere Bestands-Migration (`src-tauri/src/db.rs`):** Beim erstmaligen Ergänzen von `entries.user_modified` auf eine nicht-leere Bestandsdatenbank führt `init_db` vorab einen `WAL`-Checkpoint durch und legt einmalig eine Sicherung `<db>.pre-user-modified.bak` an.
 
 ### Plattform- & Backend-Stabilität
@@ -172,7 +172,7 @@
 - **Zweistufiges Notizsystem — TSV-Spalte `notes` & persönliche Lernnotiz (`user_note`) (`src/types/index.ts`, `src/services/storage.ts`, `src-tauri/src/db.rs`, `src-tauri/src/lib.rs`, `src/App.vue`, `src/components/VocabularyExplorer.vue`, `scripts/validate_and_import_hindi.py`)**: Rückwärtskompatible optionale 9. TSV-Spalte `notes` für kuratierte Hinweise (Anki- und 8-Spalten-TSV-kompatibel) sowie geräte-lokales Freitextfeld `user_note` (Shortcut `n` / `+ Persönliche Notiz (N)` auf der aufgedeckten Karte sowie im Detail-Modal des Vokabel-Explorers, gespeichert in `IndexedDB` und `SQLite` inkl. idempotenter `ALTER TABLE`-Migration, enthalten in JSON-Backups und TSV-Export).
 - **Einzelwort-Editor, PWA-Lokal-Editierung & Entwicklungs-`Git-Sync` (`src/components/VocabularyExplorer.vue`, `src/services/storage.ts`, `vite.config.ts`)**: Im Detail-Modal lassen sich über `✏️ Eintrag bearbeiten` Devanāgarī, IAST, Wortart, Genus, deutsche Bedeutungen, Spalte `notes` und Tags direkt pflegen. Desktop-App (`SQLite`) und installierte PWA (`IndexedDB` v3 `entry_overrides` + kollisionssichere `usr_`-IDs für Importe) speichern lokal ohne Server-Updates zu blockieren; auf dem lokalen Vite-Entwicklungsserver (`localhost:5180`) schreiben Änderungen direkt Biome-formatiert in `data/corpora/*.json`.
 - **Externer Gutachter-Modus & Delta-Workflow (`?review=1`) (`src/App.vue`, `src/components/VocabularyExplorer.vue`, `src/services/storage.ts`)**: `?review=1` öffnet den Vokabel-Explorer mit lokal vorgemerkten Änderungen, Gutachter-Kommentarfeld und 1-Klick-Export im kompakten Schema `alexis-review-delta-v1` (`📤 Korrektur-Delta herunterladen (.json)`); die Redaktion prüft und übernimmt Deltas selektiv über `📥 Delta prüfen`.
-- **Korpus-Korrekturen & schärferes Hindi-Audit (`data/corpora/hindi_bolo.json`, `src/services/corpusAudit.ts`)**: Zwei Tippfehler in `Hindi bolo 1`, Lektion 2 (`करोड़` -> `zehn Millionen`, `दस` -> `zehn`) korrigiert; `auditHindiEntry` akzeptiert `ind` als kompatibel mit `adv`, `part`, `conj`, `interj`, `postp` und überspringt die Wiktionary-Einzelartikel-Suche bei Mehrwort-Wendungen.
+- **Korpus-Korrekturen & schärferes Hindi-Audit (`src/services/corpusAudit.ts`)**: Zwei Tippfehler (`करोड़` -> `zehn Millionen`, `दस` -> `zehn`) korrigiert; `auditHindiEntry` akzeptiert `ind` als kompatibel mit `adv`, `part`, `conj`, `interj`, `postp` und überspringt die Wiktionary-Einzelartikel-Suche bei Mehrwort-Wendungen.
 - **Dokumentation nachgezogen (`docs/`)**: `BENUTZERHANDBUCH.md`, `CHEATSHEET_REDAKTION.md`, `REDAKTIONSWORKFLOW.md`, `ARCHITECTURE.md` und `ROADMAP.md` (plus In-App-Hilfe) auf 9-Spalten-TSV, 3-Modi-Rollentrennung und Delta-Review aktualisiert.
 
 ### Sicherheit & Sandbox
@@ -210,7 +210,7 @@
 ## v0.6.1 (2026-11-17)
 
 ### Datenintegrität & Kernfunktionen
-- **Automatisches SQLite-Seeding für die Desktop-App (`src/services/storage.ts`)**: Bei einer frisch angelegten oder noch leeren lokalen `alexis.db` spielt `listCorpora()` beim App-Start automatisch die eingebetteten Standard-Korpora (`hindi-bolo`, `payer-sanskrit`) einmalig in SQLite ein; zudem hält `updateEntries()` den In-Memory-Stand in `memoryBundles` synchron.
+- **Automatisches SQLite-Seeding für die Desktop-App (`src/services/storage.ts`)**: Bei einer frisch angelegten oder noch leeren lokalen `alexis.db` spielt `listCorpora()` beim App-Start automatisch die eingebetteten Standard-Korpora (Hindi, Sanskrit) einmalig in SQLite ein; zudem hält `updateEntries()` den In-Memory-Stand in `memoryBundles` synchron.
 - **Natives Desktop-Menü & Hilfe-Kapitel 9 (`src-tauri/src/lib.rs`, `src/App.vue`)**: Menüleiste mit `File` (TSV-Import, TSV-Export, JSON-Backup), `View` (`Cmd+1`–`5`, Dark/Light, Richtung, Shuffle) und `Help` (`Benutzerhandbuch`, `Updates & Release Notes`, `Check for Updates...`) sowie neuem Hilfe-Kapitel `9. Updates & Release Notes` inkl. eingebetteter Versionshistorie.
 - **Präzisierte 3 Use Cases (`src/App.vue`, `docs/BENUTZERHANDBUCH.md`)**: Klare Gegenüberstellung von Use Case 1 (Browser online), Use Case 2 (PWA offline mit Server-Updates auf Programm & Standard-Wortbestand) und Use Case 3 (Desktop-App für lokale Wortbestands-Pflege).
 
@@ -263,7 +263,7 @@
 ## v0.3.2 (2026-11-14)
 
 ### Datenintegrität & Kernfunktionen
-- **Qualitätsbereinigung `hindi_bolo.json`**: 2 fehlende IAST-Makrons ergänzt (`dīvār`, `bagūlā`) und 10 deutschsprachige POS-Kürzel (`konj`, `ptk`) auf kanonische Codes (`conj`, `part`) normalisiert; Korpus-Audit schliesst mit 0 Fehlern und 0 Hinweisen ab.
+- **Qualitätsbereinigung Hindi-Korpus**: 2 fehlende IAST-Makrons ergänzt (`dīvār`, `bagūlā`) und 10 deutschsprachige POS-Kürzel (`konj`, `ptk`) auf kanonische Codes (`conj`, `part`) normalisiert; Korpus-Audit schliesst mit 0 Fehlern und 0 Hinweisen ab.
 - **Qualitätsbereinigung `payer_sanskrit.json`**: 12 nachgestellte Genus-Marker (`m.`/`f.`/`n.`) aus `lemma_translit` in das Feld `gender` verschoben, 14 fehlklassifizierte `noun`-Einträge korrigiert (13 Indeklinabilia auf `ind`, `पा` auf `verb`) sowie Markdown-Formatierungen (`**…**`, `\*`) aus 18 Bedeutungsfeldern entfernt.
 - **Wortart-Anzeige (`VocabularyExplorer.vue`)**: `formatPosShort` und `formatPosFull` um deutsche Bezeichnungen für `num`, `interj`, `conj`/`konj`, `part`/`ptk` und `ind` ergänzt.
 
@@ -272,8 +272,8 @@
 ## v0.3.1 (2026-11-14)
 
 ### Datenintegrität & Kernfunktionen
-- **Redaktions- & Validierungs-Pipeline (`scripts/validate_and_import_hindi.py`)**: Lokales CLI-Werkzeug zur Massenprüfung via Free Dictionary API, Genus-/Wortart-Abgleich via Lexicala API mit SQLite-Cache (`scripts/.cache/hindi_lexicon.sqlite`), IAST-Prüfung auf Hindi-Schwa-Tilgung und Nukta-Konsistenz (inkl. optionalem LLM-Check) sowie kontrolliertem `--apply`-Import in `data/corpora/hindi_bolo.json`.
-- **Nukta-Bereinigung (`hindi_bolo.json`)**: 8 IAST-Umschriften mit Devanāgarī-Nuktas (`क़`, `ग़`) auf kanonisches `q` / `ġ` korrigiert (`qamīz`, `qālīn`, `bāqī`, `qarīb`, `ġaltī se`, `vaqt`, `vāqaī`, `śauq se`).
+- **Redaktions- & Validierungs-Pipeline (`scripts/validate_and_import_hindi.py`)**: Lokales CLI-Werkzeug zur Massenprüfung via Free Dictionary API, Genus-/Wortart-Abgleich via Lexicala API mit SQLite-Cache (`scripts/.cache/hindi_lexicon.sqlite`), IAST-Prüfung auf Hindi-Schwa-Tilgung und Nukta-Konsistenz (inkl. optionalem LLM-Check) sowie kontrolliertem `--apply`-Import in das Hindi-Korpus.
+- **Nukta-Bereinigung (Hindi)**: 8 IAST-Umschriften mit Devanāgarī-Nuktas (`क़`, `ग़`) auf kanonisches `q` / `ġ` korrigiert (`qamīz`, `qālīn`, `bāqī`, `qarīb`, `ġaltī se`, `vaqt`, `vāqaī`, `śauq se`).
 - **Dokumentation (`REDAKTIONSWORKFLOW.md`, `CHEATSHEET_REDAKTION.md`, `BENUTZERHANDBUCH.md`)**: Vollständige Dokumentation der Redaktions-Pipeline sowie Aktualisierung des eingebetteten VitePress-Hilfe-Overlays.
 
 ### Sicherheit & Sandbox
@@ -308,4 +308,4 @@
 ## v0.2.0 (2026-10-25)
 
 ### Datenintegrität & Kernfunktionen
-- Initiales Release der hybriden Vue 3 / Tauri v2 Architektur mit Leitner-5-Boxen-SRS, integriertem Kurs *Hindi bolo* (Bände 1 & 2, 1.564 Vokabeln), Payer-Sanskrit-Kurs und Monier-Williams-Wörterbuchanbindung.
+- Initiales Release der hybriden Vue 3 / Tauri v2 Architektur mit Leitner-5-Boxen-SRS, integriertem Hindi-Wortschatz, Payer-Sanskrit-Kurs und Monier-Williams-Wörterbuchanbindung.

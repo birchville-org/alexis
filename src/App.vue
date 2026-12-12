@@ -285,18 +285,24 @@
                 <div class="de-prompt">
                   <div class="de-prompt-meanings">
                     <div
-                      v-for="(def, idx) in currentCard.definitions"
+                      v-for="(def, idx) in currentCardLocalizedDefs"
                       :key="idx"
                       class="de-prompt-item"
                     >
                       {{ def.meaning }}
+                      <span
+                        v-if="def.lang && def.lang.toLowerCase() !== locale"
+                        class="def-lang-fallback"
+                      >
+                        {{ def.lang.toUpperCase() }}
+                      </span>
                     </div>
                   </div>
                   <div
-                    v-if="currentCard.definitions.some(d => d.notes)"
+                    v-if="currentCardLocalizedDefs.some(d => d.notes)"
                     class="de-prompt-notes"
                   >
-                    {{ currentCard.definitions.filter(d => d.notes).map(d => d.notes).join(' · ') }}
+                    {{ currentCardLocalizedDefs.filter(d => d.notes).map(d => d.notes).join(' · ') }}
                   </div>
                 </div>
               </template>
@@ -313,7 +319,7 @@
               <!-- Mode: Target -> DE -->
               <div v-if="studyDirection === 'target-to-de'" class="definitions-list">
                 <div
-                  v-for="(def, idx) in currentCard.definitions"
+                  v-for="(def, idx) in currentCardLocalizedDefs"
                   :key="idx"
                   class="def-item"
                 >
@@ -326,6 +332,12 @@
                       {{ formatGenderShort(currentCard.gender) }}
                     </span>
                     <span class="def-text">{{ def.meaning }}</span>
+                    <span
+                      v-if="def.lang && def.lang.toLowerCase() !== locale"
+                      class="def-lang-fallback"
+                    >
+                      {{ def.lang.toUpperCase() }}
+                    </span>
                   </div>
                   <div v-if="def.notes" class="def-notes">{{ def.notes }}</div>
                 </div>
@@ -370,7 +382,15 @@
                     {{ formatGender(currentCard.gender) }}
                   </span>
                   <span class="target-reveal-de">
-                    {{ currentCard.definitions.map(d => d.meaning).join(' · ') }}
+                    <template v-for="(def, idx) in currentCardLocalizedDefs" :key="idx">
+                      <template v-if="idx > 0"> · </template>{{ def.meaning }}
+                      <span
+                        v-if="def.lang && def.lang.toLowerCase() !== locale"
+                        class="def-lang-fallback"
+                      >
+                        {{ def.lang.toUpperCase() }}
+                      </span>
+                    </template>
                   </span>
                 </div>
                 <div v-if="currentCardCorpusNotes" class="def-notes">
@@ -700,6 +720,9 @@
             </div>
             <h3 class="corpus-title">{{ localizeCorpusTitle(corp, locale) }}</h3>
             <p class="corpus-desc">{{ localizeCorpusDescription(corp, locale) }}</p>
+            <div v-if="corp.license" class="corpus-license-row">
+              <span class="corpus-license-pill">{{ localizeCorpusLicense(corp, locale) }}</span>
+            </div>
           </div>
         </div>
 
@@ -734,6 +757,26 @@
           </div>
           <div v-if="importNotice" class="import-notice-banner">
             ✓ {{ importNotice }}
+          </div>
+          <div
+            v-if="activeCorpus && (activeCorpusLicense || activeCorpusAttribution || isSafeHttpUrl(activeCorpus.source_url))"
+            class="corpus-attribution-bar"
+          >
+            <span v-if="activeCorpusLicense">
+              <strong>{{ t("corpora.licenseLabel") }}:</strong> {{ activeCorpusLicense }}
+            </span>
+            <span v-if="activeCorpusAttribution">
+              <strong>{{ t("corpora.sourceLabel") }}:</strong> {{ activeCorpusAttribution }}
+            </span>
+            <a
+              v-if="isSafeHttpUrl(activeCorpus.source_url)"
+              :href="activeCorpus.source_url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="dict-link"
+            >
+              {{ activeCorpus.source_url }}
+            </a>
           </div>
 
           <div class="volumes-grid">
@@ -1189,7 +1232,7 @@
                   <li><strong>Use Case 1 — Reiner Online-Betrieb im Browser (Server-Ansicht):</strong> Du übst direkt im Browser mit dem vorgegebenen, kuratierten Standard-Wortschatz vom Server (Stammdaten schreibgeschützt; Prüf- und Editierfunktionen am Wortschatz ausgeschaltet). Dein persönlicher Lernfortschritt (Leitner-Boxen 1–5) und deine Notizen werden lokal in deinem Browser (<code>IndexedDB</code>) gespeichert.</li>
                   <li><strong>Use Case 2 — Installierte Web-App (PWA) für Offline-Lernen &amp; individuelle Anpassungen:</strong> Du installierst Alexis aus dem Browser heraus als App-Fenster und kannst komplett offline lernen. Für diesen individuellen Datensatz sind Online-Prüfung, Einzelwort-Editor und TSV-Import lokal in <code>IndexedDB</code> freigeschaltet; offizielle Updates überschreiben deine Änderungen nicht <em>(regelmässiges <code>.json</code>-Backup empfohlen)</em>.</li>
                   <li><strong>Use Case 3 — Desktop-Applikation (macOS, Windows, Linux) für dauerhafte Eigenbestände:</strong> Du lädst und installierst die eigenständige <a :href="GITHUB_RELEASES_URL" target="_blank" rel="noopener noreferrer" class="dict-link">Desktop-App</a>. Sie speichert alle Daten, Korrekturen und eigene Wortlisten (<code>.tsv</code>) dauerhaft in einer lokalen <code>SQLite</code>-Datenbank auf der Festplatte.</li>
-                  <li><strong>Der Server als schreibgeschützte Basis (Read-Only):</strong> Die auf <code>docs.birchville.org/alexis/</code> bereitgestellte Web-App liefert den Programmcode und die kuratierten Kern-Wörterbücher (<em>Hindi bolo</em>, <em>Sanskritkurs Alois Payer</em>, <em>Kantharos</em>). Da GitHub Pages ein rein statischer Webserver ohne Schreib-API ist, kann kein externer Nutzer Dateien auf dem Server verändern.</li>
+                  <li><strong>Der Server als schreibgeschützte Basis (Read-Only):</strong> Die auf <code>docs.birchville.org/alexis/</code> bereitgestellte Web-App liefert den Programmcode und die kuratierten Kern-Wörterbücher (<em>Hindi-Grundwortschatz</em>, <em>Sanskritkurs Alois Payer</em>, <em>Altgriechisch-Grundwortschatz</em>). Da GitHub Pages ein rein statischer Webserver ohne Schreib-API ist, kann kein externer Nutzer Dateien auf dem Server verändern.</li>
                   <li><strong>100 % lokale Datenhaltung:</strong> Lernstände, Box-Zuordnungen und Fälligkeitsdaten werden ausschliesslich lokal im Browser (<code>IndexedDB</code> / <code>localStorage</code>) bzw. in der Desktop-App (<code>SQLite</code>) gespeichert. Es findet keinerlei Upload persönlicher Lerndaten auf einen Server statt.</li>
                   <li><strong>Automatische App-Updates ohne Datenverlust:</strong> Bei Internetverbindung aktualisiert die PWA im Hintergrund automatisch den Programmcode und neue Lektionen der Basis-Korpora. Ihre lokalen Lernfortschritte bleiben davon unberührt erhalten.</li>
                   <li><strong>Souveräner Export:</strong> Sie können einzelne Lektionen oder gefilterte Auswahlen jederzeit über <em>„📥 TSV exportieren“</em> als saubere Textdatei für eigene Notizen oder zur Weitergabe sichern.</li>
@@ -1412,20 +1455,21 @@
                 <table class="help-table">
                   <thead><tr><th>Column</th><th>Status</th><th>Example</th><th>Purpose</th></tr></thead>
                   <tbody>
-                    <tr><td><code>volume</code></td><td>Optional</td><td><code>hb1</code></td><td>Volume ID (creates new volume if needed).</td></tr>
+                    <tr><td><code>volume</code></td><td>Optional</td><td><code>v1</code></td><td>Volume ID (creates new volume if needed).</td></tr>
                     <tr><td><code>lesson</code></td><td>Optional</td><td><code>1</code></td><td>Lesson number as integer.</td></tr>
                     <tr><td><code>native</code></td><td><strong>Required</strong></td><td><code>किताब</code></td><td>Lemma in native script (used for duplicate merging).</td></tr>
                     <tr><td><code>transliteration</code></td><td>Recommended</td><td><code>kitāb</code></td><td>Academic transliteration.</td></tr>
-                    <tr><td><code>pos</code></td><td>Recommended</td><td><code>noun</code></td><td>Part of speech (<code>noun</code>, <code>verb</code>, <code>adj</code>, <code>adv</code>, <code>postp</code>, <code>pron</code>).</td></tr>
+                    <tr><td><code>pos</code></td><td>Recommended</td><td><code>noun</code></td><td>Part of speech (<code>noun</code>, <code>verb</code>, <code>adj</code>, <code>adv</code>, <code>postp</code>, <code>prep</code>, <code>pron</code>).</td></tr>
                     <tr><td><code>gender</code></td><td><strong>Required for nouns</strong></td><td><code>f</code></td><td><code>m</code>, <code>f</code>, <code>n</code>, <code>m/f</code>, or <code>-</code>.</td></tr>
-                    <tr><td><code>meaning_de</code></td><td><strong>Required</strong></td><td><code>Buch</code></td><td>Meaning / translation (any header containing <code>meaning</code> works).</td></tr>
+                    <tr><td><code>meaning_de</code></td><td><strong>Required</strong> (or <code>meaning_en</code>)</td><td><code>Buch</code></td><td>German meaning; any <code>meaning_&lt;lang&gt;</code> header (e.g. <code>meaning_en</code>) preserves language tags on round-trip.</td></tr>
+                    <tr><td><code>meaning_en</code></td><td>Optional</td><td><code>book</code></td><td>English meaning (exported separately so language badges stay intact on re-import).</td></tr>
                     <tr><td><code>tags</code></td><td>Optional</td><td><code>school;a1</code></td><td>Semicolon-separated tags.</td></tr>
-                    <tr><td><code>notes</code></td><td>Optional</td><td><code>&lt; Arab.</code></td><td>Etymology, syntax, or study notes (9th column, compatible with 8-column TSV/Anki).</td></tr>
+                    <tr><td><code>notes</code></td><td>Optional</td><td><code>&lt; Arab.</code></td><td>Etymology, syntax, or study notes (10th column, backward-compatible with 8/9-column TSVs).</td></tr>
                   </tbody>
                 </table>
                 <p class="modal-text">
                   <strong>Sample Row (Tab-separated):</strong><br>
-                  <code>hb1&#9;1&#9;किताब&#9;kitāb&#9;noun&#9;f&#9;Buch&#9;schule;a1&#9;&lt; Arab.</code>
+                  <code>v1&#9;1&#9;किताब&#9;kitāb&#9;noun&#9;f&#9;Buch&#9;book&#9;schule;a1&#9;&lt; Arab.</code>
                 </p>
               </template>
               <template v-else>
@@ -1437,20 +1481,21 @@
                 <table class="help-table">
                   <thead><tr><th>Spaltenname</th><th>Status</th><th>Beispiel</th><th>Bedeutung / Funktion</th></tr></thead>
                   <tbody>
-                    <tr><td><code>volume</code></td><td>Optional</td><td><code>hb1</code></td><td>Band-Kennung (z.B. <code>hb1</code>, <code>hb2</code>). Legt bei neuen Werten automatisch einen neuen Band an.</td></tr>
+                    <tr><td><code>volume</code></td><td>Optional</td><td><code>v1</code></td><td>Band-Kennung (z.B. <code>v1</code>, <code>v2</code>). Legt bei neuen Werten automatisch einen neuen Band an.</td></tr>
                     <tr><td><code>lesson</code></td><td>Optional</td><td><code>1</code></td><td>Lektionsnummer als Ganzzahl (z.B. <code>1</code>, <code>2</code>). Legt bei neuen Werten eine neue Lektion an.</td></tr>
                     <tr><td><code>native</code></td><td><strong>Pflicht</strong></td><td><code>किताब</code></td><td>Wort in Nativschrift. Dient als Schlüssel zur Duplikaterkennung und Bedeutungsverschmelzung.</td></tr>
                     <tr><td><code>transliteration</code></td><td>Empfohlen</td><td><code>kitāb</code></td><td>Wissenschaftliche Umschrift (IAST / Latein).</td></tr>
-                    <tr><td><code>pos</code></td><td>Empfohlen</td><td><code>noun</code></td><td>Wortart (z.B. <code>noun</code>, <code>verb</code>, <code>adj</code>, <code>adv</code>, <code>postp</code>, <code>pron</code>).</td></tr>
+                    <tr><td><code>pos</code></td><td>Empfohlen</td><td><code>noun</code></td><td>Wortart (z.B. <code>noun</code>, <code>verb</code>, <code>adj</code>, <code>adv</code>, <code>postp</code>, <code>prep</code>, <code>pron</code>).</td></tr>
                     <tr><td><code>gender</code></td><td><strong>Pflicht für Nomen</strong></td><td><code>f</code></td><td>Grammatisches Geschlecht: <code>m</code>, <code>f</code>, <code>n</code>, <code>m/f</code> oder <code>-</code>.</td></tr>
-                    <tr><td><code>meaning_de</code></td><td><strong>Pflicht</strong></td><td><code>Buch</code></td><td>Bedeutung bzw. Übersetzung (jede Spalte, deren Name <code>meaning</code> enthält, wird akzeptiert).</td></tr>
+                    <tr><td><code>meaning_de</code></td><td><strong>Pflicht</strong> (oder <code>meaning_en</code>)</td><td><code>Buch</code></td><td>Deutsche Bedeutung; Spalten nach Muster <code>meaning_&lt;lang&gt;</code> (z. B. <code>meaning_en</code>) bewahren beim Re-Import die Sprachkennung.</td></tr>
+                    <tr><td><code>meaning_en</code></td><td>Optional</td><td><code>book</code></td><td>Englische Bedeutung (beim Export getrennt ausgegeben, damit Sprach-Badges erhalten bleiben).</td></tr>
                     <tr><td><code>tags</code></td><td>Optional</td><td><code>schule;a1</code></td><td>Semikolon-getrennte Schlagwörter (<code>tag1;tag2</code>).</td></tr>
-                    <tr><td><code>notes</code></td><td>Optional</td><td><code>&lt; Arab.; mit ko</code></td><td>Freitext-Hinweis (9. Spalte: Etymologie, Rektion oder persönliche Lernnotiz).</td></tr>
+                    <tr><td><code>notes</code></td><td>Optional</td><td><code>&lt; Arab.; mit ko</code></td><td>Freitext-Hinweis (10. Spalte: Etymologie, Rektion oder persönliche Lernnotiz; kompatibel mit 8-/9-Spalten-TSV).</td></tr>
                   </tbody>
                 </table>
                 <p class="modal-text">
                   <strong>Musterzeile (Tab-getrennt):</strong><br>
-                  <code>hb1&#9;1&#9;किताब&#9;kitāb&#9;noun&#9;f&#9;Buch&#9;schule;a1&#9;&lt; Arab.</code>
+                  <code>v1&#9;1&#9;किताब&#9;kitāb&#9;noun&#9;f&#9;Buch&#9;book&#9;schule;a1&#9;&lt; Arab.</code>
                 </p>
               </template>
             </section>
@@ -1804,7 +1849,10 @@ import {
   listLanguageProfiles,
 } from "./config/languages";
 import {
+  getLocalizedDefinitions,
+  localizeCorpusAttribution,
   localizeCorpusDescription,
+  localizeCorpusLicense,
   localizeCorpusTitle,
   localizeLessonTitle,
   localizeVolumeLevel,
@@ -2005,9 +2053,9 @@ const currentTab = ref<Tab>("trainer");
 const languageProfiles = computed(() => listLanguageProfiles(locale.value));
 const corporaList = ref<CorpusMeta[]>([]);
 const selectedLangFilter = ref<string>("all");
-const selectedCorpusId = ref<string>("hindi-bolo");
+const selectedCorpusId = ref<string>("hi-core");
 const volumesList = ref<VolumeData[]>([]);
-const selectedVolumeIds = ref<string[]>(["hb1"]);
+const selectedVolumeIds = ref<string[]>(["hi_core_v1"]);
 const lessonsList = ref<LessonData[]>([]);
 const selectedLessonIds = ref<string[]>([]);
 const dueOnly = ref(true);
@@ -2165,11 +2213,37 @@ const activeCorpusTitle = computed(() => {
     : selectedCorpusId.value;
 });
 
+const activeCorpusLicense = computed(() => {
+  return activeCorpus.value
+    ? localizeCorpusLicense(activeCorpus.value, locale.value)
+    : "";
+});
+
+const activeCorpusAttribution = computed(() => {
+  return activeCorpus.value
+    ? localizeCorpusAttribution(activeCorpus.value, locale.value)
+    : "";
+});
+
+function isSafeHttpUrl(url?: string | null): url is string {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 const currentCard = computed(() => {
   if (queue.value.length === 0 || currentIndex.value >= queue.value.length) {
     return null;
   }
   return queue.value[currentIndex.value];
+});
+
+const currentCardLocalizedDefs = computed(() => {
+  return getLocalizedDefinitions(currentCard.value?.definitions, locale.value);
 });
 
 watch(
@@ -2358,7 +2432,7 @@ const hindiVerbParadigm = computed<HindiVerbParadigm | null>(() => {
 });
 
 const currentCardCorpusNotes = computed(() => {
-  const defs = currentCard.value?.definitions ?? [];
+  const defs = currentCardLocalizedDefs.value;
   const parts: string[] = [];
   for (const d of defs) {
     const clean = d.notes?.trim();
@@ -2487,6 +2561,8 @@ function formatPos(pos?: string | null): string {
     case "ptk":
     case "part":
       return t("pos.part");
+    case "prep":
+      return t("pos.prep");
     case "postp":
       return t("pos.postp");
     case "ind":
@@ -2912,8 +2988,8 @@ onMounted(async () => {
     const initialCorpus =
       requested && corporaList.value.some((c) => c.id === requested)
         ? requested
-        : corporaList.value.some((c) => c.id === "hindi-bolo")
-          ? "hindi-bolo"
+        : corporaList.value.some((c) => c.id === "hi-core")
+          ? "hi-core"
           : corporaList.value[0].id;
     await selectCorpus(initialCorpus, false);
     dictLang.value = activeLanguageProfile.value.code;
@@ -3150,7 +3226,7 @@ async function selectCorpus(corpusId: string, syncSession = true) {
   volumesList.value = volumes;
   lessonsList.value = lessons;
   selectedLessonIds.value = [];
-  // Default: select only first volume (e.g. Hindi bolo 1)
+  // Default: select only first volume (e.g. Vol. 1)
   if (volumesList.value.length > 0) {
     selectedVolumeIds.value = [volumesList.value[0].id];
   } else {
@@ -4781,6 +4857,34 @@ async function performDictSearch() {
 .corpus-delete-btn:hover {
   opacity: 1;
   background-color: var(--bg-surface);
+}
+
+.corpus-license-row {
+  margin-top: 0.65rem;
+}
+
+.corpus-license-pill {
+  display: inline-block;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 0.12rem 0.45rem;
+}
+
+.corpus-attribution-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  align-items: baseline;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
 }
 
 .create-corpus-form {

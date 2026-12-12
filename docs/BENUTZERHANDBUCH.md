@@ -9,7 +9,7 @@
 Alexis unterscheidet sich grundlegend von herkömmlichen Vokabel-Cloud-Diensten durch das Prinzip **Zero-Config Local-First**:
 
 ### 1.1 Der Server als schreibgeschützte Basis (Read-Only)
-- **Kanonischer Datenbestand**: Die auf `docs.birchville.org/alexis/` bereitgestellte Web-App dient als statische Verteilungsbasis. Sie liefert den Programmcode und die verifizierten Kern-Wörterbücher (*Hindi bolo*, *Sanskritkurs Alois Payer*).
+- **Kanonischer Datenbestand**: Die auf `docs.birchville.org/alexis/` bereitgestellte Web-App dient als statische Verteilungsbasis. Sie liefert den Programmcode und die verifizierten offenen Grundstock-Korpora (*Hindi — Grund- & Aufbauwortschatz*, *Altgriechisch — Grund- & Aufbauwortschatz*) sowie den *Sanskritkurs — Alois Payer*.
 - **Schreibgeschützte Server-Ansicht**: GitHub Pages ist ein rein statischer Webserver ohne Datenbank und ohne Schreib-API. In der reinen Browser-/Server-Ansicht sind Wortschatz-Prüfung (`Online prüfen`), Einzelwort-Editor und TSV-Import bewusst ausgeschaltet, damit Besucher auf einem einheitlichen, unveränderten Referenzbestand lernen.
 - **Inhaber-Kuration (Redaktions-Pipeline)**: Neue offizielle Wörterbücher oder Lektionen werden ausschliesslich lokal durch den Redaktor validiert (siehe [REDAKTIONSWORKFLOW.md](REDAKTIONSWORKFLOW.md)) und über authentifizierte Git-Commits (`git push`) eingespielt.
 
@@ -109,7 +109,11 @@ Im Reiter **Korpora & Gliederung** bestimmen Sie, welche Lehrwerke und Lektionen
 - **Multi-Selektion:** Wählen Sie durch einfaches Anhaken einzelne oder mehrere Bände und Lektionen aus.
 - **Lektions-Export (`📥 TSV`):** Jede Lektion verfügt über einen separaten Export-Button, um den Wortschatz als strukturierte Textdatei zu sichern.
 - **Sammel-Export:** Über *„📥 Gewählte als TSV exportieren“* können mehrere markierte Lektionen in einer Datei zusammengefasst heruntergeladen werden.
-- **Lokale Pflege & Redaktion:** In der installierten PWA (`IndexedDB`) und der Desktop-App (`SQLite`) können individuelle Datensätze lokal geprüft, bearbeitet und per TSV erweitert werden. In der reinen Server-/Browser-Ansicht bleibt der Referenzwortschatz schreibgeschützt; offizielle Lektionen pflegt der Redaktor über [REDAKTIONSWORKFLOW.md](REDAKTIONSWORKFLOW.md).
+- **Lokale Pflege & eigene Lehrmittel (privat auf deinem Gerät):** In der installierten PWA (`IndexedDB`) und der Desktop-App (`SQLite`) können bestehende Datensätze lokal geprüft, bearbeitet und per TSV erweitert werden. Um ein eigenes geschütztes Lehrbuch (z. B. *„Mein Lehrbuch — Band 1, Lektion 1“*) privat nach Lektionen abzubilden, ohne fremde Verlagsdaten zu veröffentlichen:
+  1. Über **`➕ Neues Korpus / Lehrbuch`** ein eigenes Korpus für die gewünschte Sprache anlegen (z. B. *„Mein Lehrbuch“*, Band `v1`).
+  2. Den offenen Grundstock (`hi-core` / `grc-core`, `CC BY-SA 4.0`) — bzw. für rein nicht-kommerzielle private Zwecke analog das autorisierte Korpus `payer-sanskrit` (persönliche Erlaubnis Prof. Alois Payer) — optional per **`📥 TSV`** exportieren, lokal im Tabellenkalkulationsprogramm oder per eigenem Skript um eigene `volume`-/`lesson`-Zuordnungen, `tags` oder `notes` erweitern und über **`📥 TSV importieren`** (oder direkt einzeln über **`➕ Wort hinzufügen`**) in das private Korpus einlesen. Sprachspalten (`meaning_de` / `meaning_en`) bleiben beim Export/Import erhalten.
+  3. Regelmässig über **`💾 Offline / Download -> 💾 Lernstand sichern (.json)`** ein lokales `alexis-backup-v2`-Backup anlegen (enthält neben allen Lernständen und Notizen auch sämtliche privaten Korpora).
+  In der reinen Server-/Browser-Ansicht bleibt der Referenzwortschatz schreibgeschützt; offizielle Korpus-Updates pflegt der Redaktor über [REDAKTIONSWORKFLOW.md](REDAKTIONSWORKFLOW.md).
 
 ---
 
@@ -153,17 +157,18 @@ Der Reiter **Wörterbuch** bündelt Online-Wörterbücher für beide Korpussprac
 Eigene Wortschatzlisten müssen als Tabstopp-getrennte Textdateien (UTF-8, `.tsv` oder `.txt`) formatiert sein. Die erste Zeile muss folgende Spaltenüberschriften tragen:
 
 ```tsv
-volume	lesson	native	transliteration	pos	gender	meaning_de	tags	notes
-hb1	1	अच्छा	acchā	adj	-	gut; ach so!	adjektive;begruessung	oft am Satzanfang
-hb1	1	किताब	kitāb	noun	f	Buch	substantive	< Arab./Pers.
+volume	lesson	native	transliteration	pos	gender	meaning_de	meaning_en	tags	notes
+v1	1	अच्छा	acchā	adj	-	gut; in Ordnung	good; fine, nice	grundstufe;adjektiv	oft am Satzanfang
+v1	1	किताब	kitāb	noun	f	Buch	book	grundstufe;alltag	< Arab./Pers.
 ```
 
-- **volume:** Band-Kennung (z. B. `hb1`, `payer_vol1`).
+- **volume:** Band-Kennung (z. B. `v1`, `payer_vol1`).
 - **lesson:** Lektionsnummer (Ganzzahl, z. B. `1`, `2`).
-- **native:** Wort in Originalschrift (z. B. Devanāgarī).
-- **transliteration:** Wissenschaftliche Umschrift (IAST).
-- **pos:** Wortart (`noun`, `verb`, `adj`, `adv`, `pron`, `postp`, `ind`).
+- **native:** Wort in Originalschrift (z. B. Devanāgarī oder polytonisches Griechisch).
+- **transliteration:** Wissenschaftliche Umschrift (IAST oder griechische Transliteration).
+- **pos:** Wortart (`noun`, `verb`, `adj`, `adv`, `pron`, `num`, `prep`, `postp`, `conj`, `part`, `interj`, `ind`).
 - **gender:** Grammatisches Geschlecht (`m`, `f`, `n`, `m/f` oder `-`).
-- **meaning_de:** Deutsche Bedeutung (mehrere Bedeutungen durch Semikolon trennen).
+- **meaning_de:** Deutsche Bedeutung (mehrere Bedeutungen durch Semikolon trennen; alternativ oder zusätzlich zu `meaning_en`).
+- **meaning_en:** Optionale englische Bedeutung (wird beim TSV-Export getrennt ausgegeben, damit Sprach-Badges wie `EN` beim Re-Import erhalten bleiben; allgemein wird jede Spalte `meaning_<lang>` entsprechend getaggt).
 - **tags:** Optionale Schlagworte, durch Semikolon getrennt.
-- **notes:** Optionales Freitextfeld (9. Spalte, z. B. Etymologie, Rektion, Eselsbrücke). Bisherige 8-Spalten-Dateien ohne `notes` bleiben kompatibel; beim Export fliessen kuratierte Hinweise und persönliche Lernnotizen hier zusammen (ohne Tabs/Zeilenumbrüche, kompatibel mit Anki).
+- **notes:** Optionales Freitextfeld (10. Spalte, z. B. Etymologie, Rektion, Eselsbrücke). Bisherige 8- und 9-Spalten-Dateien ohne `meaning_en` / `notes` bleiben kompatibel; beim Export fliessen kuratierte Hinweise und persönliche Lernnotizen hier zusammen (ohne Tabs/Zeilenumbrüche, kompatibel mit Anki).

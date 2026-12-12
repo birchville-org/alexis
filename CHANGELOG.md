@@ -8,7 +8,7 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 - **Umkehrbare Lernrichtung (Hindi/Sanskrit ⇄ Deutsch)**: Abfrage in beiden Richtungen mit Tastaturkürzel `r` bzw. Richtungsumschalter. Beim Abfragen von Deutsch nach Zielsprache wird das Genus beim Aufdecken verifiziert.
 - **Zufallswiedergabe (Shuffle)**: Unterstützung von Fisher-Yates-Zufallsmischung im Browser und SQLite `ORDER BY RANDOM()` im Rust-Backend mit Tastaturkürzel `s`.
 - **Hindi Substantiv-Deklinationstabelle**: Automatische morphologische Paradigmenanalyse (Direktus, Obliquus, Vokativ) für Maskulina und Feminina aller Stammklassen mit Postpositionsrektions-Hinweisen.
-- **Hindi Verb-Paradigmen & Ergativ-Syntax**: Anzeige der Ergativregel `[+ne]` / `[-ne]`, Stammformen, unregelmäßiger Perfektpartizipien (*huā*, *gayā*, *kiyā*, *piyā* etc.), Habitualis, Futur und dreistufiger Imperativformen.
+- **Hindi Verb-Paradigmen & Ergativ-Syntax**: Anzeige der Ergativregel `[+ne]` / `[-ne]`, Stammformen, unregelmässiger Perfektpartizipien (*huā*, *gayā*, *kiyā*, *piyā* etc.), Habitualis, Futur und dreistufiger Imperativformen.
 - **Payer Sanskrit Synthese**: Vollständige Fusion aus `glossar.md` und Lektionswortlisten zu 880 verifizierten Sanskrit-Lemmata, aufgeteilt in drei TSV-Bände (L1–20, L21–40, L41–61).
 - **TSV-Runtime-Import & IndexedDB-Persistenz**: Hochladen beliebiger UTF-8 TSV-Vokabellisten mit automatischer Gliederungs- und Lektionserkennung und dauerhafter Speicherung im Browser.
 

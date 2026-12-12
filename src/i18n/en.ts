@@ -155,6 +155,7 @@ export const enMessages: Record<keyof typeof deMessages, string> = {
   "pos.interj": "Interjection",
   "pos.conj": "Conjunction",
   "pos.part": "Particle",
+  "pos.prep": "Preposition",
   "pos.postp": "Postposition",
   "pos.ind": "Indeclinable",
   "pos.short.noun": "Noun",
@@ -166,6 +167,7 @@ export const enMessages: Record<keyof typeof deMessages, string> = {
   "pos.short.interj": "Interj.",
   "pos.short.conj": "Conj.",
   "pos.short.part": "Part.",
+  "pos.short.prep": "Prep.",
   "pos.short.postp": "Postp.",
   "pos.short.ind": "Indecl.",
 
@@ -202,11 +204,12 @@ export const enMessages: Record<keyof typeof deMessages, string> = {
   "corpora.startSessionBtn":
     "Start flashcards for selection ({count} selected)",
   "corpora.openExplorerBtn": "📋 Open vocabulary list for selection",
+  "corpora.licenseLabel": "License",
+  "corpora.sourceLabel": "Source",
   "createCorpus.title": "Create New Corpus / Textbook",
   "createCorpus.langLabel": "Language *",
   "createCorpus.titleLabel": "Textbook or corpus title *",
-  "createCorpus.titlePlaceholder":
-    "e.g. Athenaze – An Introduction to Ancient Greek",
+  "createCorpus.titlePlaceholder": "e.g. My Ancient Greek Textbook",
   "createCorpus.volumeLabel": "First volume / unit",
   "createCorpus.volumePlaceholder": "Volume 1",
   "createCorpus.descLabel": "Short description (optional)",

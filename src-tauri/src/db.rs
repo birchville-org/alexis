@@ -11,6 +11,12 @@ pub struct CorpusMeta {
     pub script: String,
     pub target_lang: String,
     pub description: Option<String>,
+    #[serde(default)]
+    pub license: Option<String>,
+    #[serde(default)]
+    pub source_attribution: Option<String>,
+    #[serde(default)]
+    pub source_url: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -160,6 +166,9 @@ pub fn init_db(db_path: &Path) -> Result<Connection> {
             script TEXT NOT NULL,
             target_lang TEXT NOT NULL,
             description TEXT,
+            license TEXT,
+            source_attribution TEXT,
+            source_url TEXT,
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
 
@@ -230,6 +239,9 @@ pub fn init_db(db_path: &Path) -> Result<Connection> {
     )?;
 
     // Non-destructive migrations for existing databases
+    ensure_column(&conn, "corpora", "license", "TEXT")?;
+    ensure_column(&conn, "corpora", "source_attribution", "TEXT")?;
+    ensure_column(&conn, "corpora", "source_url", "TEXT")?;
     ensure_column(&conn, "study_state", "user_note", "TEXT")?;
 
     if !has_column(&conn, "entries", "user_modified")? {
@@ -318,21 +330,27 @@ fn upsert_bundle(
     let tx = conn.transaction()?;
 
     tx.execute(
-        "INSERT INTO corpora (id, title, lang_code, script, target_lang, description)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+        "INSERT INTO corpora (id, title, lang_code, script, target_lang, description, license, source_attribution, source_url)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
          ON CONFLICT(id) DO UPDATE SET
             title=excluded.title,
             lang_code=excluded.lang_code,
             script=excluded.script,
             target_lang=excluded.target_lang,
-            description=excluded.description",
+            description=excluded.description,
+            license=excluded.license,
+            source_attribution=excluded.source_attribution,
+            source_url=excluded.source_url",
         params![
             bundle.corpus.id,
             bundle.corpus.title,
             bundle.corpus.lang_code,
             bundle.corpus.script,
             bundle.corpus.target_lang,
-            bundle.corpus.description
+            bundle.corpus.description,
+            bundle.corpus.license,
+            bundle.corpus.source_attribution,
+            bundle.corpus.source_url
         ],
     )?;
 
@@ -638,7 +656,7 @@ pub fn import_study_state(
 
 pub fn export_all_bundles(conn: &Connection) -> Result<Vec<CorpusBundle>> {
     let mut corpora_stmt = conn.prepare(
-        "SELECT id, title, lang_code, script, target_lang, description
+        "SELECT id, title, lang_code, script, target_lang, description, license, source_attribution, source_url
          FROM corpora
          ORDER BY rowid",
     )?;
@@ -651,6 +669,9 @@ pub fn export_all_bundles(conn: &Connection) -> Result<Vec<CorpusBundle>> {
                 script: row.get(3)?,
                 target_lang: row.get(4)?,
                 description: row.get(5)?,
+                license: row.get(6)?,
+                source_attribution: row.get(7)?,
+                source_url: row.get(8)?,
             })
         })?
         .collect::<Result<Vec<_>>>()?;
@@ -971,6 +992,9 @@ mod tests {
                 script: "Deva".to_string(),
                 target_lang: "de".to_string(),
                 description: None,
+                license: None,
+                source_attribution: None,
+                source_url: None,
             },
             volumes: vec![VolumeData {
                 id: "v1".to_string(),
@@ -1102,6 +1126,9 @@ mod tests {
                 script: "Devanagari".to_string(),
                 target_lang: "de".to_string(),
                 description: None,
+                license: None,
+                source_attribution: None,
+                source_url: None,
             },
             volumes: vec![VolumeData {
                 id: "v1".to_string(),
@@ -1204,24 +1231,27 @@ mod tests {
 
         let make_bundle = |m1: &str, m2: &str| CorpusBundle {
             corpus: CorpusMeta {
-                id: "hindi-bolo".to_string(),
-                title: "Hindi bolo!".to_string(),
+                id: "hi-core".to_string(),
+                title: "Hindi Core".to_string(),
                 lang_code: "hi".to_string(),
                 script: "Deva".to_string(),
                 target_lang: "de".to_string(),
                 description: None,
+                license: Some("CC BY-SA 4.0".to_string()),
+                source_attribution: None,
+                source_url: None,
             },
             volumes: vec![VolumeData {
-                id: "hb1".to_string(),
-                corpus_id: "hindi-bolo".to_string(),
+                id: "hi_v1".to_string(),
+                corpus_id: "hi-core".to_string(),
                 title: "Band 1".to_string(),
                 sort_order: 1,
-                level: Some("A1".to_string()),
+                level: Some("Grundstufe".to_string()),
                 entry_count: Some(2),
             }],
             lessons: vec![LessonData {
-                id: "hb1_l02".to_string(),
-                volume_id: "hb1".to_string(),
+                id: "hi_v1_l02".to_string(),
+                volume_id: "hi_v1".to_string(),
                 lesson_number: 2,
                 title: "Lektion 2".to_string(),
                 sort_order: 2,
@@ -1229,10 +1259,10 @@ mod tests {
             }],
             entries: vec![
                 EntryData {
-                    id: "hb1_l02_027".to_string(),
-                    corpus_id: "hindi-bolo".to_string(),
-                    volume_id: "hb1".to_string(),
-                    lesson_id: Some("hb1_l02".to_string()),
+                    id: "hi_v1_l02_027".to_string(),
+                    corpus_id: "hi-core".to_string(),
+                    volume_id: "hi_v1".to_string(),
+                    lesson_id: Some("hi_v1_l02".to_string()),
                     lemma_native: "करोड़".to_string(),
                     lemma_translit: "karoṛ".to_string(),
                     pos: Some("num".to_string()),
@@ -1248,10 +1278,10 @@ mod tests {
                     dictionary_refs: None,
                 },
                 EntryData {
-                    id: "hb1_l02_070".to_string(),
-                    corpus_id: "hindi-bolo".to_string(),
-                    volume_id: "hb1".to_string(),
-                    lesson_id: Some("hb1_l02".to_string()),
+                    id: "hi_v1_l02_070".to_string(),
+                    corpus_id: "hi-core".to_string(),
+                    volume_id: "hi_v1".to_string(),
+                    lesson_id: Some("hi_v1_l02".to_string()),
                     lemma_native: "दस".to_string(),
                     lemma_translit: "das".to_string(),
                     pos: Some("num".to_string()),
@@ -1274,20 +1304,20 @@ mod tests {
         record_review(
             &conn,
             &ReviewSubmission {
-                entry_id: "hb1_l02_070".to_string(),
+                entry_id: "hi_v1_l02_070".to_string(),
                 rating: 4,
                 duration_ms: None,
                 direction: "native_to_target".to_string(),
             },
         )
         .expect("record_review");
-        save_user_note(&conn, "hb1_l02_070", Some("eigene Notiz")).expect("save_user_note");
+        save_user_note(&conn, "hi_v1_l02_070", Some("eigene Notiz")).expect("save_user_note");
 
         // Explicit user edit on entry 1 marks user_modified = 1
         update_entries(
             &mut conn,
             &[EntryPatch {
-                id: "hb1_l02_027".to_string(),
+                id: "hi_v1_l02_027".to_string(),
                 lemma_native: "करोड़".to_string(),
                 lemma_translit: "karoṛ".to_string(),
                 pos: Some("num".to_string()),
@@ -1308,7 +1338,7 @@ mod tests {
         let queue = query_study_queue(
             &conn,
             &StudyQueueQuery {
-                corpus_id: "hindi-bolo".to_string(),
+                corpus_id: "hi-core".to_string(),
                 volume_ids: None,
                 lesson_ids: None,
                 tags: None,
@@ -1319,10 +1349,10 @@ mod tests {
         )
         .expect("query_study_queue");
 
-        let item1 = queue.iter().find(|i| i.entry_id == "hb1_l02_027").expect("item1");
+        let item1 = queue.iter().find(|i| i.entry_id == "hi_v1_l02_027").expect("item1");
         assert_eq!(item1.definitions[0].meaning, "eigene Bedeutung");
 
-        let item2 = queue.iter().find(|i| i.entry_id == "hb1_l02_070").expect("item2");
+        let item2 = queue.iter().find(|i| i.entry_id == "hi_v1_l02_070").expect("item2");
         assert_eq!(item2.definitions[0].meaning, "zehn");
         assert_eq!(item2.box_number, 2);
         assert_eq!(item2.user_note.as_deref(), Some("eigene Notiz"));
@@ -1337,7 +1367,7 @@ mod tests {
         let queue_after_merge = query_study_queue(
             &conn,
             &StudyQueueQuery {
-                corpus_id: "hindi-bolo".to_string(),
+                corpus_id: "hi-core".to_string(),
                 volume_ids: None,
                 lesson_ids: None,
                 tags: None,
@@ -1349,7 +1379,7 @@ mod tests {
         .expect("query_study_queue after merge");
         let item2_after = queue_after_merge
             .iter()
-            .find(|i| i.entry_id == "hb1_l02_070")
+            .find(|i| i.entry_id == "hi_v1_l02_070")
             .expect("item2_after");
         assert_eq!(item2_after.definitions[0].meaning, "zehn; Ziffer 10");
 
@@ -1374,11 +1404,11 @@ mod tests {
                 CREATE TABLE lessons (id TEXT PRIMARY KEY, volume_id TEXT NOT NULL, lesson_number INTEGER NOT NULL, title TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0);
                 CREATE TABLE entries (id TEXT PRIMARY KEY, corpus_id TEXT NOT NULL, volume_id TEXT NOT NULL, lesson_id TEXT, lemma_native TEXT NOT NULL, lemma_translit TEXT NOT NULL, pos TEXT, gender TEXT, grammar_metadata TEXT, definitions TEXT NOT NULL, tags TEXT, context_examples TEXT, dictionary_refs TEXT);
                 CREATE TABLE study_state (entry_id TEXT PRIMARY KEY, box_number INTEGER NOT NULL DEFAULT 1, interval_days INTEGER NOT NULL DEFAULT 1, ease_factor REAL NOT NULL DEFAULT 2.5, consecutive_successes INTEGER NOT NULL DEFAULT 0, last_reviewed TEXT, next_due TEXT NOT NULL DEFAULT (datetime('now')), review_count INTEGER NOT NULL DEFAULT 0, lapse_count INTEGER NOT NULL DEFAULT 0);
-                INSERT INTO corpora (id, title, lang_code, script, target_lang) VALUES ('hindi-bolo', 'Hindi bolo!', 'hi', 'Deva', 'de');
-                INSERT INTO volumes (id, corpus_id, title, sort_order) VALUES ('hb1', 'hindi-bolo', 'Band 1', 1);
-                INSERT INTO lessons (id, volume_id, lesson_number, title, sort_order) VALUES ('hb1_l02', 'hb1', 2, 'Lektion 2', 2);
-                INSERT INTO entries (id, corpus_id, volume_id, lesson_id, lemma_native, lemma_translit, definitions) VALUES ('hb1_l02_070', 'hindi-bolo', 'hb1', 'hb1_l02', 'दस', 'das', '[{\"lang\":\"de\",\"meaning\":\"zeihn\"}]');
-                INSERT INTO study_state (entry_id, box_number) VALUES ('hb1_l02_070', 3);
+                INSERT INTO corpora (id, title, lang_code, script, target_lang) VALUES ('hi-core', 'Hindi Core', 'hi', 'Deva', 'de');
+                INSERT INTO volumes (id, corpus_id, title, sort_order) VALUES ('hi_v1', 'hi-core', 'Band 1', 1);
+                INSERT INTO lessons (id, volume_id, lesson_number, title, sort_order) VALUES ('hi_v1_l02', 'hi_v1', 2, 'Lektion 2', 2);
+                INSERT INTO entries (id, corpus_id, volume_id, lesson_id, lemma_native, lemma_translit, definitions) VALUES ('hi_v1_l02_070', 'hi-core', 'hi_v1', 'hi_v1_l02', 'दस', 'das', '[{\"lang\":\"de\",\"meaning\":\"zeihn\"}]');
+                INSERT INTO study_state (entry_id, box_number) VALUES ('hi_v1_l02_070', 3);
                 ",
             )
             .expect("seed legacy schema");
@@ -1393,34 +1423,37 @@ mod tests {
             &mut conn,
             &CorpusBundle {
                 corpus: CorpusMeta {
-                    id: "hindi-bolo".to_string(),
-                    title: "Hindi bolo!".to_string(),
+                    id: "hi-core".to_string(),
+                    title: "Hindi Core".to_string(),
                     lang_code: "hi".to_string(),
                     script: "Deva".to_string(),
                     target_lang: "de".to_string(),
                     description: None,
+                    license: Some("CC BY-SA 4.0".to_string()),
+                    source_attribution: None,
+                    source_url: None,
                 },
                 volumes: vec![VolumeData {
-                    id: "hb1".to_string(),
-                    corpus_id: "hindi-bolo".to_string(),
+                    id: "hi_v1".to_string(),
+                    corpus_id: "hi-core".to_string(),
                     title: "Band 1".to_string(),
                     sort_order: 1,
                     level: None,
                     entry_count: Some(1),
                 }],
                 lessons: vec![LessonData {
-                    id: "hb1_l02".to_string(),
-                    volume_id: "hb1".to_string(),
+                    id: "hi_v1_l02".to_string(),
+                    volume_id: "hi_v1".to_string(),
                     lesson_number: 2,
                     title: "Lektion 2".to_string(),
                     sort_order: 2,
                     entry_count: Some(1),
                 }],
                 entries: vec![EntryData {
-                    id: "hb1_l02_070".to_string(),
-                    corpus_id: "hindi-bolo".to_string(),
-                    volume_id: "hb1".to_string(),
-                    lesson_id: Some("hb1_l02".to_string()),
+                    id: "hi_v1_l02_070".to_string(),
+                    corpus_id: "hi-core".to_string(),
+                    volume_id: "hi_v1".to_string(),
+                    lesson_id: Some("hi_v1_l02".to_string()),
                     lemma_native: "दस".to_string(),
                     lemma_translit: "das".to_string(),
                     pos: Some("num".to_string()),
@@ -1442,7 +1475,7 @@ mod tests {
         let queue = query_study_queue(
             &conn,
             &StudyQueueQuery {
-                corpus_id: "hindi-bolo".to_string(),
+                corpus_id: "hi-core".to_string(),
                 volume_ids: None,
                 lesson_ids: None,
                 tags: None,
@@ -1474,6 +1507,9 @@ mod tests {
                     script: "Deva".to_string(),
                     target_lang: "de".to_string(),
                     description: None,
+                    license: None,
+                    source_attribution: None,
+                    source_url: None,
                 },
                 volumes: vec![VolumeData {
                     id: "keep_v1".to_string(),
@@ -1499,6 +1535,9 @@ mod tests {
                     script: "Grek".to_string(),
                     target_lang: "de".to_string(),
                     description: Some("Eigenes Lehrbuch".to_string()),
+                    license: None,
+                    source_attribution: None,
+                    source_url: None,
                 },
                 volumes: vec![VolumeData {
                     id: "usr_grc_hellas_v1".to_string(),
@@ -1562,6 +1601,9 @@ mod tests {
                 script: "Deva".to_string(),
                 target_lang: "de".to_string(),
                 description: None,
+                license: None,
+                source_attribution: None,
+                source_url: None,
             },
             volumes: vec![VolumeData {
                 id: "sync_v1".to_string(),

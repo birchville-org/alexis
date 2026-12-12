@@ -78,7 +78,9 @@ for (const key of deKeys) {
 
 // Verify corpus metadata translations for all bundled corpora in English mode
 const {
+  localizeCorpusAttribution,
   localizeCorpusDescription,
+  localizeCorpusLicense,
   localizeCorpusTitle,
   localizeLessonTitle,
   localizeVolumeLevel,
@@ -86,19 +88,24 @@ const {
 } = await loadTsModule("src/i18n/corpusMetadata.ts");
 
 const GERMAN_LEAK_RE =
-  /[ÄÖÜäöüßẞ]|\b(Lehrgang|Lektion|Grundkurs|Aufbaukurs|Vertiefung|Grundstufe|Mittelstufe|Oberstufe|Altgriechisch|Sanskritkurs)\b/;
+  /[ÄÖÜäöüßẞ]|\b(Lehrgang|Lektion|Grundkurs|Aufbaukurs|Vertiefung|Grundstufe|Mittelstufe|Oberstufe|Aufbaustufe|Altgriechisch|Sanskritkurs|Frequenz|Ränge|Kernwortschatz|Aufbauwortschatz|Persönlich)\b/;
 
 let metadataChecked = 0;
 for (const filename of [
-  "hindi_bolo.json",
+  "hi_core.json",
   "payer_sanskrit.json",
-  "kantharos_greek.json",
+  "grc_core.json",
 ]) {
   const bundle = JSON.parse(
     fs.readFileSync(path.join(ROOT_DIR, "data", "corpora", filename), "utf8"),
   );
   const enTitle = localizeCorpusTitle(bundle.corpus, "en");
   const enDesc = localizeCorpusDescription(bundle.corpus, "en");
+  const enLic = localizeCorpusLicense(bundle.corpus, "en");
+  const enAttr = localizeCorpusAttribution(bundle.corpus, "en").replaceAll(
+    "Simone Dünneisen",
+    "Simone Duenneisen",
+  );
   assert.ok(
     !GERMAN_LEAK_RE.test(enTitle),
     `German text leaked in title (${filename}): ${enTitle}`,
@@ -107,7 +114,26 @@ for (const filename of [
     !GERMAN_LEAK_RE.test(enDesc),
     `German text leaked in description (${filename}): ${enDesc}`,
   );
-  metadataChecked += 2;
+  assert.ok(
+    !GERMAN_LEAK_RE.test(enLic),
+    `German text leaked in license (${filename}): ${enLic}`,
+  );
+  assert.ok(
+    !GERMAN_LEAK_RE.test(enAttr),
+    `German text leaked in attribution (${filename}): ${enAttr}`,
+  );
+  for (const field of [
+    bundle.corpus.title,
+    bundle.corpus.description ?? "",
+    bundle.corpus.license ?? "",
+    bundle.corpus.source_attribution ?? "",
+  ]) {
+    assert.ok(
+      !/[ßẞ]/.test(field),
+      `Swiss-German orthography violation (Eszett found) in ${filename}: ${field}`,
+    );
+  }
+  metadataChecked += 4;
 
   for (const vol of bundle.volumes) {
     const enVol = localizeVolumeTitle(vol, "en");

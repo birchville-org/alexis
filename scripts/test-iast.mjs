@@ -185,8 +185,69 @@ assert.equal(
   "hindiMorphology.ts still contains non-standard ṁ; expected strict IAST ṃ",
 );
 
+// Validate neutral Hindi core corpus (`data/corpora/hi_core.json`)
+const hiCore = JSON.parse(
+  fs.readFileSync(
+    path.join(ROOT_DIR, "data", "corpora", "hi_core.json"),
+    "utf8",
+  ),
+);
+assert.equal(hiCore.corpus.id, "hi-core");
+assert.equal(hiCore.corpus.lang_code, "hi");
+assert.equal(hiCore.corpus.script, "Deva");
+assert.equal(hiCore.corpus.license, "CC BY-SA 4.0");
+assert.ok(hiCore.corpus.source_attribution?.trim());
+assert.ok(
+  Array.isArray(hiCore.entries) && hiCore.entries.length >= 1200,
+  `hi-core should contain at least 1200 entries, got ${hiCore.entries?.length}`,
+);
+
+for (const entry of hiCore.entries) {
+  assert.ok(entry.id, "Entry missing id");
+  assert.equal(entry.corpus_id, "hi-core");
+  assert.ok(
+    containsDevanagari(entry.lemma_native),
+    `Non-Devanagari lemma in hi-core: ${entry.id}`,
+  );
+  assert.equal(
+    entry.lemma_native,
+    entry.lemma_native.normalize("NFC"),
+    `Non-NFC lemma in hi-core: ${entry.id}`,
+  );
+  assert.ok(
+    entry.lemma_translit?.trim(),
+    `Missing transliteration in hi-core: ${entry.id}`,
+  );
+  assert.equal(
+    entry.lemma_translit.includes("ṁ"),
+    false,
+    `Non-standard ṁ in hi-core: ${entry.id} (${entry.lemma_translit})`,
+  );
+  assert.ok(
+    Array.isArray(entry.definitions) &&
+      entry.definitions.length > 0 &&
+      entry.definitions.every((d) => d.meaning?.trim()),
+    `Missing definition in hi-core: ${entry.id}`,
+  );
+  for (const def of entry.definitions) {
+    if (def.lang === "de") {
+      assert.ok(
+        !/[ßẞ]/.test(def.meaning),
+        `Swiss-German orthography violation in hi-core ${entry.id}: ${def.meaning}`,
+      );
+    }
+  }
+  if (entry.pos === "noun") {
+    assert.ok(
+      ["m", "f", "m/f"].includes(entry.gender),
+      `Missing/invalid gender for Hindi noun ${entry.id}`,
+    );
+  }
+}
+
 console.log("=== Alexis IAST Transliteration Tests ===");
 console.log(`Sanskrit assertions: ${sanskritCases.length}`);
 console.log(`Hindi assertions:    ${hindiCases.length}`);
 console.log(`Hindi norm checks:   ${hindiRomanToDevaCases.length}`);
+console.log(`Hindi core entries:  ${hiCore.entries.length}`);
 console.log("✓ All Alexis IAST, Nukta, and morphology checks passed.");
