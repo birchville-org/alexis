@@ -1,6 +1,6 @@
 {
   "name": "@birchville/alexis",
-  "version": "0.13.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Vocabulary trainer, corpus reader, and dictionary hub for Hindi, Sanskrit, and Ancient Greek (extensible core)",
   "type": "module",
