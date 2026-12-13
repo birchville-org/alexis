@@ -1,5 +1,13 @@
 # Release Notes — Alexis (Ἀλέξις / Lexis)
 
+## v0.13.0 (2026-12-13)
+
+- **Neutrale Open-Core-Korpora (`hi-core` & `grc-core`, `CC BY-SA 4.0`):** Bereinigung fremder Lehrbuch-Korpora und Bereitstellung reproduzierbarer Grund- und Aufbauwortschätze für **Hindi** (`data/corpora/hi_core.json`, `1'276` Einträge über `scripts/build_hindi_core.py` aus kuratierter Grundstufe, Leipzig Corpora Collection `CC BY 4.0` und Wiktionary/Kaikki) sowie **Altgriechisch** (`data/corpora/grc_core.json`, `2'500` Einträge über `scripts/build_greek_core.py` aus DCC Greek Core, Nabu/GLAUx und Wiktionary/Kaikki).
+- **Korpus-Lizenz- & Quellenmodell:** Trennung zwischen Software (`MIT`), offenen Core-Korpora (`CC BY-SA 4.0`) und dem weiterhin autorisierten, rein nicht-kommerziellen Sanskritkurs von Prof. Alois Payer (`payer-sanskrit`, persönliche Erlaubnis) inklusive Lizenz-Badges und Quellenleiste (`.corpus-license-pill`, `.corpus-attribution-bar`) in der Korpusauswahl.
+- **Zweisprachige Fallbacks & 10-Spalten-TSV-Round-Trip:** `getLocalizedDefinitions` samt `.def-lang-fallback`-Badge kennzeichnet Ausweichdefinitionen (`DE`/`EN`) im Trainer und in der Vokabelliste; `TSV_EXPORT_HEADER` und `importTSV` (`meaning_de` / `meaning_en` / `meaning_<lang>`) bewahren Sprachkennungen bei privaten Lehrbuch-Ex- und -Re-Importen (abwärtskompatibel zu 8-/9-Spalten-TSVs).
+- **Lektionsauswahl & Wörterbuch-UI:** Lektionskarten gruppieren sich übersichtlich nach Band ohne abgeschnittene Zahlen oder überlaufende `TSV`-Buttons; im Sanskrit-Link-Editor weist `dict.linksInlineNoteSa` transparent auf die fest eingebundenen Cologne-APIs (**MW** und **PW**) hin.
+- **Historien- & Release-Bereinigung:** Rückstandslose Entfernung der alten geschützten Korpus-Dateien aus der Git-Historie sowie Reset öffentlicher Releases ab `v0.13.0`.
+
 ## v0.12.0 (2026-12-11)
 
 - **Multi-Language & Korpus-Verwaltung:** Einführung sprachspezifischer `LanguageProfile`-Konfigurationen sowie Erstellung, Bearbeitung, Export und Löschung benutzerdefinierter Korpora und Lehrbücher.
