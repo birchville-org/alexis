@@ -71,19 +71,19 @@ Alexis richtet sich gezielt auf das Vokabel- und Formentraining in **Hindi**, **
 
 ---
 
-## 4. Meilensteine: v1.0 vs. v2.0
+## 4. Meilensteine: v1.0.0 vs. v1.1+ / v2.0
 
-### Release v1.0 — Indologie-Fokus (Hindi & Sanskrit)
-- **Ziel**: Stabiler, vollständig geprüfter Funktionsumfang für **Hindi (`hi`)** und **Sanskrit (`sa`)** über alle drei Betriebsarten (Browser, PWA, Desktop-App mit SQLite & Auto-Updater).
-- **Umfang**: Feinschliff der bestehenden HI/SA-Korpora, persönliche Lernnotizen (`user_note`) + 9-Spalten-TSV (`notes`), Einzelwort-Editor mit `Git-Sync`, `?review=1`-Gutachter-Deltas (`alexis-review-delta-v1`), Online-Wörterbuchprüfung (`Wiktionary hi`, `Cologne MW`) sowie optional Umsetzung der Phasen 3–5.
-
-### Release v2.0 — Multi-Language-Verallgemeinerung (`grc`, `fr`, `it`, `en`, `rm`, …)
+### Release v1.0.0 — Produktiver Dreisprachen-Kern (`hi`, `sa`, `grc`) (✓ 2026-12-13)
+- **Ziel**: Stabiler, vollständig geprüfter Funktionsumfang für **Hindi (`hi`)**, **Sanskrit (`sa`)** und **Altgriechisch (`grc`)** über alle drei Betriebsarten (Browser, PWA, Desktop-App mit SQLite & Auto-Updater) auf lizenzrechtlich geklärter Datengrundlage.
 - **Sprach-Profile (`LanguageProfile`) (✓ Implementiert)**: Ablösung der binären `isHindi`-Logik durch deklarative Profile pro `lang_code` (Transliteration, Morphologie, TTS-Locale, UI-Platzhalter).
-- **Neues Korpus anlegen & verwalten (✓ Implementiert)**: Direkt in *Korpora & Gliederung* eigene Sprachkurse anlegen/löschen und per `.tsv` oder Einzelwort-Editor lokal kuratieren.
-- **Erweiterter Wörterbuch-Hub, Audit & Editierbare URLs (✓ Implementiert)**: Konfigurierbare Online-Wörterbuch-Links pro Sprache (`dictionaryLinks.ts`) mit Platzhaltern, Altgriechisch-Provider (`Wiktionary`, `Logeion`, `LSJ.gr`, `Perseus`, `de.wiktionary.org`, `Gottwein`) und `alexis-backup-v2`-Sicherung.
-- **Zweisprachiges UI (`DE` / `EN`) & Typografie (✓ Implementiert)**: Umschaltbare Oberfläche inkl. lokalisierter Korpus-/Band-/Lektions-Metadaten, DE/EN-Bedeutungsauswahl mit Fallback-Badge, polytonische Griechisch-Normalisierung (`NFD`) und `.script-grek`-Schriftbild.
+- **Neues Korpus anlegen & verwalten (✓ Implementiert)**: Direkt in *Korpora & Gliederung* eigene Sprachkurse anlegen/löschen und per `.tsv` oder Einzelwort-Editor lokal kuratieren (inkl. `Git-Sync` im Dev-Modus und `?review=1`-Gutachter-Deltas `alexis-review-delta-v1`).
+- **Erweiterter Wörterbuch-Hub, Audit & Editierbare URLs (✓ Implementiert)**: Konfigurierbare Online-Wörterbuch-Links pro Sprache (`dictionaryLinks.ts`) mit Platzhaltern, Hindi-/Sanskrit-/Altgriechisch-Providern (`Wiktionary`, `McGregor`, `Cologne MW`, `Logeion`, `LSJ.gr`, `Perseus`, `de.wiktionary.org`, `Gottwein`) und `alexis-backup-v2`-Sicherung.
+- **Zweisprachiges UI (`DE` / `EN`) & Typografie (✓ Implementiert)**: Umschaltbare Oberfläche inkl. lokalisierter Korpus-/Band-/Lektions-Metadaten, DE/EN-Bedeutungsauswahl mit Fallback-Badge, polytonischer Griechisch-Normalisierung (`NFD`), `.script-grek`-Schriftbild und persönlicher Lernnotizen (`user_note` + 10-Spalten-TSV).
 - **Offene Grundstock-Korpora & Per-Korpus-Lizenzierung (✓ Implementiert)**: Lehrwerkunabhängige Basis-Korpora (`grc-core`, `hi-core`) auf Basis von DCC, Nabu/GLAUx, Leipzig Corpora und Wiktionary (`CC BY-SA 4.0`) neben dem gemäss Autor gemeinfreien `payer-sanskrit`-Korpus.
-- **Zurückgestellte strukturelle Architektur-Refactorings**: Aufteilung der grösseren SFC-Komponenten (`App.vue`, `VocabularyExplorer.vue`) und Trennung der Speicher-Backends (`TauriBackend` / `IndexedDbBackend`), Listen-Virtualisierung im Explorer sowie Self-Hosting der Webfonts (`Inter`, `Newsreader`).
 - **Private Lehrbuch-Zuordnung per Lektions-Import (Option A) & Direktübernahme (✓ Implementiert)**: Minimaler 3-Spalten-Import (`volume`, `lesson`, `lemma` + optionale `pos`, `tags`, `notes`) mit automatischem Offline-Abgleich gegen `grc-core`, `hi-core` und `payer-sanskrit`, Homograph-Auswahldialog und 10-Spalten-Restvorlage, ergänzt durch direkte Mehrfachauswahl (`📂 In Korpus übernehmen`) im Explorer sowie Build-Zeit-Sprachfilter (`VITE_ALEXIS_LANGS`).
+
+### Ausblick ab v1.1+ / v2.0 (Backlog)
+- **Usability-Phasen 3–5 [Backlog]**: Session-Recap zur gezielten Festigung von Fehlkarten (Phase 3), Favoriten & Prüfungs-Merkliste (`★`, Phase 4) sowie optionales Tastatur-Schrifttraining (Phase 5).
+- **Zurückgestellte strukturelle Architektur-Refactorings [Backlog]**: Aufteilung der grösseren SFC-Komponenten (`App.vue`, `VocabularyExplorer.vue`) und Trennung der Speicher-Backends (`TauriBackend` / `IndexedDbBackend`), Listen-Virtualisierung im Explorer sowie Self-Hosting der Webfonts (`Inter`, `Newsreader`).
 - **Sprachspezifische Aussprache & Altgriechisch-Audio (`grc`) [Backlog]**: Nach dem lokalen Import privater Altgriechisch-Wortlisten (1) Hörprobe und bei Bedarf Offline-Audio-Pipeline (`public/audio/grc/`, `.m4a`-Clips via `facebook/mms-tts-grc`, Lizenz `cc-by-nc-4.0`, analog zu `scripts/generate_sanskrit_audio.py`) für altgriechische statt neugriechischer (`el-GR`) Aussprache sowie (2) auswählbare System-/Browser-Stimme pro Sprache in der UI (Erweiterung von `SpeechService.getBestVoice()`).
 - **On-Demand-Sprachpakete & RTL-Unterstützung (v1.1+) [Backlog]**: Ausbau von `VITE_ALEXIS_LANGS` um dynamisch nachladbare Grundstock-Pakete für weitere Quellensprachen (Arabisch, Persisch, Hebräisch, Aramäisch) inklusive `dir="rtl"`-Schriftlayout in Lernkarte und Wortbestand.
