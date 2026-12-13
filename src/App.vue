@@ -640,6 +640,7 @@
         :lang-code="activeLanguageProfile.code"
         :can-edit-corpora="canEditCorpora"
         :is-review-mode="isReviewMode"
+        :available-corpora="corporaList"
         :volumes-list="volumesList"
         :lessons-list="lessonsList"
         :selected-volume-ids="selectedVolumeIds"
@@ -647,6 +648,7 @@
         @practice-selection="startSessionWithItems"
         @switch-tab="currentTab = $event as Tab"
         @entries-updated="handleEntriesUpdated"
+        @corpora-updated="handleCorporaChanged"
         @open-install-info="showInstallModal = true"
       />
 
@@ -1487,6 +1489,11 @@
                   <strong>Sample Row (Tab-separated):</strong><br>
                   <code>v1&#9;1&#9;किताब&#9;kitāb&#9;noun&#9;f&#9;Buch&#9;book&#9;schule;a1&#9;&lt; Arab.</code>
                 </p>
+                <p class="modal-text">
+                  <strong>Minimal 3-Column Lookup TSV (for private textbooks):</strong> If your file has <code>lemma</code> (or <code>native</code>) without any <code>meaning*</code> column (plus optional <code>pos</code>, <code>tags</code>, <code>notes</code>), Alexis looks up matches locally in the open core corpus and imports meanings, transliteration, part of speech, and gender automatically:<br>
+                  <code>volume&#9;lesson&#9;lemma&#9;tags&#9;notes</code><br>
+                  <code>v1&#9;1&#9;λόγος&#9;ch1&#9;p. 12</code>
+                </p>
               </template>
               <template v-else>
                 <div class="doc-crumb">Kapitel 7 · Datenformate</div>
@@ -1513,6 +1520,11 @@
                   <strong>Musterzeile (Tab-getrennt):</strong><br>
                   <code>v1&#9;1&#9;किताब&#9;kitāb&#9;noun&#9;f&#9;Buch&#9;book&#9;schule;a1&#9;&lt; Arab.</code>
                 </p>
+                <p class="modal-text">
+                  <strong>Minimale 3-Spalten-Suchliste (für eigene Lehrbücher):</strong> Enthält die Datei <code>lemma</code> (oder <code>native</code>) ohne <code>meaning*</code>-Spalte (optional mit <code>pos</code>, <code>tags</code>, <code>notes</code>), schlägt Alexis die Wörter lokal im offenen Grundstock nach und ergänzt Bedeutungen, Umschrift, Wortart und Genus automatisch:<br>
+                  <code>volume&#9;lesson&#9;lemma&#9;tags&#9;notes</code><br>
+                  <code>v1&#9;1&#9;λόγος&#9;lektion1&#9;S. 12</code>
+                </p>
               </template>
             </section>
 
@@ -1520,29 +1532,29 @@
             <section v-show="activeHelpSection === 'sec-8'" class="doc-section">
               <template v-if="locale === 'en'">
                 <div class="doc-crumb">Chapter 8 · Outlook</div>
-                <h4>8. Usability Concept & Roadmap (vs. Anki)</h4>
+                <h4>8. Usability Concept & Roadmap</h4>
                 <table class="help-table">
-                  <thead><tr><th>Aspect</th><th>Classic (e.g. Anki)</th><th>Alexis Approach</th></tr></thead>
+                  <thead><tr><th>Aspect</th><th>Alexis Approach</th></tr></thead>
                   <tbody>
-                    <tr><td><strong>Setup</strong></td><td>Account-driven sync, complex ease/step/leech thresholds.</td><td><strong>Zero-Config Local-First:</strong> Instant browser/PWA/Desktop use, 100% offline.</td></tr>
-                    <tr><td><strong>Unit Selection</strong></td><td>Rigid deck trees; filtering requires query syntax.</td><td><strong>Direct Multi-Selection:</strong> Pick any textbooks, volumes, or lessons with one click.</td></tr>
-                    <tr><td><strong>Direction</strong></td><td>Requires duplicate card templates.</td><td><strong>Dynamic Inversion:</strong> Press <code>r</code> to flip direction on the fly.</td></tr>
-                    <tr><td><strong>Philology</strong></td><td>Plain free text; manual tables.</td><td><strong>Built-in Linguistics:</strong> Native paradigms, transliteration converters, and online lexicon integration.</td></tr>
-                    <tr><td><strong>SRS Logic</strong></td><td>Complex algorithms prone to “ease hell”.</td><td><strong>5-Box Leitner:</strong> Transparent intervals (1, 3, 7, 14, 30 days).</td></tr>
+                    <tr><td><strong>Setup</strong></td><td><strong>Zero-Config Local-First:</strong> Instant browser/PWA/Desktop use, 100% offline.</td></tr>
+                    <tr><td><strong>Unit Selection</strong></td><td><strong>Direct Multi-Selection:</strong> Pick any textbooks, volumes, or lessons with one click.</td></tr>
+                    <tr><td><strong>Direction</strong></td><td><strong>Dynamic Inversion:</strong> Press <code>r</code> to flip direction on the fly.</td></tr>
+                    <tr><td><strong>Philology</strong></td><td><strong>Built-in Linguistics:</strong> Native paradigms, transliteration converters, and online lexicon integration for Hindi, Sanskrit, and Ancient Greek.</td></tr>
+                    <tr><td><strong>SRS Logic</strong></td><td><strong>5-Box Leitner:</strong> Transparent intervals (1, 3, 7, 14, 30 days) without hidden penalties.</td></tr>
                   </tbody>
                 </table>
               </template>
               <template v-else>
                 <div class="doc-crumb">Kapitel 8 · Ausblick</div>
-                <h4>8. Usability-Konzept & Roadmap (Vergleich mit Anki)</h4>
+                <h4>8. Usability-Konzept & Roadmap</h4>
                 <table class="help-table">
-                  <thead><tr><th>Aspekt</th><th>Klassisch (z.B. Anki)</th><th>Alexis-Prinzip</th></tr></thead>
+                  <thead><tr><th>Aspekt</th><th>Alexis-Prinzip</th></tr></thead>
                   <tbody>
-                    <tr><td><strong>Bedienung & Setup</strong></td><td>Desktop-Installation, Account-Zwang, Dutzende Schwellenwerte (Ease, Steps, Leech).</td><td><strong>Zero-Config Local-First:</strong> Sofort im Browser nutzbar, 100% offline-fähig, keine Registrierung.</td></tr>
-                    <tr><td><strong>Lektionswahl</strong></td><td>Starre Deck-Hierarchien; Filtern erfordert komplexe Suchsyntax.</td><td><strong>Direkte Multi-Selektion:</strong> Beliebige Bände und Lektionen per Klick auswählen.</td></tr>
-                    <tr><td><strong>Lernrichtung</strong></td><td>Erfordert separate Notiztypen und doppelte Kartendaten.</td><td><strong>Dynamische Inversion:</strong> Taste <code>r</code> wechselt die Richtung on-the-fly.</td></tr>
-                    <tr><td><strong>Philologie & Grammatik</strong></td><td>Reiner Freitext; Tabellen müssen manuell gebaut werden.</td><td><strong>Automatisierte Paradigmen:</strong> Nativ integrierte Deklinationstabellen, Verbstämme und Wörterbuch-Hub.</td></tr>
-                    <tr><td><strong>Lernlogik</strong></td><td>Komplexe Algorithmen mit Gefahr der „Ease Hell“.</td><td><strong>5-Boxen-Leitner:</strong> Transparente Intervalle (1, 3, 7, 14, 30 Tage) – stressfrei und berechenbar.</td></tr>
+                    <tr><td><strong>Bedienung & Setup</strong></td><td><strong>Zero-Config Local-First:</strong> Sofort im Browser nutzbar, 100% offline-fähig, keine Registrierung.</td></tr>
+                    <tr><td><strong>Lektionswahl</strong></td><td><strong>Direkte Multi-Selektion:</strong> Beliebige Bände und Lektionen per Klick auswählen.</td></tr>
+                    <tr><td><strong>Lernrichtung</strong></td><td><strong>Dynamische Inversion:</strong> Taste <code>r</code> wechselt die Richtung on-the-fly ohne doppelte Karten.</td></tr>
+                    <tr><td><strong>Philologie & Grammatik</strong></td><td><strong>Automatisierte Paradigmen:</strong> Nativ integrierte Deklinationstabellen, Verbstämme, Transliteration und Wörterbuch-Hub für Hindi, Sanskrit und Altgriechisch.</td></tr>
+                    <tr><td><strong>Lernlogik</strong></td><td><strong>5-Boxen-Leitner:</strong> Transparente Intervalle (1, 3, 7, 14, 30 Tage) – stressfrei und berechenbar.</td></tr>
                   </tbody>
                 </table>
               </template>
@@ -1842,6 +1854,113 @@
         </div>
       </div>
     </div>
+
+    <!-- 3-Column Lookup TSV Import Modal -->
+    <div v-if="lookupImportModal" class="modal-backdrop" @click.self="closeLookupImportModal">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3>{{ t("lookupImport.title") }}</h3>
+          <button type="button" class="modal-close-btn" @click="closeLookupImportModal">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-text">
+            {{ t("lookupImport.subtitle", {
+              file: lookupImportModal.fileName,
+              core: lookupImportModal.coreTitle,
+              target: activeCorpusTitle,
+            }) }}
+          </p>
+
+          <div class="lookup-stats-row">
+            <span class="lookup-stat-pill matched">
+              {{ t("lookupImport.statMatched", { count: lookupImportModal.result.matched.length }) }}
+            </span>
+            <span
+              v-if="lookupImportModal.result.ambiguous.length > 0"
+              class="lookup-stat-pill ambiguous"
+            >
+              {{ t("lookupImport.statAmbiguous", { count: lookupImportModal.result.ambiguous.length }) }}
+            </span>
+            <span
+              v-if="lookupImportModal.result.unmatched.length > 0"
+              class="lookup-stat-pill unmatched"
+            >
+              {{ t("lookupImport.statUnmatched", { count: lookupImportModal.result.unmatched.length }) }}
+            </span>
+          </div>
+
+          <p
+            v-if="lookupImportModal.result.matched.length === 0 && lookupImportModal.result.ambiguous.length === 0"
+            class="modal-text"
+          >
+            {{ t("lookupImport.emptyHint") }}
+          </p>
+
+          <div v-if="lookupImportModal.result.ambiguous.length > 0" class="lookup-section">
+            <h4>{{ t("lookupImport.ambiguousHeading") }}</h4>
+            <div class="lookup-ambiguous-list">
+              <div
+                v-for="item in lookupImportModal.result.ambiguous"
+                :key="item.row.rowIndex"
+                class="lookup-ambiguous-row"
+              >
+                <span class="lookup-ambiguous-lemma">
+                  <strong>{{ item.row.lemma }}</strong>
+                  <small> ({{ item.row.volume }} · L{{ item.row.lesson }})</small>
+                </span>
+                <select v-model="item.selectedEntryId" class="form-input lookup-ambiguous-select">
+                  <option
+                    v-for="cand in item.candidates"
+                    :key="cand.id"
+                    :value="cand.id"
+                  >
+                    {{ cand.lemma_native }} ({{ cand.pos || "–" }}{{ cand.gender && cand.gender !== "-" ? ` ${cand.gender}.` : "" }}) — {{ getLocalizedDefinitions(cand.definitions, locale).map((d) => d.meaning).join("; ") }}
+                  </option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="lookupImportModal.result.unmatched.length > 0" class="lookup-section">
+            <h4>{{ t("lookupImport.unmatchedHeading") }}</h4>
+            <div class="lookup-unmatched-box">
+              <span
+                v-for="miss in lookupImportModal.result.unmatched"
+                :key="miss.row.rowIndex"
+                class="lookup-unmatched-chip"
+              >
+                {{ miss.row.lemma }} ({{ miss.row.volume }}·L{{ miss.row.lesson }})
+              </span>
+            </div>
+            <div class="modal-btn-row">
+              <button type="button" class="btn-outline" @click="downloadUnmatchedLookupTsv">
+                {{ t("lookupImport.downloadUnmatchedBtn", { count: lookupImportModal.result.unmatched.length }) }}
+              </button>
+            </div>
+          </div>
+
+          <div class="modal-btn-row">
+            <button
+              type="button"
+              class="btn-primary"
+              :disabled="applyingLookupImport || (lookupImportModal.result.matched.length === 0 && lookupImportModal.result.ambiguous.length === 0)"
+              @click="confirmLookupImport"
+            >
+              {{
+                applyingLookupImport
+                  ? t("lookupImport.applying")
+                  : t("lookupImport.confirmBtn", {
+                      count: lookupImportModal.result.matched.length + lookupImportModal.result.ambiguous.length,
+                    })
+              }}
+            </button>
+            <button type="button" class="btn-outline" @click="closeLookupImportModal">
+              {{ t("common.cancel") }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -1878,6 +1997,12 @@ import {
 import { iastToSlp1 } from "./providers/monierWilliams";
 import { getDictionaryProvider } from "./providers/registry";
 import {
+  type LookupResolutionResult,
+  formatUnmatchedAsTsvTemplate,
+  matchLookupRowsAgainstCore,
+  parseLookupTsv,
+} from "./services/corpusLookup";
+import {
   type DictionaryLinkTemplate,
   type DictionaryQueryTokens,
   dictionaryLinksVersion,
@@ -1913,11 +2038,14 @@ import {
   speechService,
 } from "./services/speech";
 import {
+  type CopyEntryRequest,
   type LastBackupMeta,
   downloadBlob,
   downloadTSV,
+  getCanonicalCorpusIdForLang,
   isCanonicalCorpus,
   isTauriEnvironment,
+  loadCanonicalBundle,
   storage,
 } from "./services/storage";
 import {
@@ -2098,6 +2226,15 @@ const filteredCorporaList = computed(() => {
 
 const showCreateCorpusModal = ref(false);
 const corporaError = ref("");
+
+interface LookupImportModalState {
+  fileName: string;
+  coreTitle: string;
+  langCode: string;
+  result: LookupResolutionResult;
+}
+const lookupImportModal = ref<LookupImportModalState | null>(null);
+const applyingLookupImport = ref(false);
 const newCorpusLangCode = ref("grc");
 const newCorpusTitle = ref("");
 const newCorpusVolumeTitle = ref("Band 1");
@@ -3385,24 +3522,135 @@ async function handleDeleteCorpus(corp: CorpusMeta) {
 
 async function handleFileUpload(e: Event) {
   if (!canImportCorpora.value) return;
+  corporaError.value = "";
   const target = e.target as HTMLInputElement;
   if (!target.files || target.files.length === 0) return;
   const file = target.files[0];
-  const text = await file.text();
-  const count = await storage.importTSV(text, selectedCorpusId.value);
-  importNotice.value = t("corpora.importedNotice", { count, file: file.name });
-  volumesList.value = await storage.listVolumes(selectedCorpusId.value);
-  lessonsList.value = await storage.listLessons(selectedCorpusId.value);
-  if (selectedVolumeIds.value.length === 0) {
-    selectedVolumeIds.value = volumesList.value.map((v) => v.id);
+  try {
+    const text = await file.text();
+    const defaultVolId = volumesList.value[0]?.id || "v1";
+    const parsedLookup = parseLookupTsv(text, defaultVolId);
+    if (parsedLookup.isLookupMode) {
+      const lang = activeLanguageProfile.value.code;
+      const coreId = getCanonicalCorpusIdForLang(lang);
+      const coreBundle = coreId ? await loadCanonicalBundle(coreId) : undefined;
+      if (!coreBundle) {
+        corporaError.value = t("corpora.lookupNoCoreError");
+        return;
+      }
+      const result = matchLookupRowsAgainstCore(
+        parsedLookup.rows,
+        coreBundle.entries,
+        lang,
+      );
+      lookupImportModal.value = {
+        fileName: file.name,
+        coreTitle: localizeCorpusTitle(coreBundle.corpus, locale.value),
+        langCode: lang,
+        result,
+      };
+      return;
+    }
+
+    const count = await storage.importTSV(text, selectedCorpusId.value);
+    importNotice.value = t("corpora.importedNotice", {
+      count,
+      file: file.name,
+    });
+    volumesList.value = await storage.listVolumes(selectedCorpusId.value);
+    lessonsList.value = await storage.listLessons(selectedCorpusId.value);
+    if (selectedVolumeIds.value.length === 0) {
+      selectedVolumeIds.value = volumesList.value.map((v) => v.id);
+    }
+    await nextTick();
+    await reloadQueue(dueOnly.value);
+    await refreshStats();
+    setTimeout(() => {
+      importNotice.value = "";
+    }, 4000);
+  } finally {
+    target.value = "";
   }
-  await nextTick();
-  await reloadQueue(dueOnly.value);
-  await refreshStats();
-  target.value = "";
-  setTimeout(() => {
-    importNotice.value = "";
-  }, 4000);
+}
+
+function closeLookupImportModal() {
+  lookupImportModal.value = null;
+}
+
+function downloadUnmatchedLookupTsv() {
+  const modal = lookupImportModal.value;
+  if (!modal || modal.result.unmatched.length === 0) return;
+  const tsv = formatUnmatchedAsTsvTemplate(
+    modal.result.unmatched,
+    modal.langCode,
+  );
+  const baseName = modal.fileName.replace(/\.[^.]+$/, "");
+  downloadTSV(tsv, `${baseName}_fehlend.tsv`);
+}
+
+async function confirmLookupImport() {
+  const modal = lookupImportModal.value;
+  if (!modal || applyingLookupImport.value) return;
+
+  const requests: CopyEntryRequest[] = [];
+  for (const m of modal.result.matched) {
+    requests.push({
+      sourceEntry: m.entry,
+      volumeId: m.row.volume,
+      lessonNumber: m.row.lesson,
+      extraTags: m.row.tags,
+      extraNotes: m.row.notes,
+    });
+  }
+  for (const a of modal.result.ambiguous) {
+    const chosen =
+      a.candidates.find((c) => c.id === a.selectedEntryId) ?? a.candidates[0];
+    if (chosen) {
+      requests.push({
+        sourceEntry: chosen,
+        volumeId: a.row.volume,
+        lessonNumber: a.row.lesson,
+        extraTags: a.row.tags,
+        extraNotes: a.row.notes,
+      });
+    }
+  }
+  if (requests.length === 0) return;
+
+  applyingLookupImport.value = true;
+  corporaError.value = "";
+  try {
+    const { added, merged } = await storage.copyEntriesToCorpus(
+      selectedCorpusId.value,
+      requests,
+    );
+    const fileName = modal.fileName;
+    lookupImportModal.value = null;
+    importNotice.value = t("corpora.copiedFromLookupNotice", {
+      added,
+      merged,
+      file: fileName,
+    });
+    volumesList.value = await storage.listVolumes(selectedCorpusId.value);
+    lessonsList.value = await storage.listLessons(selectedCorpusId.value);
+    if (selectedVolumeIds.value.length === 0) {
+      selectedVolumeIds.value = volumesList.value.map((v) => v.id);
+    }
+    await nextTick();
+    await reloadQueue(dueOnly.value);
+    await refreshStats();
+    setTimeout(() => {
+      importNotice.value = "";
+    }, 4500);
+  } catch (err: unknown) {
+    corporaError.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    applyingLookupImport.value = false;
+  }
+}
+
+async function handleCorporaChanged() {
+  corporaList.value = await storage.listCorpora();
 }
 
 function selectAllVolumes() {
@@ -5764,6 +6012,101 @@ async function performDictSearch() {
   font-size: 0.88rem;
   font-weight: 500;
   margin-bottom: 1rem;
+}
+
+.lookup-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.lookup-stat-pill {
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.lookup-stat-pill.matched {
+  border-color: var(--btn-easy);
+  color: var(--btn-easy);
+}
+
+.lookup-stat-pill.ambiguous {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.lookup-stat-pill.unmatched {
+  border-color: var(--btn-again);
+  color: var(--btn-again);
+}
+
+.lookup-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.lookup-section h4 {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.lookup-ambiguous-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.lookup-ambiguous-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+}
+
+.lookup-ambiguous-lemma {
+  font-size: 0.88rem;
+  color: var(--text-primary);
+}
+
+.lookup-ambiguous-lemma small {
+  color: var(--text-muted);
+}
+
+.lookup-ambiguous-select {
+  font-size: 0.84rem;
+}
+
+.lookup-unmatched-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-height: 150px;
+  overflow-y: auto;
+  padding: 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+}
+
+.lookup-unmatched-chip {
+  font-size: 0.78rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-secondary);
 }
 
 /* Modals (Help & Offline/Download) */

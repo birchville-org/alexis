@@ -88,7 +88,7 @@ const {
 } = await loadTsModule("src/i18n/corpusMetadata.ts");
 
 const GERMAN_LEAK_RE =
-  /[ÄÖÜäöüßẞ]|\b(Lehrgang|Lektion|Grundkurs|Aufbaukurs|Vertiefung|Grundstufe|Mittelstufe|Oberstufe|Aufbaustufe|Altgriechisch|Sanskritkurs|Frequenz|Ränge|Kernwortschatz|Aufbauwortschatz|Persönlich)\b/;
+  /[ÄÖÜäöüßẞ]|\b(Lehrgang|Lektion|Grundkurs|Aufbaukurs|Vertiefung|Grundstufe|Mittelstufe|Oberstufe|Aufbaustufe|Altgriechisch|Sanskritkurs|Frequenz|Ränge|Kernwortschatz|Aufbauwortschatz|Gemeinfrei)\b/;
 
 let metadataChecked = 0;
 for (const filename of [

@@ -27,6 +27,16 @@
           v-if="canEditCorpora && !isReviewMode"
           type="button"
           class="btn-copy-tsv"
+          :disabled="copySelectionCount === 0"
+          @click="openCopySelectionModal"
+          :title="t('explorer.copyToCorpusTitle')"
+        >
+          {{ t("explorer.copyToCorpusBtn", { count: copySelectionCount }) }}
+        </button>
+        <button
+          v-if="canEditCorpora && !isReviewMode"
+          type="button"
+          class="btn-copy-tsv"
           @click="openAddEntryModal"
           :title="isHindi ? t('explorer.addWordTitleHindi') : t('explorer.addWordTitleGeneric')"
         >
@@ -277,6 +287,12 @@
         <span v-if="activeFilterCount > 0" class="active-filter-badge">
           {{ t("explorer.activeFiltersBadge", { count: activeFilterCount }) }}
         </span>
+        <span v-if="canEditCorpora && !isReviewMode && selectedRowIds.length > 0" class="active-filter-badge">
+          · {{ t("explorer.selectedCountBadge", { count: selectedRowIds.length }) }}
+          <button type="button" class="btn-text-link" @click="selectedRowIds = []">
+            ({{ t("explorer.clearSelection") }})
+          </button>
+        </span>
       </div>
 
       <div class="meta-actions" v-if="activeFilterCount > 0">
@@ -321,6 +337,15 @@
         <table class="scholarly-table">
           <thead>
             <tr>
+              <th v-if="canEditCorpora && !isReviewMode" class="col-select">
+                <input
+                  type="checkbox"
+                  :checked="allVisibleSelected"
+                  :aria-label="t('explorer.selectAllTitle')"
+                  :title="t('explorer.selectAllTitle')"
+                  @change="toggleSelectAllVisible"
+                />
+              </th>
               <th class="col-num">{{ t("explorer.colNum") }}</th>
               <th class="col-native">{{ isGreek ? t("explorer.colNativeGreek") : t("explorer.colNativeDeva") }}</th>
               <th class="col-translit">{{ isGreek ? t("explorer.colTranslitGreek") : t("explorer.colTranslitDeva") }}</th>
@@ -339,6 +364,14 @@
               :class="{ 'row-active': selectedEntry?.entry_id === item.entry_id }"
               @click="toggleEntryDetail(item)"
             >
+              <td v-if="canEditCorpora && !isReviewMode" class="col-select" @click.stop>
+                <input
+                  type="checkbox"
+                  :checked="selectedRowSet.has(item.entry_id)"
+                  :aria-label="t('explorer.selectRowAria')"
+                  @change="toggleRowSelection(item.entry_id)"
+                />
+              </td>
               <td class="col-num">{{ idx + 1 }}</td>
               <td :class="['col-native', langProfile.scriptClass]">
                 <div class="native-lemma-row">
@@ -417,13 +450,26 @@
                 <span v-if="isDue(item)" class="due-dot" :title="t('explorer.dueDotTitle')">●</span>
               </td>
               <td class="col-actions" @click.stop>
-                <button
-                  class="btn-inspect"
-                  @click="toggleEntryDetail(item)"
-                  :title="t('explorer.inspectTitle')"
-                >
-                  {{ selectedEntry?.entry_id === item.entry_id ? '▲' : 'ℹ︎' }}
-                </button>
+                <div class="row-actions-group">
+                  <button
+                    v-if="canEditCorpora && !isReviewMode"
+                    type="button"
+                    class="btn-inspect"
+                    @click="openCopyToCorpusModal([item])"
+                    :title="t('explorer.copySingleIconTitle')"
+                    :aria-label="t('explorer.copySingleIconTitle')"
+                  >
+                    +
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-inspect"
+                    @click="toggleEntryDetail(item)"
+                    :title="t('explorer.inspectTitle')"
+                  >
+                    {{ selectedEntry?.entry_id === item.entry_id ? '▲' : 'ℹ︎' }}
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -485,14 +531,24 @@
               <div class="modal-meanings-head">
                 <h4>{{ t("entryEdit.meaningsHeader") }}</h4>
                 <span v-if="entryEditSaved" class="note-saved-badge">✓ {{ t("common.saved") }}</span>
-                <button
-                  v-if="canEditCorpora && !editingEntry"
-                  type="button"
-                  class="btn-outline-sm btn-no-mt"
-                  @click="startEntryEdit"
-                >
-                  {{ t("entryEdit.editBtn") }}
-                </button>
+                <div class="modal-meanings-btns">
+                  <button
+                    v-if="canEditCorpora && !isReviewMode && !editingEntry"
+                    type="button"
+                    class="btn-outline-sm btn-no-mt"
+                    @click="openCopyToCorpusModal([selectedEntry])"
+                  >
+                    📂 {{ t("explorer.copySingleBtn") }}
+                  </button>
+                  <button
+                    v-if="canEditCorpora && !editingEntry"
+                    type="button"
+                    class="btn-outline-sm btn-no-mt"
+                    @click="startEntryEdit"
+                  >
+                    {{ t("entryEdit.editBtn") }}
+                  </button>
+                </div>
               </div>
 
               <template v-if="canEditCorpora && editingEntry">
@@ -1250,6 +1306,141 @@
         </div>
       </div>
     </div>
+
+    <!-- Copy to Custom Corpus Modal -->
+    <div v-if="showCopyModal" class="detail-modal-backdrop" @click="showCopyModal = false">
+      <div class="detail-modal-card copy-corpus-modal" @click.stop>
+        <div class="modal-header">
+          <h3>{{ t("copyModal.title") }}</h3>
+          <button type="button" class="modal-close-btn" @click="showCopyModal = false" :title="t('common.close')">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <p class="copy-modal-summary">
+            {{ t("copyModal.summary", { count: copySourceItems.length, source: corpusTitle }) }}
+          </p>
+
+          <div v-if="copyModalError" class="add-error-banner">
+            ⚠ {{ copyModalError }}
+          </div>
+
+          <div class="entry-edit-form add-entry-form">
+            <div class="entry-edit-field">
+              <span>{{ t("copyModal.targetCorpusLabel", { lang: langProfile.label }) }}</span>
+              <div class="copy-target-row">
+                <select
+                  v-if="sameLangCustomCorpora.length > 0"
+                  v-model="copyTargetCorpusId"
+                  class="entry-edit-input"
+                >
+                  <option
+                    v-for="corp in sameLangCustomCorpora"
+                    :key="corp.id"
+                    :value="corp.id"
+                  >
+                    {{ corp.title }}
+                  </option>
+                </select>
+                <button
+                  type="button"
+                  class="btn-outline-sm btn-no-mt"
+                  @click="showInlineNewCorpus = !showInlineNewCorpus"
+                >
+                  {{ t("copyModal.createCorpusToggle") }}
+                </button>
+              </div>
+              <p v-if="sameLangCustomCorpora.length === 0 && !showInlineNewCorpus" class="mcgregor-muted">
+                {{ t("copyModal.noCustomCorpusHint") }}
+              </p>
+            </div>
+
+            <div v-if="showInlineNewCorpus" class="copy-inline-create">
+              <input
+                v-model="copyNewCorpusTitle"
+                type="text"
+                class="entry-edit-input"
+                :placeholder="t('copyModal.newCorpusTitlePlaceholder')"
+                @keyup.enter="createInlineCorpus"
+              />
+              <button
+                type="button"
+                class="btn-primary-sm"
+                :disabled="creatingInlineCorpus || !copyNewCorpusTitle.trim()"
+                @click="createInlineCorpus"
+              >
+                {{ t("copyModal.createCorpusConfirm") }}
+              </button>
+            </div>
+
+            <div class="entry-edit-grid">
+              <label class="entry-edit-field">
+                <span>{{ t("copyModal.volumeLabel") }}</span>
+                <input
+                  v-model="copyVolumeId"
+                  type="text"
+                  list="copy-target-volume-list"
+                  class="entry-edit-input"
+                />
+                <datalist id="copy-target-volume-list">
+                  <option
+                    v-for="v in copyTargetVolumes"
+                    :key="v.id"
+                    :value="v.id"
+                  >
+                    {{ localizeVolumeTitle(v, locale) }}
+                  </option>
+                </datalist>
+              </label>
+              <label class="entry-edit-field">
+                <span>{{ t("copyModal.lessonLabel") }}</span>
+                <input
+                  v-model.number="copyLessonNumber"
+                  type="number"
+                  min="1"
+                  step="1"
+                  class="entry-edit-input"
+                />
+              </label>
+            </div>
+
+            <div class="entry-edit-grid">
+              <label class="entry-edit-field">
+                <span>{{ t("copyModal.tagsLabel") }}</span>
+                <input
+                  v-model="copyExtraTags"
+                  type="text"
+                  class="entry-edit-input"
+                  :placeholder="t('copyModal.tagsPlaceholder')"
+                />
+              </label>
+              <label class="entry-edit-field">
+                <span>{{ t("copyModal.notesLabel") }}</span>
+                <input
+                  v-model="copyExtraNotes"
+                  type="text"
+                  class="entry-edit-input"
+                  :placeholder="t('copyModal.notesPlaceholder')"
+                />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn-primary"
+            :disabled="copyingEntries || !copyTargetCorpusId"
+            @click="submitCopyToCorpus"
+          >
+            {{ copyingEntries ? t("copyModal.saving") : t("copyModal.submitBtn", { count: copySourceItems.length }) }}
+          </button>
+          <button type="button" class="btn-outline" @click="showCopyModal = false">
+            {{ t("common.cancel") }}
+          </button>
+        </div>
+      </div>
+    </div>
   </section>
 </template>
 
@@ -1294,6 +1485,7 @@ import {
   formatCombinedNotes,
   formatStandardTsvRow,
   formatTsvCell,
+  isCanonicalCorpus,
   sanitizeTsvField,
   snapshotsEqual,
   storage,
@@ -1307,7 +1499,12 @@ import {
   normalizeHindiDevanagariFromRoman,
   toggleTransliteration,
 } from "../services/transliteration";
-import type { LessonData, StudyCardItem, VolumeData } from "../types";
+import type {
+  CorpusMeta,
+  LessonData,
+  StudyCardItem,
+  VolumeData,
+} from "../types";
 import InterlinearText from "./InterlinearText.vue";
 
 const { locale, t } = useI18n();
@@ -1318,6 +1515,7 @@ const props = defineProps<{
   langCode: string;
   canEditCorpora?: boolean;
   isReviewMode?: boolean;
+  availableCorpora?: CorpusMeta[];
   volumesList: VolumeData[];
   lessonsList: LessonData[];
   selectedVolumeIds: string[];
@@ -1348,6 +1546,7 @@ const emit = defineEmits<{
   (e: "practice-selection", items: StudyCardItem[]): void;
   (e: "switch-tab", tab: string): void;
   (e: "entries-updated"): void;
+  (e: "corpora-updated"): void;
   (e: "open-install-info"): void;
 }>();
 
@@ -2742,6 +2941,205 @@ async function copyAsTSV() {
     console.warn("Clipboard write failed:", err);
   }
 }
+
+// Row selection & Copy to Custom Corpus (Option A complement)
+const selectedRowIds = ref<string[]>([]);
+const selectedRowSet = computed(() => new Set(selectedRowIds.value));
+const allVisibleSelected = computed(
+  () =>
+    filteredEntries.value.length > 0 &&
+    filteredEntries.value.every((item) =>
+      selectedRowSet.value.has(item.entry_id),
+    ),
+);
+const copySelectionCount = computed(() =>
+  selectedRowIds.value.length > 0
+    ? selectedRowIds.value.length
+    : filteredEntries.value.length,
+);
+
+function toggleRowSelection(entryId: string) {
+  if (selectedRowSet.value.has(entryId)) {
+    selectedRowIds.value = selectedRowIds.value.filter((id) => id !== entryId);
+  } else {
+    selectedRowIds.value = [...selectedRowIds.value, entryId];
+  }
+}
+
+function toggleSelectAllVisible() {
+  const visibleIds = filteredEntries.value.map((e) => e.entry_id);
+  const visibleSet = new Set(visibleIds);
+  if (allVisibleSelected.value) {
+    selectedRowIds.value = selectedRowIds.value.filter(
+      (id) => !visibleSet.has(id),
+    );
+  } else {
+    const merged = new Set([...selectedRowIds.value, ...visibleIds]);
+    selectedRowIds.value = Array.from(merged);
+  }
+}
+
+watch(
+  () => props.corpusId,
+  () => {
+    selectedRowIds.value = [];
+  },
+);
+
+const showCopyModal = ref(false);
+const copySourceItems = ref<StudyCardItem[]>([]);
+const copyTargetCorpusId = ref("");
+const copyTargetVolumes = ref<VolumeData[]>([]);
+const copyVolumeId = ref("v1");
+const copyLessonNumber = ref<number>(1);
+const copyExtraTags = ref("");
+const copyExtraNotes = ref("");
+const copyModalError = ref("");
+const copyingEntries = ref(false);
+const showInlineNewCorpus = ref(false);
+const copyNewCorpusTitle = ref("");
+const creatingInlineCorpus = ref(false);
+const localCreatedCorpora = ref<CorpusMeta[]>([]);
+
+const sameLangCustomCorpora = computed(() => {
+  const lang = props.langCode.toLowerCase().trim();
+  const byId = new Map<string, CorpusMeta>();
+  for (const corp of [
+    ...(props.availableCorpora ?? []),
+    ...localCreatedCorpora.value,
+  ]) {
+    if (
+      !isCanonicalCorpus(corp.id) &&
+      corp.lang_code.toLowerCase().trim() === lang
+    ) {
+      byId.set(corp.id, corp);
+    }
+  }
+  return Array.from(byId.values());
+});
+
+watch(copyTargetCorpusId, async (newId) => {
+  if (!newId) {
+    copyTargetVolumes.value = [];
+    copyVolumeId.value = "v1";
+    return;
+  }
+  const vols = await storage.listVolumes(newId);
+  copyTargetVolumes.value = vols;
+  copyVolumeId.value = vols[0]?.id || "v1";
+});
+
+async function openCopyToCorpusModal(items: StudyCardItem[]) {
+  if (items.length === 0) return;
+  copySourceItems.value = items;
+  copyModalError.value = "";
+  copyLessonNumber.value = 1;
+  copyExtraTags.value = "";
+  copyExtraNotes.value = "";
+  copyNewCorpusTitle.value = "";
+
+  const available = sameLangCustomCorpora.value;
+  if (available.length > 0) {
+    const preferred =
+      available.find((c) => c.id !== props.corpusId) ?? available[0];
+    copyTargetCorpusId.value = preferred.id;
+    showInlineNewCorpus.value = false;
+    const vols = await storage.listVolumes(preferred.id);
+    copyTargetVolumes.value = vols;
+    copyVolumeId.value = vols[0]?.id || "v1";
+  } else {
+    copyTargetCorpusId.value = "";
+    copyTargetVolumes.value = [];
+    copyVolumeId.value = "v1";
+    showInlineNewCorpus.value = true;
+  }
+  showCopyModal.value = true;
+}
+
+function openCopySelectionModal() {
+  const items =
+    selectedRowIds.value.length > 0
+      ? allEntries.value.filter((e) => selectedRowSet.value.has(e.entry_id))
+      : filteredEntries.value;
+  void openCopyToCorpusModal(items);
+}
+
+async function createInlineCorpus() {
+  const title = copyNewCorpusTitle.value.trim();
+  if (!title || creatingInlineCorpus.value) return;
+  creatingInlineCorpus.value = true;
+  copyModalError.value = "";
+  try {
+    const created = await storage.createCorpus({
+      title,
+      lang_code: props.langCode,
+      initial_volume_title: locale.value === "en" ? "Volume 1" : "Band 1",
+    });
+    localCreatedCorpora.value = [...localCreatedCorpora.value, created];
+    copyTargetCorpusId.value = created.id;
+    copyNewCorpusTitle.value = "";
+    showInlineNewCorpus.value = false;
+    emit("corpora-updated");
+  } catch (err: unknown) {
+    copyModalError.value =
+      err instanceof Error ? err.message : t("createCorpus.createFailed");
+  } finally {
+    creatingInlineCorpus.value = false;
+  }
+}
+
+async function submitCopyToCorpus() {
+  if (copyingEntries.value) return;
+  copyModalError.value = "";
+  const targetId = copyTargetCorpusId.value.trim();
+  if (!targetId) {
+    copyModalError.value = t("copyModal.missingCorpusError");
+    return;
+  }
+
+  const vol = copyVolumeId.value.trim() || "v1";
+  const les = Math.max(1, Math.trunc(copyLessonNumber.value) || 1);
+  const extraTags = copyExtraTags.value
+    .split(/[;,]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const extraNotes = copyExtraNotes.value.trim();
+
+  copyingEntries.value = true;
+  try {
+    const { added, merged } = await storage.copyEntriesToCorpus(
+      targetId,
+      copySourceItems.value.map((sourceEntry) => ({
+        sourceEntry,
+        volumeId: vol,
+        lessonNumber: les,
+        extraTags,
+        extraNotes,
+      })),
+    );
+    const targetTitle =
+      sameLangCustomCorpora.value.find((c) => c.id === targetId)?.title ||
+      targetId;
+    selectedRowIds.value = [];
+    showCopyModal.value = false;
+    explorerSavedNotice.value = t("copyModal.copiedNotice", {
+      added,
+      merged,
+      target: targetTitle,
+      volume: vol,
+      lesson: les,
+    });
+    emit("corpora-updated");
+    if (targetId === props.corpusId) {
+      await loadEntries();
+      emit("entries-updated");
+    }
+  } catch (err: unknown) {
+    copyModalError.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    copyingEntries.value = false;
+  }
+}
 </script>
 
 <style scoped>
@@ -3048,6 +3446,18 @@ async function copyAsTSV() {
   background-color: rgba(180, 83, 9, 0.08);
 }
 
+.col-select {
+  width: 34px;
+  text-align: center;
+}
+
+.col-select input[type="checkbox"] {
+  cursor: pointer;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent-gold);
+}
+
 .col-num {
   width: 40px;
   color: var(--text-muted);
@@ -3209,6 +3619,55 @@ async function copyAsTSV() {
   color: #dc2626;
   font-size: 0.8rem;
   margin-left: 0.35rem;
+}
+
+.row-actions-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.modal-meanings-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.copy-corpus-modal {
+  max-width: 560px;
+}
+
+.copy-modal-summary {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.copy-target-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.copy-target-row .entry-edit-input {
+  flex: 1 1 240px;
+}
+
+.copy-inline-create {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.55rem 0.65rem;
+  border-radius: 6px;
+  border: 1px dashed var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.copy-inline-create .entry-edit-input {
+  flex: 1;
 }
 
 .btn-inspect {
@@ -4033,7 +4492,19 @@ async function copyAsTSV() {
   }
   .col-translit,
   .col-origin,
-  .col-num {
+  .col-select {
+  width: 34px;
+  text-align: center;
+}
+
+.col-select input[type="checkbox"] {
+  cursor: pointer;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent-gold);
+}
+
+.col-num {
     display: none;
   }
 }

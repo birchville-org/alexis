@@ -18,13 +18,12 @@ const CORPUS_DESCRIPTION_EN: Record<string, string> = {
 };
 
 const CORPUS_LICENSE_EN: Record<string, string> = {
-  "Persönliche Erlaubnis (nicht-kommerziell)":
-    "Personal permission (non-commercial)",
+  "Gemeinfrei (gemäss Autor)": "Public domain (per author)",
 };
 
 const CORPUS_ATTRIBUTION_EN: Record<string, string> = {
   "payer-sanskrit":
-    "Prof. Alois Payer & Simone Dünneisen (payer.de) — used with personal permission exclusively for non-commercial educational use in Alexis.",
+    "Prof. Alois Payer & Simone Dünneisen (payer.de) — designated as public domain by the original author.",
 };
 
 const VOLUME_TITLE_EN: Record<string, string> = {

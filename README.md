@@ -1,8 +1,8 @@
 # Alexis (Ἀλέξις / Lexis)
 
-> Universal vocabulary trainer, corpus reader, and dictionary hub.
+> Vocabulary trainer, corpus reader, and dictionary hub for Hindi, Sanskrit, and Ancient Greek — built on an extensible core.
 
-Alexis is an offline-capable, corpus-driven vocabulary learning platform designed for classical and philological languages (Ancient Greek, Hindi, Sanskrit, etc.). It separates neutral, openly licensed frequency and thematic core corpora (`grc-core`, `hi-core`) plus authorized course materials (`payer-sanskrit`) from external dictionary lookup providers (Wiktionary, Logeion, LSJ, Perseus, Gottwein, DSAL McGregor/Platts, Cologne Monier-Williams & Böhtlingk).
+Alexis is an offline-capable, corpus-driven vocabulary learning platform tailored for **Hindi**, **Sanskrit**, and **Ancient Greek**, with a modular language-profile architecture that is easy to extend to additional languages. It separates neutral, openly licensed frequency and thematic core corpora (`grc-core`, `hi-core`, `payer-sanskrit`) from external dictionary lookup providers (Wiktionary, Logeion, LSJ, Perseus, Gottwein, DSAL McGregor/Platts, Cologne Monier-Williams & Böhtlingk).
 
 ---
 
@@ -10,11 +10,11 @@ Alexis is an offline-capable, corpus-driven vocabulary learning platform designe
 
 1. **Pluggable & Neutral Corpora**
    - Built-in openly licensed core corpora for **Ancient Greek** (`grc_core.json`, 2,500 entries, `CC BY-SA 4.0`) and **Hindi** (`hi_core.json`, 1,276 entries, `CC BY-SA 4.0`), generated reproducibly by `scripts/build_greek_core.py` and `scripts/build_hindi_core.py`.
-   - Includes the authorized **Sanskrit Course by Prof. Alois Payer** (`payer_sanskrit.json`, 880 entries with offline audio clips, non-commercial educational permission).
+   - Includes the **Sanskrit Course by Prof. Alois Payer** (`payer_sanskrit.json`, 880 entries with offline audio clips, designated as public domain / *gemeinfrei* by the original author).
    - Preserves lesson progress, grammatical metadata (part of speech, root, gender), and bilingual `de`/`en` definitions with automatic language fallback.
 
 2. **Private Textbook & Custom Corpus Workflow (Local-First)**
-   - Users can map any personal course or textbook strictly on their own device without publishing copyrighted textbook data: create a private corpus via **➕ New Corpus / Textbook** (e.g. *“My Textbook — Volume 1, Lesson 1”*), export/adapt open core TSV slices with custom volumes, lessons, tags, or notes via scripts or spreadsheets, and import via **📥 Import TSV** (or **➕ Add Word**).
+   - Users can map any personal course or textbook strictly on their own device without publishing copyrighted textbook data: create a private corpus via **➕ New Corpus / Textbook** (e.g. *“My Textbook — Volume 1, Lesson 1”*), select entries directly in **Vocabulary Explorer** (**Copy to Corpus**), import minimal 3-column lookup TSVs (`volume`, `lesson`, `lemma` — matched offline against the language's open core corpus), or import full 10-column TSV lists via **📥 Import TSV** (or **➕ Add Word**).
    - All custom corpora stay locally in `IndexedDB` (PWA) or `SQLite` (Desktop App) and are included in `alexis-backup-v2` JSON backups.
 
 2. **Authoritative Dictionary Hub (Dictionary Providers)**
@@ -56,7 +56,7 @@ Alexis is an offline-capable, corpus-driven vocabulary learning platform designe
 See [docs/BENUTZERHANDBUCH.md](docs/BENUTZERHANDBUCH.md) for the complete user manual, data sovereignty architecture, and TSV specifications.
 See [docs/REDAKTIONSWORKFLOW.md](docs/REDAKTIONSWORKFLOW.md) and [docs/CHEATSHEET_REDAKTION.md](docs/CHEATSHEET_REDAKTION.md) for the editorial validation and import pipeline.
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for technical specifications and schema definitions.
-For our UX concept, Anki comparison, and phased milestones, see [docs/ROADMAP.md](docs/ROADMAP.md).
+For our UX concept and phased milestones, see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ---
 
@@ -73,8 +73,11 @@ npm install
 # Run development server
 npm run dev
 
-# Run IAST & Hindi morphology regression tests
-npm run test:iast
+# Run regression tests (IAST, Greek, i18n, dictionary links, lookup/filter)
+npm run test:iast && npm run test:greek && npm run test:i18n && npm run test:dict && npm run test:lookup
+
+# Optional: bundle only selected languages at build time
+VITE_ALEXIS_LANGS=grc,hi npm run build
 ```
 
 ---
@@ -110,4 +113,4 @@ alexis/
 Alexis uses a **per-corpus licensing model** separating code from linguistic datasets (see [LICENSE](LICENSE) for full terms):
 - **Software & Source Code**: [MIT License](LICENSE) (c) 2026 Marco Demarmels.
 - **Open Core Corpora** (`data/corpora/grc_core.json`, `data/corpora/hi_core.json`): [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/) (DCC Greek Core `CC BY-SA 3.0`, Nabu/GLAUx `CC BY-SA 4.0`, Leipzig Corpora Collection `CC BY 4.0`, Wiktionary/Kaikki.org `CC BY-SA 4.0`).
-- **Payer Sanskrit Corpus** (`data/corpora/payer_sanskrit.json`): **Excluded from CC BY / CC BY-SA** — used with personal permission from Prof. Alois Payer exclusively for non-commercial educational use in Alexis (glossary compiled by Simone Dünneisen, `payer.de`).
+- **Payer Sanskrit Corpus** (`data/corpora/payer_sanskrit.json`): Designated as public domain (*"gemeinfrei"*) by the original author **Prof. Alois Payer** (`payer.de`; glossary compiled by Simone Dünneisen); pre-rendered `public/audio/sa/*.m4a` clips synthesized via `ai4bharat/indic-parler-tts` (Apache-2.0).

@@ -10,8 +10,17 @@ import type {
   VolumeData,
 } from "../types";
 
-import { getLanguageProfile } from "../config/languages";
+import {
+  getEnabledLanguageCodes,
+  getLanguageProfile,
+} from "../config/languages";
 import { getUiLocale } from "../i18n";
+import {
+  LOOKUP_TSV_TEMPLATE_HEADER,
+  formatTsvCell,
+  sanitizeTsvField,
+  unescapeTsvCell,
+} from "./corpusLookup";
 import {
   type CustomDictionaryLinksMap,
   exportCustomDictionaryLinks,
@@ -55,6 +64,23 @@ export interface NewEntryInput {
   meaning_de: string;
   notes?: string;
   tags?: string[];
+}
+
+export interface CopyEntrySource {
+  lemma_native: string;
+  lemma_translit: string;
+  pos?: string | null;
+  gender?: string | null;
+  definitions: EntryDefinition[];
+  tags?: string[];
+}
+
+export interface CopyEntryRequest {
+  sourceEntry: CopyEntrySource;
+  volumeId: string;
+  lessonNumber: number;
+  extraTags?: string[];
+  extraNotes?: string;
 }
 
 export interface EntrySnapshot {
@@ -172,6 +198,22 @@ const CANONICAL_CORPUS_LOADERS: Record<string, () => Promise<CorpusBundle>> = {
       .default as unknown as CorpusBundle,
 };
 
+export const CANONICAL_CORPUS_LANG: Record<string, string> = {
+  "hi-core": "hi",
+  "payer-sanskrit": "sa",
+  "grc-core": "grc",
+};
+
+export function getCanonicalCorpusIdForLang(
+  langCode: string,
+): string | undefined {
+  const key = langCode.toLowerCase().trim();
+  const match = Object.entries(CANONICAL_CORPUS_LANG).find(
+    ([, lang]) => lang === key,
+  );
+  return match?.[0];
+}
+
 const CANONICAL_CORPUS_IDS = new Set(Object.keys(CANONICAL_CORPUS_LOADERS));
 const canonicalBundleCache = new Map<string, Promise<CorpusBundle>>();
 
@@ -192,9 +234,12 @@ export function loadCanonicalBundle(
 }
 
 export async function loadCanonicalBundles(): Promise<CorpusBundle[]> {
-  const loaded = await Promise.all(
-    Object.keys(CANONICAL_CORPUS_LOADERS).map((id) => loadCanonicalBundle(id)),
-  );
+  const enabled = new Set(getEnabledLanguageCodes());
+  const ids = Object.keys(CANONICAL_CORPUS_LOADERS).filter((id) => {
+    const lang = CANONICAL_CORPUS_LANG[id];
+    return !lang || enabled.has(lang);
+  });
+  const loaded = await Promise.all(ids.map((id) => loadCanonicalBundle(id)));
   return loaded.filter((b): b is CorpusBundle => Boolean(b));
 }
 
@@ -1480,6 +1525,303 @@ class StorageService {
     return newEntry;
   }
 
+  private mergeIntoExistingEntry(
+    existing: CorpusBundle["entries"][number],
+    incomingDefs: EntryDefinition[],
+    incomingTags: string[],
+    pos: string,
+    gender: string,
+    extraNotes: string,
+  ): boolean {
+    let changed = false;
+    const cleanNotes = extraNotes.trim();
+    let attachedNotes =
+      !cleanNotes ||
+      existing.definitions.some((d) => d.notes?.trim() === cleanNotes);
+
+    for (const rawDef of incomingDefs) {
+      const lang = (rawDef.lang || "de").toLowerCase().trim() || "de";
+      const meaning = rawDef.meaning.trim();
+      if (!meaning) continue;
+      const defNote = rawDef.notes?.trim() || "";
+      const matchingDef = existing.definitions.find(
+        (d) =>
+          (d.lang || "de").toLowerCase().trim() === lang &&
+          d.meaning.trim() === meaning,
+      );
+      if (!matchingDef) {
+        const noteToUse =
+          defNote || (cleanNotes && !attachedNotes ? cleanNotes : "");
+        if (noteToUse === cleanNotes && cleanNotes) {
+          attachedNotes = true;
+        }
+        existing.definitions.push({
+          lang,
+          meaning,
+          ...(noteToUse ? { notes: noteToUse } : {}),
+        });
+        changed = true;
+      } else if (!matchingDef.notes) {
+        const noteToUse =
+          defNote || (cleanNotes && !attachedNotes ? cleanNotes : "");
+        if (noteToUse) {
+          matchingDef.notes = noteToUse;
+          if (noteToUse === cleanNotes) attachedNotes = true;
+          changed = true;
+        }
+      }
+    }
+
+    if (cleanNotes && !attachedNotes && existing.definitions.length > 0) {
+      const first = existing.definitions[0];
+      first.notes = first.notes ? `${first.notes} · ${cleanNotes}` : cleanNotes;
+      changed = true;
+    }
+
+    for (const tag of incomingTags) {
+      if (tag && !existing.tags?.includes(tag)) {
+        existing.tags = existing.tags || [];
+        existing.tags.push(tag);
+        changed = true;
+      }
+    }
+    if (!existing.pos && pos) {
+      existing.pos = pos;
+      changed = true;
+    }
+    if (!existing.gender && gender && gender !== "-") {
+      existing.gender = gender;
+      changed = true;
+    }
+    return changed;
+  }
+
+  private toEntryPatch(entry: CorpusBundle["entries"][number]): EntryPatch {
+    return {
+      id: entry.id,
+      lemma_native: entry.lemma_native,
+      lemma_translit: entry.lemma_translit,
+      pos: entry.pos ?? null,
+      gender: entry.gender ?? null,
+      definitions: entry.definitions.map((d) => ({ ...d })),
+      tags: [...(entry.tags ?? [])],
+    };
+  }
+
+  private async persistBundleMutation(
+    isTauri: boolean,
+    targetCorpusId: string,
+    bundle: CorpusBundle,
+    bundleIdx: number,
+    bundleSnapshot: CorpusBundle | undefined,
+    deltaVolumesMap: Map<string, VolumeData>,
+    deltaLessonsMap: Map<string, LessonData>,
+    deltaEntriesMap: Map<string, CorpusBundle["entries"][number]>,
+    mergedExistingMap: Map<string, EntryPatch>,
+  ): Promise<void> {
+    try {
+      if (isTauri) {
+        if (
+          deltaVolumesMap.size > 0 ||
+          deltaLessonsMap.size > 0 ||
+          deltaEntriesMap.size > 0
+        ) {
+          const { invoke } = await import("@tauri-apps/api/core");
+          const deltaBundle: CorpusBundle = {
+            corpus: bundle.corpus,
+            volumes: Array.from(deltaVolumesMap.values()),
+            lessons: Array.from(deltaLessonsMap.values()),
+            entries: Array.from(deltaEntriesMap.values()),
+          };
+          await invoke("import_corpus_bundle", { bundle: deltaBundle });
+        }
+      } else {
+        const syncedToDisk = await this.syncDevCorpusToDisk({
+          action: "save_bundle",
+          corpusId: targetCorpusId,
+          bundle,
+        });
+        if (syncedToDisk) {
+          await this.clearPersistedCorpusBundle(targetCorpusId);
+          if (mergedExistingMap.size > 0) {
+            await this.clearEntryOverrides(
+              Array.from(mergedExistingMap.keys()),
+            );
+          }
+        } else {
+          await this.persistCorpusBundle(targetCorpusId, bundle);
+          if (mergedExistingMap.size > 0) {
+            await this.persistEntryOverrides(
+              Array.from(mergedExistingMap.values()),
+            );
+          }
+        }
+      }
+    } catch (err) {
+      if (bundleSnapshot && bundleIdx >= 0) {
+        this.memoryBundles[bundleIdx] = bundleSnapshot;
+      }
+      throw err;
+    }
+  }
+
+  async copyEntriesToCorpus(
+    targetCorpusId: string,
+    items: CopyEntryRequest[],
+  ): Promise<{ added: number; merged: number }> {
+    if (items.length === 0) return { added: 0, merged: 0 };
+    await this.ensureInitialized();
+
+    const isTauri = isTauriEnvironment();
+    let bundleIdx = -1;
+    let bundle: CorpusBundle | undefined;
+    let bundleSnapshot: CorpusBundle | undefined;
+    if (isTauri) {
+      bundle = await this.ensureTauriCorpusBundle(targetCorpusId);
+    } else {
+      bundleIdx = this.memoryBundles.findIndex(
+        (b) => b.corpus.id === targetCorpusId,
+      );
+      bundle = bundleIdx >= 0 ? this.memoryBundles[bundleIdx] : undefined;
+      bundleSnapshot = bundle ? cloneBundle(bundle) : undefined;
+    }
+    if (!bundle) {
+      throw new Error(
+        msg(
+          `Zielkorpus „${targetCorpusId}“ nicht gefunden.`,
+          `Target corpus “${targetCorpusId}” not found.`,
+        ),
+      );
+    }
+
+    const defaultVolId = bundle.volumes[0]?.id || "v1";
+    const mergedExistingMap = new Map<string, EntryPatch>();
+    const deltaVolumesMap = new Map<string, VolumeData>();
+    const deltaLessonsMap = new Map<string, LessonData>();
+    const deltaEntriesMap = new Map<string, CorpusBundle["entries"][number]>();
+    const isDevGitSync = this.isDevGitSyncEnabled();
+    const usedIds = new Set(bundle.entries.map((e) => e.id));
+    const lessonCounts = new Map<string, number>();
+    for (const e of bundle.entries) {
+      if (e.lesson_id) {
+        lessonCounts.set(e.lesson_id, (lessonCounts.get(e.lesson_id) ?? 0) + 1);
+      }
+    }
+
+    let added = 0;
+    let merged = 0;
+
+    for (const req of items) {
+      const cleanNat = req.sourceEntry.lemma_native.trim();
+      if (!cleanNat) continue;
+      const cleanTrn = req.sourceEntry.lemma_translit.trim();
+      const pos = req.sourceEntry.pos?.trim() || "";
+      const posNorm = pos.toLowerCase();
+      const gen = req.sourceEntry.gender?.trim() || "";
+      const cleanNotes = req.extraNotes?.trim() || "";
+      const vol = req.volumeId.trim() || defaultVolId;
+      const lesNum = Math.max(1, Math.trunc(req.lessonNumber) || 1);
+
+      const {
+        volume: targetVol,
+        lesson: targetLesson,
+        lessonId,
+        createdVolume,
+        createdLesson,
+      } = this.ensureVolumeAndLesson(bundle, vol, lesNum);
+      if (createdVolume) {
+        deltaVolumesMap.set(targetVol.id, targetVol);
+      }
+      if (createdLesson) {
+        deltaLessonsMap.set(targetLesson.id, targetLesson);
+      }
+
+      const incomingTags = Array.from(
+        new Set(
+          [...(req.sourceEntry.tags ?? []), ...(req.extraTags ?? [])]
+            .map((t) => t.trim())
+            .filter(Boolean),
+        ),
+      );
+      const clonedDefs: EntryDefinition[] = req.sourceEntry.definitions.map(
+        (d) => ({
+          lang: (d.lang || "de").toLowerCase().trim() || "de",
+          meaning: d.meaning,
+          ...(d.notes ? { notes: d.notes } : {}),
+        }),
+      );
+
+      const existing = bundle.entries.find((e) => {
+        if (e.lemma_native.trim() !== cleanNat || e.volume_id !== targetVol.id)
+          return false;
+        const ePos = (e.pos ?? "").trim().toLowerCase();
+        return !ePos || !posNorm || ePos === posNorm;
+      });
+
+      if (existing) {
+        if (
+          this.mergeIntoExistingEntry(
+            existing,
+            clonedDefs,
+            incomingTags,
+            pos,
+            gen,
+            cleanNotes,
+          )
+        ) {
+          deltaEntriesMap.set(existing.id, existing);
+          mergedExistingMap.set(existing.id, this.toEntryPatch(existing));
+          merged++;
+        }
+      } else {
+        if (cleanNotes && clonedDefs.length > 0) {
+          const existingNote = clonedDefs[0].notes?.trim() || "";
+          if (!existingNote) {
+            clonedDefs[0].notes = cleanNotes;
+          } else if (existingNote !== cleanNotes) {
+            clonedDefs[0].notes = `${existingNote} · ${cleanNotes}`;
+          }
+        }
+        const id = this.buildNextEntryId(
+          bundle,
+          lessonId,
+          isDevGitSync,
+          usedIds,
+          lessonCounts,
+        );
+        const createdEntry: CorpusBundle["entries"][number] = {
+          id,
+          corpus_id: targetCorpusId,
+          volume_id: targetVol.id,
+          lesson_id: lessonId,
+          lemma_native: cleanNat,
+          lemma_translit: cleanTrn,
+          pos: pos || undefined,
+          gender: gen && gen !== "-" ? gen : undefined,
+          definitions: clonedDefs,
+          tags: incomingTags,
+        };
+        bundle.entries.push(createdEntry);
+        deltaEntriesMap.set(createdEntry.id, createdEntry);
+        added++;
+      }
+    }
+
+    await this.persistBundleMutation(
+      isTauri,
+      targetCorpusId,
+      bundle,
+      bundleIdx,
+      bundleSnapshot,
+      deltaVolumesMap,
+      deltaLessonsMap,
+      deltaEntriesMap,
+      mergedExistingMap,
+    );
+
+    return { added, merged };
+  }
+
   async importTSV(
     tsvContent: string,
     targetCorpusId = "hi-core",
@@ -1599,58 +1941,22 @@ class StorageService {
       );
 
       if (existing) {
-        let changed = false;
-        // Merge definitions per language without duplicates (and backfill notes once)
-        let attachedNotes =
-          !cleanNotes ||
-          existing.definitions.some((d) => d.notes?.trim() === cleanNotes);
-        for (const def of parsedDefs) {
-          const matchingDef = existing.definitions.find(
-            (d) =>
-              (d.lang || "de").toLowerCase().trim() === def.lang &&
-              d.meaning.trim() === def.meaning,
-          );
-          if (!matchingDef) {
-            existing.definitions.push({
-              lang: def.lang,
-              meaning: def.meaning,
-              ...(cleanNotes && !attachedNotes ? { notes: cleanNotes } : {}),
-            });
-            attachedNotes = true;
-            changed = true;
-          } else if (cleanNotes && !matchingDef.notes && !attachedNotes) {
-            matchingDef.notes = cleanNotes;
-            attachedNotes = true;
-            changed = true;
-          }
-        }
-        // Merge tags
-        for (const t of cleanTags) {
-          if (!existing.tags?.includes(t)) {
-            existing.tags = existing.tags || [];
-            existing.tags.push(t);
-            changed = true;
-          }
-        }
-        if (!existing.pos && pos) {
-          existing.pos = pos;
-          changed = true;
-        }
-        if (!existing.gender && gen && gen !== "-") {
-          existing.gender = gen;
-          changed = true;
-        }
-        if (changed) {
+        const incomingDefs: EntryDefinition[] = parsedDefs.map((def) => ({
+          lang: def.lang,
+          meaning: def.meaning,
+        }));
+        if (
+          this.mergeIntoExistingEntry(
+            existing,
+            incomingDefs,
+            cleanTags,
+            pos,
+            gen,
+            cleanNotes,
+          )
+        ) {
           deltaEntriesMap.set(existing.id, existing);
-          mergedExistingMap.set(existing.id, {
-            id: existing.id,
-            lemma_native: existing.lemma_native,
-            lemma_translit: existing.lemma_translit,
-            pos: existing.pos ?? null,
-            gender: existing.gender ?? null,
-            definitions: existing.definitions.map((d) => ({ ...d })),
-            tags: [...(existing.tags ?? [])],
-          });
+          mergedExistingMap.set(existing.id, this.toEntryPatch(existing));
           count++;
         }
       } else {
@@ -1683,50 +1989,17 @@ class StorageService {
       }
     }
 
-    try {
-      if (isTauriEnvironment()) {
-        if (
-          deltaVolumesMap.size > 0 ||
-          deltaLessonsMap.size > 0 ||
-          deltaEntriesMap.size > 0
-        ) {
-          const { invoke } = await import("@tauri-apps/api/core");
-          const deltaBundle: CorpusBundle = {
-            corpus: bundle.corpus,
-            volumes: Array.from(deltaVolumesMap.values()),
-            lessons: Array.from(deltaLessonsMap.values()),
-            entries: Array.from(deltaEntriesMap.values()),
-          };
-          await invoke("import_corpus_bundle", { bundle: deltaBundle });
-        }
-      } else {
-        const syncedToDisk = await this.syncDevCorpusToDisk({
-          action: "save_bundle",
-          corpusId: targetCorpusId,
-          bundle,
-        });
-        if (syncedToDisk) {
-          await this.clearPersistedCorpusBundle(targetCorpusId);
-          if (mergedExistingMap.size > 0) {
-            await this.clearEntryOverrides(
-              Array.from(mergedExistingMap.keys()),
-            );
-          }
-        } else {
-          await this.persistCorpusBundle(targetCorpusId, bundle);
-          if (mergedExistingMap.size > 0) {
-            await this.persistEntryOverrides(
-              Array.from(mergedExistingMap.values()),
-            );
-          }
-        }
-      }
-    } catch (err) {
-      if (bundleSnapshot && bundleIdx >= 0) {
-        this.memoryBundles[bundleIdx] = bundleSnapshot;
-      }
-      throw err;
-    }
+    await this.persistBundleMutation(
+      isTauri,
+      targetCorpusId,
+      bundle,
+      bundleIdx,
+      bundleSnapshot,
+      deltaVolumesMap,
+      deltaLessonsMap,
+      deltaEntriesMap,
+      mergedExistingMap,
+    );
     return count;
   }
 
@@ -2444,8 +2717,9 @@ class StorageService {
   }
 }
 
-export const TSV_EXPORT_HEADER =
-  "volume\tlesson\tnative\ttransliteration\tpos\tgender\tmeaning_de\tmeaning_en\ttags\tnotes";
+export const TSV_EXPORT_HEADER = LOOKUP_TSV_TEMPLATE_HEADER;
+
+export { formatTsvCell, sanitizeTsvField, unescapeTsvCell };
 
 export function formatDefinitionsForTsvLang(
   definitions: EntryDefinition[],
@@ -2512,25 +2786,6 @@ export function formatCombinedNotes(
     parts.push(cleanUser);
   }
   return parts.join(" · ");
-}
-
-export function sanitizeTsvField(val: string | null | undefined): string {
-  if (!val) return "";
-  return val.replace(/[\r\n\t]+/g, " ").trim();
-}
-
-export function formatTsvCell(val: string | null | undefined): string {
-  const clean = sanitizeTsvField(val);
-  // Neutralize spreadsheet formula triggers at the cell boundary without altering `-` placeholders
-  return clean.replace(/^[=+@]/, "'$&");
-}
-
-export function unescapeTsvCell(val: string | null | undefined): string {
-  if (!val) return "";
-  return val
-    .replace(/\r/g, "")
-    .trim()
-    .replace(/^'(?=[=+@])/, "");
 }
 
 export function downloadBlob(

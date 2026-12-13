@@ -189,6 +189,26 @@ export const deMessages = {
   "corpora.importTsv": "📥 TSV importieren",
   "corpora.importedNotice":
     "{count} Vokabeln aus „{file}“ erfolgreich importiert!",
+  "corpora.copiedFromLookupNotice":
+    "{added} Einträge aus „{file}“ übernommen ({merged} ergänzt).",
+  "corpora.lookupNoCoreError":
+    "Für diese Sprache steht kein eingebauter Grundstock zum Nachschlagen bereit.",
+  "lookupImport.title": "3-Spalten-Lektionsliste abgleichen",
+  "lookupImport.subtitle":
+    "Datei „{file}“ wird gegen den Grundstock „{core}“ abgeglichen und nach „{target}“ übernommen:",
+  "lookupImport.statMatched": "{count} gefunden",
+  "lookupImport.statAmbiguous": "{count} mehrdeutig",
+  "lookupImport.statUnmatched": "{count} nicht im Grundstock",
+  "lookupImport.ambiguousHeading":
+    "Mehrdeutige Lemmata (Bitte passenden Eintrag wählen):",
+  "lookupImport.unmatchedHeading":
+    "Nicht im Grundstock gefunden (werden beim Import übersprungen):",
+  "lookupImport.downloadUnmatchedBtn":
+    "📥 Fehlende als TSV-Vorlage laden ({count})",
+  "lookupImport.emptyHint":
+    "Keine eindeutigen oder mehrdeutigen Treffer im Grundstock gefunden.",
+  "lookupImport.confirmBtn": "✓ {count} Einträge übernehmen",
+  "lookupImport.applying": "Übernimmt…",
   "corpora.selectAllVolumes": "Alle auswählen",
   "corpora.clearVolumes": "Auswahl leeren",
   "corpora.lessonsSubheader": "Lektionen auswählen:",
@@ -406,6 +426,37 @@ export const deMessages = {
   "explorer.inspectTitle": "Morphologie & Details ansehen",
   "explorer.speakTitle": "Aussprache anhören",
   "explorer.boxTooltip": "Box {box} (Intervall: {days} Tage)",
+  "explorer.selectAllTitle": "Alle sichtbaren Einträge auswählen oder abwählen",
+  "explorer.selectRowAria": "Eintrag auswählen",
+  "explorer.selectedCountBadge": "{count} ausgewählt",
+  "explorer.clearSelection": "Auswahl aufheben",
+  "explorer.copyToCorpusBtn": "📂 In Korpus übernehmen ({count})",
+  "explorer.copyToCorpusTitle":
+    "Markierte (bzw. gefilterte) Vokabeln in ein eigenes privates Korpus übernehmen",
+  "explorer.copySingleBtn": "In Korpus übernehmen",
+  "explorer.copySingleIconTitle":
+    "Diesen Eintrag in ein eigenes Korpus übernehmen",
+  "copyModal.title": "Vokabeln in eigenes Korpus übernehmen",
+  "copyModal.summary":
+    "{count} ausgewählte Vokabel(n) aus „{source}“ lokal unter eigener Gliederung ablegen (der Grundstock bleibt unverändert).",
+  "copyModal.targetCorpusLabel": "Zielkorpus ({lang}) *",
+  "copyModal.noCustomCorpusHint":
+    "Noch kein eigenes Korpus für diese Sprache vorhanden — lege hier direkt eines an.",
+  "copyModal.createCorpusToggle": "+ Neues Korpus anlegen",
+  "copyModal.newCorpusTitlePlaceholder": "Titel (z. B. Mein Lehrbuch)",
+  "copyModal.createCorpusConfirm": "Anlegen",
+  "copyModal.volumeLabel": "Ziel-Band *",
+  "copyModal.lessonLabel": "Ziel-Lektion (Nummer) *",
+  "copyModal.tagsLabel": "Zusätzliche Tags (optional)",
+  "copyModal.tagsPlaceholder": "z. B. meinbuch;l01",
+  "copyModal.notesLabel": "Hinweis / Notiz (optional)",
+  "copyModal.notesPlaceholder": "z. B. Seite 14",
+  "copyModal.submitBtn": "✓ {count} Einträge übernehmen",
+  "copyModal.saving": "Übernimmt…",
+  "copyModal.missingCorpusError":
+    "Bitte zuerst ein Zielkorpus auswählen oder neu anlegen.",
+  "copyModal.copiedNotice":
+    "{added} Einträge in „{target}“ (Band {volume}, Lektion {lesson}) übernommen ({merged} ergänzt).",
   "explorer.selectionNone": "Keine",
   "explorer.selectionAllVolumes": "Alle Bände",
   "explorer.selectionVolumesCount": "{count} Bände",
@@ -553,7 +604,7 @@ export const deMessages = {
   "help.sec5": "5. Grammatik, Richtung & Shuffle",
   "help.sec6": "6. Tastaturkürzel-Referenz",
   "help.sec7": "7. TSV-Spezifikation",
-  "help.sec8": "8. Anki-Vergleich & Roadmap",
+  "help.sec8": "8. Usability-Konzept & Roadmap",
   "help.sec9": "9. Updates & Release Notes",
 
   // Offline / Install Modal

@@ -2,7 +2,7 @@
   "name": "@birchville/alexis",
   "version": "0.13.0",
   "private": true,
-  "description": "Universal vocabulary trainer, corpus reader, and dictionary hub",
+  "description": "Vocabulary trainer, corpus reader, and dictionary hub for Hindi, Sanskrit, and Ancient Greek (extensible core)",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,7 +15,8 @@
     "test:iast": "node scripts/test-iast.mjs",
     "test:greek": "node scripts/test-greek.mjs",
     "test:i18n": "node scripts/test-i18n.mjs",
-    "test:dict": "node scripts/test-dictionary-links.mjs"
+    "test:dict": "node scripts/test-dictionary-links.mjs",
+    "test:lookup": "node scripts/test-lookup.mjs"
   },
   "keywords": [
     "philology",

@@ -306,6 +306,24 @@ function resolveProfile(
   };
 }
 
+export function parseEnabledLanguageCodes(raw?: string | null): string[] {
+  const allCodes = Object.keys(LANGUAGE_SPECS);
+  const cleaned = (raw || "").trim();
+  if (!cleaned) return allCodes;
+  const requested = cleaned
+    .split(",")
+    .map((part) => part.trim().toLowerCase())
+    .filter(
+      (code, idx, arr) => code in LANGUAGE_SPECS && arr.indexOf(code) === idx,
+    );
+  return requested.length > 0 ? requested : allCodes;
+}
+
+export function getEnabledLanguageCodes(): string[] {
+  const env = (import.meta as { env?: Record<string, string | undefined> }).env;
+  return parseEnabledLanguageCodes(env?.VITE_ALEXIS_LANGS);
+}
+
 export function getLanguageProfile(
   langCode?: string | null,
   locale: UiLocale = getUiLocale(),
@@ -319,9 +337,10 @@ export function getLanguageProfile(
 export function listLanguageProfiles(
   locale: UiLocale = getUiLocale(),
 ): LanguageProfile[] {
-  return Object.values(LANGUAGE_SPECS).map((spec) =>
-    resolveProfile(spec, locale),
-  );
+  return getEnabledLanguageCodes()
+    .map((code) => LANGUAGE_SPECS[code])
+    .filter(Boolean)
+    .map((spec) => resolveProfile(spec, locale));
 }
 
 export function getLanguageLabel(

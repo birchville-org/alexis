@@ -191,6 +191,26 @@ export const enMessages: Record<keyof typeof deMessages, string> = {
   "corpora.importTsv": "📥 Import TSV",
   "corpora.importedNotice":
     "Imported {count} entries from “{file}” successfully!",
+  "corpora.copiedFromLookupNotice":
+    "Imported {added} entries from “{file}” ({merged} merged).",
+  "corpora.lookupNoCoreError":
+    "No built-in core corpus is available for looking up lemmas in this language.",
+  "lookupImport.title": "Resolve 3-Column Lesson List",
+  "lookupImport.subtitle":
+    "Matching “{file}” against core corpus “{core}” for import into “{target}”:",
+  "lookupImport.statMatched": "{count} matched",
+  "lookupImport.statAmbiguous": "{count} ambiguous",
+  "lookupImport.statUnmatched": "{count} unmatched",
+  "lookupImport.ambiguousHeading":
+    "Ambiguous lemmas (please choose the matching entry):",
+  "lookupImport.unmatchedHeading":
+    "Not found in core corpus (skipped during import):",
+  "lookupImport.downloadUnmatchedBtn":
+    "📥 Download missing as TSV template ({count})",
+  "lookupImport.emptyHint":
+    "No matching or ambiguous lemmas were found in the core corpus.",
+  "lookupImport.confirmBtn": "✓ Copy {count} entries",
+  "lookupImport.applying": "Importing…",
   "corpora.selectAllVolumes": "Select all",
   "corpora.clearVolumes": "Clear selection",
   "corpora.lessonsSubheader": "Filter by lessons:",
@@ -400,6 +420,36 @@ export const enMessages: Record<keyof typeof deMessages, string> = {
   "explorer.inspectTitle": "View morphology & details",
   "explorer.speakTitle": "Listen to pronunciation",
   "explorer.boxTooltip": "Box {box} (Interval: {days} days)",
+  "explorer.selectAllTitle": "Select or deselect all visible entries",
+  "explorer.selectRowAria": "Select entry",
+  "explorer.selectedCountBadge": "{count} selected",
+  "explorer.clearSelection": "Clear selection",
+  "explorer.copyToCorpusBtn": "📂 Copy to corpus ({count})",
+  "explorer.copyToCorpusTitle":
+    "Copy checked (or filtered) vocabulary into a custom private corpus",
+  "explorer.copySingleBtn": "Copy to corpus",
+  "explorer.copySingleIconTitle": "Copy this entry to a custom corpus",
+  "copyModal.title": "Copy Vocabulary to Custom Corpus",
+  "copyModal.summary":
+    "Save {count} selected entry/entries from “{source}” under your own structure (the core corpus remains untouched).",
+  "copyModal.targetCorpusLabel": "Target corpus ({lang}) *",
+  "copyModal.noCustomCorpusHint":
+    "No custom corpus for this language yet — create one right here.",
+  "copyModal.createCorpusToggle": "+ Create new corpus",
+  "copyModal.newCorpusTitlePlaceholder": "Title (e.g. My Textbook)",
+  "copyModal.createCorpusConfirm": "Create",
+  "copyModal.volumeLabel": "Target volume *",
+  "copyModal.lessonLabel": "Target lesson (number) *",
+  "copyModal.tagsLabel": "Additional tags (optional)",
+  "copyModal.tagsPlaceholder": "e.g. mybook;l01",
+  "copyModal.notesLabel": "Note (optional)",
+  "copyModal.notesPlaceholder": "e.g. Page 14",
+  "copyModal.submitBtn": "✓ Copy {count} entries",
+  "copyModal.saving": "Copying…",
+  "copyModal.missingCorpusError":
+    "Please select or create a target corpus first.",
+  "copyModal.copiedNotice":
+    "Copied {added} entries into “{target}” (Vol. {volume}, Lesson {lesson}; {merged} merged).",
   "explorer.selectionNone": "None",
   "explorer.selectionAllVolumes": "All volumes",
   "explorer.selectionVolumesCount": "{count} volumes",
@@ -544,7 +594,7 @@ export const enMessages: Record<keyof typeof deMessages, string> = {
   "help.sec5": "5. Grammar, Direction & Shuffle",
   "help.sec6": "6. Keyboard Shortcuts Reference",
   "help.sec7": "7. TSV Specification",
-  "help.sec8": "8. Anki Comparison & Roadmap",
+  "help.sec8": "8. Usability Concept & Roadmap",
   "help.sec9": "9. Updates & Release Notes",
 
   // Offline / Install Modal

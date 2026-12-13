@@ -6,7 +6,7 @@ Alexis uses a dual-licensing model separating the application source code from e
 
 ## 1. Software & Source Code (MIT License)
 
-The source code, application logic, algorithms, user interface, and build scripts of Alexis (including all files in `src/`, `src-tauri/`, `public/`, and `scripts/`) are licensed under the MIT License:
+The source code, application logic, algorithms, user interface, and build scripts of Alexis (including all files in `src/`, `src-tauri/`, `public/` except `public/audio/sa/`, and `scripts/`) are licensed under the MIT License:
 
 MIT License
 
@@ -48,5 +48,6 @@ Licensed under the **Creative Commons Attribution-ShareAlike 4.0 International L
 - **Band 1 (Thematic Core):** Curated thematic foundation compiled with *Wiktionary* lexical metadata via *Kaikki.org* (CC BY-SA 4.0).
 - **Bands 2–3 (Frequency Progression):** Ranked via *Leipzig Corpora Collection — Hindi* (`hin_mixed_2019_100K`, CC BY 4.0, https://corpora.uni-leipzig.de/) with definitions and grammatical metadata from *Wiktionary* via *Kaikki.org* (CC BY-SA 4.0).
 
-### 2.3 Payer Sanskrit Course Corpus (`data/corpora/payer_sanskrit.json`) — Personal Non-Commercial Permission (Excluded from CC BY / CC BY-SA)
-**Explicitly excluded from Creative Commons licensing:** Derived and structured from the Sanskrit course by **Prof. Alois Payer** and the canonical glossary compiled by **Simone Dünneisen** (http://www.payer.de), included in Alexis with personal permission from Prof. Alois Payer exclusively for **non-commercial educational use** in Alexis. Any commercial reuse or standalone redistribution outside Alexis requires separate written permission from the copyright holders.
+### 2.3 Payer Sanskrit Course Corpus (`data/corpora/payer_sanskrit.json`) & Audio Pack (`public/audio/sa/`)
+- **Lexical Corpus (`data/corpora/payer_sanskrit.json`):** Derived and structured from the Sanskrit course by **Prof. Alois Payer** and the canonical glossary compiled by **Simone Dünneisen** (http://www.payer.de), designated as public domain (*"gemeinfrei"*) by the original author in the `payer.de` imprint.
+- **Pre-rendered Audio Clips (`public/audio/sa/*.m4a`):** Synthesized offline from the Payer Sanskrit lemma list using `ai4bharat/indic-parler-tts` (speaker `Aryan`, Apache-2.0).

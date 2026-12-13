@@ -1,38 +1,35 @@
-# Alexis — Usability-Roadmap & Konzeptioneller Vergleich mit Anki
+# Alexis — Usability-Konzept & Roadmap
 
 > **Philosophie:** Maximaler Lerneffekt durch philologische Präzision und minimale kognitive Reibung (*Zero-Config Local-First*).
 
 ---
 
-## 1. Ausgangslage: Warum Alexis statt Anki?
+## 1. Ausgangslage & Gestaltungsziele
 
-Anki ist ein bewährtes, generisches Karteikartenprogramm, erzeugt jedoch im Lernalltag erhebliche Usability-Hürden:
+Alexis richtet sich gezielt auf das Vokabel- und Formentraining in **Hindi**, **Sanskrit** und **Altgriechisch** (auf einer modular erweiterbaren Grundstruktur) und setzt dabei auf vier Leitprinzipien:
 
-1. **Konfigurations-Überlastung (*Cognitive Overhead*)**:
-   - Dutzende Parameter (*Ease Factor*, *Interval Modifier*, *Leech Thresholds*, *Lapse Steps*).
-   - Lernende verbringen viel Zeit mit der Programmverwaltung statt mit dem eigentlichen Vokabellernen.
-2. **Karten-Frustration (*Ease Hell*)**:
-   - Häufiges Bewerten mit „Nochmal“ drückt den *Ease Factor* unbarmherzig nach unten, sodass dieselben Karten übermässig oft vorgelegt werden und Frustration erzeugen.
-   - Nach einer Lernpause droht ein unüberwindlicher „Kartenberg“ (z. B. 500 fällige Karten).
-3. **Mangelnde Übersicht & starre Deck-Strukturen**:
-   - Wer gezielt nur *„Lektion 1 und 2 vor der Klausur durchgehen“* möchte, muss in Anki umständlich gefilterte Decks (*Filtered Decks*) mit komplexer Suchsyntax anlegen.
-   - Es gibt keine einfache, strukturierte Listenansicht, um Vokabeln einer Lektion vorab im Zusammenhang zu überfliegen.
-4. **Fehlende philologische & linguistische Intelligenz**:
-   - Für indologische und orientalische Sprachen (Hindi, Sanskrit) bietet Anki keinerlei morphologisches Verständnis. Deklinationstabellen, Verbstämme, Ergativ-Syntax (*ne*) und IAST-Transliterationen müssen manuell aufwendig eingetippt oder per HTML-Code gebaut werden.
+1. **Minimale Konfiguration (*Zero-Config Local-First*)**:
+   - Sofort nutzbar ohne Account-Zwang, ohne komplexe Intervall-Formeln und mit festen, nachvollziehbaren Leitner-Schritten.
+2. **Berechenbares Wiederholen ohne Frustration**:
+   - Rückstufungen verbleiben transparent im 5-Boxen-Modell statt über versteckte Straffaktoren endlos häufige Wiederholungen auszulösen.
+3. **Gezielte Lektions- und Listenübersicht**:
+   - Einzelne Bände und Lektionen lassen sich direkt per Checkbox kombinieren oder vorab als strukturierte Tabelle im Vokabel-Explorer durchsehen.
+4. **Integrierte philologische Werkzeuge**:
+   - Deklinationstabellen, Verbstämme, Ergativ-Syntax (`ne`), präzise Transliteration (IAST / Harvard-Kyoto / Beta-Code) sowie direkte Wörterbuchanbindung sind nativ eingebaut statt über manuelle Kartenvorlagen gepflegt zu werden.
 
 ---
 
 ## 2. Der Alexis-Ansatz (Usability-Prinzipien)
 
-| Dimension | Anki | Alexis-Standard |
-| :--- | :--- | :--- |
-| **Setup & Plattform** | Desktop-Installation + separater Web-Account. | **Zero-Config PWA**: Sofortige Nutzung im Browser per URL, 100% offline-fähig (Local-First mit IndexedDB). |
-| **Deck- & Lektionswahl** | Verschachtelte Decks/Subdecks. | **Flexible Multi-Selektion**: Bände und Lektionen mit einem Klick per Checkbox auswählen. |
-| **Lernrichtung** | Erfordert separate Kartentypen (*Reversed Cards*), verdoppelt Datenbankeinträge. | **Dynamische Inversion**: Taste `r` oder Schalter `⇄` wechselt die Richtung on-the-fly ohne Kartendopplung. |
-| **Reihenfolge** | In Deck-Einstellungen vergraben. | **Direktwahl**: Umschalter `🔀 Zufall / Alphabetisch` (Taste `s`) jederzeit verfügbar. |
-| **Grammatik & Morphologie** | Reiner Freitext. | **Automatisierte Paradigmen**: Generiert vollständige Deklinationstabellen, Verbstämme, Ergativ-Regeln und Umschrift. |
-| **Spaced Repetition** | SM-2 / FSRS mit Dutzenden Variablen. | **5-Boxen-Leitner-System**: Transparente, feste Intervalle (1, 3, 7, 14, 30 Tage) mit 4 Tasten (1–4) – berechenbar und stressfrei. |
-| **Daten-Kuration & Export** | Komplexes CSV-Feld-Mapping. | **Redaktions-Pipeline, Notizen & Delta-Review**: Kuratierte, geprüfte Referenz-Korpora online (Read-Only), 9-Spalten-TSV-Export (`notes`), geräte-lokale Notizen (`user_note`) sowie `?review=1`-Delta-Export. |
+| Dimension | Alexis-Standard |
+| :--- | :--- |
+| **Setup & Plattform** | **Zero-Config PWA & Desktop-App**: Sofortige Nutzung im Browser oder offline installiert (`IndexedDB` / `SQLite`). |
+| **Korpus- & Lektionswahl** | **Flexible Multi-Selektion**: Bände und Lektionen mit einem Klick per Checkbox auswählen und nach Sprachkorpus filtern. |
+| **Lernrichtung** | **Dynamische Inversion**: Taste `r` oder Schalter `⇄` wechselt die Richtung on-the-fly ohne Kartendopplung. |
+| **Reihenfolge** | **Direktwahl**: Umschalter `🔀 Zufall / Alphabetisch` (Taste `s`) jederzeit verfügbar. |
+| **Grammatik & Morphologie** | **Automatisierte Paradigmen**: Generiert vollständige Deklinationstabellen, Verbstämme, Ergativ-Regeln und Umschrift. |
+| **Spaced Repetition** | **5-Boxen-Leitner-System**: Transparente, feste Intervalle (1, 3, 7, 14, 30 Tage) mit 4 Tasten (1–4) – berechenbar und stressfrei. |
+| **Daten-Kuration & Export** | **Redaktions-Pipeline, Notizen & Delta-Review**: Offene Basis-Korpora (`CC BY-SA 4.0` bzw. gemeinfreies `payer-sanskrit`), 10-Spalten-TSV (`meaning_de`/`meaning_en`/`notes`), geräte-lokale Notizen (`user_note`) sowie `?review=1`-Delta-Export. |
 
 ---
 
@@ -44,7 +41,7 @@ Anki ist ein bewährtes, generisches Karteikartenprogramm, erzeugt jedoch im Ler
   - Tabellarische Gesamtschau aller Vokabeln der gewählten Lektionen oder des gesamten Korpus (Devanāgarī, IAST, Genus, deutsche Bedeutung, Tags, Leitner-Status).
   - Echtzeit-Volltextsuche und Sofortfilter nach Umfang, Band, Lektion, Leitner-Box (1–5), Fälligkeit und Wortart (Substantive, Verben, Adjektive).
   - Interaktives Detail-Panel mit vollständigen morphologischen Paradigmen (Hindi-Deklinationstabelle und Verb-Stämme mit Ergativ-Erklärung).
-  - 1-Klick-Aktion *„Diese Auswahl im Trainer üben“*: Startet sofort eine massgeschneiderte Lerneinheit mit den gefilterten Vokabeln ohne Anki-Deck-Konfigurationsfrust.
+  - 1-Klick-Aktion *„Diese Auswahl im Trainer üben“*: Startet sofort eine massgeschneiderte Lerneinheit mit den gefilterten Vokabeln.
   - 1-Klick TSV-Export in die Zwischenablage für Prüfungsvorbereitung und analoges Lernen.
 
 ### Phase 2: Native Sprachausgabe (✓ Implementiert / Live)
@@ -56,7 +53,7 @@ Anki ist ein bewährtes, generisches Karteikartenprogramm, erzeugt jedoch im Ler
   - 100% offline-fähig ohne externe MP3-Audiodateien, Bandbreitenverbrauch oder Serverabrufe.
 
 ### Phase 3: Session-Recap (Fehlkarten sofort festigen)
-- **Problem**: Bei Anki werden Fehlkarten in sogenannte *Relearn Steps* gesteckt, die den Lernfluss unterbrechen.
+- **Problem**: Fehlkarten sollen den Lernfluss nicht durch komplexe Zwischenschritte unterbrechen.
 - **Lösung**: Am Ende eines Lernstapels erscheint eine klare Zusammenfassung:
   - *„15 Karten gelernt, 3 Karten mit 'Nochmal' bewertet.“*
   - 1-Klick-Aktion: *„Diese 3 Fehlkarten jetzt nochmals festigen?“*
@@ -85,7 +82,8 @@ Anki ist ein bewährtes, generisches Karteikartenprogramm, erzeugt jedoch im Ler
 - **Neues Korpus anlegen & verwalten (✓ Implementiert)**: Direkt in *Korpora & Gliederung* eigene Sprachkurse anlegen/löschen und per `.tsv` oder Einzelwort-Editor lokal kuratieren.
 - **Erweiterter Wörterbuch-Hub, Audit & Editierbare URLs (✓ Implementiert)**: Konfigurierbare Online-Wörterbuch-Links pro Sprache (`dictionaryLinks.ts`) mit Platzhaltern, Altgriechisch-Provider (`Wiktionary`, `Logeion`, `LSJ.gr`, `Perseus`, `de.wiktionary.org`, `Gottwein`) und `alexis-backup-v2`-Sicherung.
 - **Zweisprachiges UI (`DE` / `EN`) & Typografie (✓ Implementiert)**: Umschaltbare Oberfläche inkl. lokalisierter Korpus-/Band-/Lektions-Metadaten, DE/EN-Bedeutungsauswahl mit Fallback-Badge, polytonische Griechisch-Normalisierung (`NFD`) und `.script-grek`-Schriftbild.
-- **Offene Grundstock-Korpora & Per-Korpus-Lizenzierung (✓ Implementiert)**: Lehrwerkunabhängige Basis-Korpora (`grc-core`, `hi-core`) auf Basis von DCC, Nabu/GLAUx, Leipzig Corpora und Wiktionary (`CC BY-SA 4.0`) neben dem persönlich genehmigten `payer-sanskrit`-Korpus.
+- **Offene Grundstock-Korpora & Per-Korpus-Lizenzierung (✓ Implementiert)**: Lehrwerkunabhängige Basis-Korpora (`grc-core`, `hi-core`) auf Basis von DCC, Nabu/GLAUx, Leipzig Corpora und Wiktionary (`CC BY-SA 4.0`) neben dem gemäss Autor gemeinfreien `payer-sanskrit`-Korpus.
 - **Zurückgestellte strukturelle Architektur-Refactorings**: Aufteilung der grösseren SFC-Komponenten (`App.vue`, `VocabularyExplorer.vue`) und Trennung der Speicher-Backends (`TauriBackend` / `IndexedDbBackend`), Listen-Virtualisierung im Explorer sowie Self-Hosting der Webfonts (`Inter`, `Newsreader`).
-- **Private Lehrbuch-Zuordnung per Lektions-Import (Option A) [Backlog]**: Erweiterung um einen 3-Spalten-Import (`band`, `lektion`, `lemma` + optionale `notes`/`tags`) für private Benutzer-Korpora mit automatischer Übernahme von Schriftform, Umschrift, Wortart, Genus und Bedeutungen aus dem offenen Grundstock (`grc-core`, `hi-core`).
+- **Private Lehrbuch-Zuordnung per Lektions-Import (Option A) & Direktübernahme (✓ Implementiert)**: Minimaler 3-Spalten-Import (`volume`, `lesson`, `lemma` + optionale `pos`, `tags`, `notes`) mit automatischem Offline-Abgleich gegen `grc-core`, `hi-core` und `payer-sanskrit`, Homograph-Auswahldialog und 10-Spalten-Restvorlage, ergänzt durch direkte Mehrfachauswahl (`📂 In Korpus übernehmen`) im Explorer sowie Build-Zeit-Sprachfilter (`VITE_ALEXIS_LANGS`).
 - **Sprachspezifische Aussprache & Altgriechisch-Audio (`grc`) [Backlog]**: Nach dem lokalen Import privater Altgriechisch-Wortlisten (1) Hörprobe und bei Bedarf Offline-Audio-Pipeline (`public/audio/grc/`, `.m4a`-Clips via `facebook/mms-tts-grc`, Lizenz `cc-by-nc-4.0`, analog zu `scripts/generate_sanskrit_audio.py`) für altgriechische statt neugriechischer (`el-GR`) Aussprache sowie (2) auswählbare System-/Browser-Stimme pro Sprache in der UI (Erweiterung von `SpeechService.getBestVoice()`).
+- **On-Demand-Sprachpakete & RTL-Unterstützung (v1.1+) [Backlog]**: Ausbau von `VITE_ALEXIS_LANGS` um dynamisch nachladbare Grundstock-Pakete für weitere Quellensprachen (Arabisch, Persisch, Hebräisch, Aramäisch) inklusive `dir="rtl"`-Schriftlayout in Lernkarte und Wortbestand.
