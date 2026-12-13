@@ -828,38 +828,50 @@
               </div>
             </div>
 
-            <div class="lessons-grid">
+            <div
+              v-for="group in groupedFilteredLessons"
+              :key="group.volumeId"
+              class="lesson-volume-group"
+            >
               <div
-                v-for="les in filteredLessons"
-                :key="les.id"
-                :class="['lesson-checkbox-card', { checked: selectedLessonIds.includes(les.id) }]"
+                v-if="groupedFilteredLessons.length > 1"
+                class="lesson-volume-group-header"
               >
-                <label class="les-checkbox-wrap">
-                  <input
-                    type="checkbox"
-                    :value="les.id"
-                    v-model="selectedLessonIds"
-                  />
-                  <div class="les-info">
-                    <span class="les-title">
-                      {{
-                        selectedVolumeIds.length > 1
-                          ? `${getVolumeTitle(les.volume_id)} · ${localizeLessonTitle(les.title, locale)}`
-                          : localizeLessonTitle(les.title, locale)
-                      }}
-                    </span>
-                    <span v-if="les.entry_count !== undefined" class="les-count"
-                      >{{ t("common.entriesCount", { count: les.entry_count }) }}</span
-                    >
-                  </div>
-                </label>
-                <button
-                  class="btn-tsv-export"
-                  @click.stop="exportSingleLessonTSV(les)"
-                  :title="t('corpora.exportSingleTsvTitle')"
+                <span class="lesson-volume-group-title">{{ group.title }}</span>
+                <span v-if="group.level" class="lesson-volume-group-level">{{ group.level }}</span>
+              </div>
+
+              <div class="lessons-grid">
+                <div
+                  v-for="les in group.lessons"
+                  :key="les.id"
+                  :class="['lesson-checkbox-card', { checked: selectedLessonIds.includes(les.id) }]"
                 >
-                  📥 TSV
-                </button>
+                  <label class="les-checkbox-wrap">
+                    <input
+                      type="checkbox"
+                      :value="les.id"
+                      v-model="selectedLessonIds"
+                    />
+                    <div class="les-info">
+                      <span class="les-title">
+                        {{ localizeLessonTitle(les.title, locale) }}
+                      </span>
+                      <span v-if="les.entry_count !== undefined" class="les-count"
+                        >{{ t("common.entriesCount", { count: les.entry_count }) }}</span
+                      >
+                    </div>
+                  </label>
+                  <button
+                    type="button"
+                    class="btn-tsv-export"
+                    @click.stop="exportSingleLessonTSV(les)"
+                    :title="t('corpora.exportSingleTsvTitle')"
+                    :aria-label="`${localizeLessonTitle(les.title, locale)} — ${t('corpora.exportSingleTsvTitle')}`"
+                  >
+                    📥 TSV
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -997,6 +1009,10 @@
             >{{ ph }}</code>
             <span class="dict-links-static-note">{{ t("dict.linksStaticNote") }}</span>
           </div>
+
+          <p v-if="dictLang === 'sa'" class="dict-links-inline-note">
+            {{ t("dict.linksInlineNoteSa") }}
+          </p>
 
           <div v-if="dictLinksError" class="dict-links-feedback error">
             ⚠ {{ dictLinksError }}
@@ -2097,10 +2113,43 @@ const filteredLessons = computed(() => {
   return list;
 });
 
-function getVolumeTitle(volId: string): string {
-  const v = volumesList.value.find((vol) => vol.id === volId);
-  return v ? localizeVolumeTitle(v, locale.value) : volId;
-}
+const groupedFilteredLessons = computed(() => {
+  const byVolume = new Map<string, LessonData[]>();
+  for (const les of filteredLessons.value) {
+    const arr = byVolume.get(les.volume_id) ?? [];
+    arr.push(les);
+    byVolume.set(les.volume_id, arr);
+  }
+  const groups: Array<{
+    volumeId: string;
+    title: string;
+    level: string;
+    lessons: LessonData[];
+  }> = [];
+  for (const vol of volumesList.value) {
+    const lessons = byVolume.get(vol.id);
+    if (lessons && lessons.length > 0) {
+      groups.push({
+        volumeId: vol.id,
+        title: localizeVolumeTitle(vol, locale.value),
+        level: localizeVolumeLevel(vol.level, locale.value),
+        lessons,
+      });
+      byVolume.delete(vol.id);
+    }
+  }
+  for (const [volumeId, lessons] of byVolume.entries()) {
+    if (lessons.length > 0) {
+      groups.push({
+        volumeId,
+        title: volumeId,
+        level: "",
+        lessons,
+      });
+    }
+  }
+  return groups;
+});
 
 // Study Session Queue State
 const queue = ref<StudyCardItem[]>([]);
@@ -4928,12 +4977,15 @@ async function performDictSearch() {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
   margin-bottom: 1rem;
 }
 
 .panel-header-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
@@ -4948,6 +5000,7 @@ async function performDictSearch() {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
   padding: 0.75rem 1rem;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -4957,6 +5010,11 @@ async function performDictSearch() {
 
 .volume-checkbox-card.checked {
   border-color: var(--accent-gold);
+}
+
+.vol-info {
+  flex: 1;
+  min-width: 0;
 }
 
 .vol-title {
@@ -4992,6 +5050,8 @@ async function performDictSearch() {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
   margin-bottom: 0.75rem;
 }
 
@@ -5001,40 +5061,83 @@ async function performDictSearch() {
   color: var(--text-secondary);
 }
 
+.lesson-volume-group + .lesson-volume-group {
+  margin-top: 1.1rem;
+}
+
+.lesson-volume-group-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.lesson-volume-group-title {
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.lesson-volume-group-level {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
 .lessons-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(255px, 100%), 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
 }
 
 .lesson-checkbox-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.6rem 0.75rem;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
-  transition: all 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.lesson-checkbox-card:hover {
+  border-color: var(--accent-gold);
 }
 
 .lesson-checkbox-card.checked {
+  background-color: var(--bg-surface-elevated);
   border-color: var(--accent-gold);
+  box-shadow: 0 1px 4px rgba(180, 83, 9, 0.12);
 }
 
 .les-checkbox-wrap {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  align-items: flex-start;
+  gap: 0.55rem;
   cursor: pointer;
   flex: 1;
+  min-width: 0;
+}
+
+.les-checkbox-wrap input[type="checkbox"] {
+  margin-top: 0.15rem;
 }
 
 .btn-tsv-export {
-  padding: 0.2rem 0.45rem;
-  font-size: 0.75rem;
+  flex-shrink: 0;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.74rem;
   font-weight: 600;
   border-radius: 4px;
   background: var(--bg-surface-elevated);
@@ -5058,18 +5161,25 @@ async function performDictSearch() {
 
 .les-info {
   display: flex;
-  align-items: center;
-  gap: 0.35rem;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+  flex: 1;
 }
 
 .les-title {
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   font-weight: 500;
+  line-height: 1.3;
+  color: var(--text-primary);
+  overflow-wrap: break-word;
 }
 
 .les-count {
   font-size: 0.75rem;
+  font-weight: 600;
   color: var(--accent-gold);
+  white-space: nowrap;
 }
 
 .filter-options {
@@ -5094,6 +5204,7 @@ async function performDictSearch() {
 .volume-checkbox-card input[type="checkbox"],
 .lesson-checkbox-card input[type="checkbox"] {
   cursor: pointer;
+  flex-shrink: 0;
   width: 1.05rem;
   height: 1.05rem;
   accent-color: var(--accent-gold);
@@ -5357,6 +5468,17 @@ async function performDictSearch() {
 
 .dict-links-static-note {
   color: var(--text-muted);
+}
+
+.dict-links-inline-note {
+  margin: 0 0 0.8rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
 }
 
 .dict-links-feedback {

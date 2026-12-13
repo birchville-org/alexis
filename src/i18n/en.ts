@@ -231,6 +231,8 @@ export const enMessages: Record<keyof typeof deMessages, string> = {
   "dict.linksHint": "Available URL placeholders:",
   "dict.linksStaticNote":
     "(URLs without placeholders open as direct portal links; http:// or https:// only)",
+  "dict.linksInlineNoteSa":
+    "Note: Monier-Williams (MW) and Böhtlingk’s St. Petersburg Dictionary (PW) are queried automatically inline via the Cologne API on every Sanskrit lookup, so they are not listed among these external links.",
   "dict.addLinkBtn": "+ Add link",
   "dict.resetLinksBtn": "Reset to defaults",
   "dict.linkEnabledAria": "Enable link",

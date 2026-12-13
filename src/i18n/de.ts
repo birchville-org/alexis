@@ -231,6 +231,8 @@ export const deMessages = {
   "dict.linksHint": "Verfügbare Platzhalter für URLs:",
   "dict.linksStaticNote":
     "(URLs ohne Platzhalter öffnen direkt als Portallink; nur http:// oder https://)",
+  "dict.linksInlineNoteSa":
+    "Hinweis: Monier-Williams (MW) und Böhtlingk Petersburger Wörterbuch (PW) werden bei jeder Sanskrit-Suche fest über die Cologne-API direkt inline geladen und erscheinen daher nicht in dieser externen Linkliste.",
   "dict.addLinkBtn": "+ Link hinzufügen",
   "dict.resetLinksBtn": "Auf Standard zurücksetzen",
   "dict.linkEnabledAria": "Link aktivieren",
