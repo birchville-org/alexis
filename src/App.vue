@@ -3585,7 +3585,8 @@ function downloadUnmatchedLookupTsv() {
     modal.langCode,
   );
   const baseName = modal.fileName.replace(/\.[^.]+$/, "");
-  downloadTSV(tsv, `${baseName}_fehlend.tsv`);
+  const suffix = locale.value === "en" ? "_missing" : "_fehlend";
+  downloadTSV(tsv, `${baseName}${suffix}.tsv`);
 }
 
 async function confirmLookupImport() {

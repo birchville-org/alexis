@@ -95,10 +95,7 @@ export function parseLookupTsv(
   defaultVolume = "v1",
 ): { isLookupMode: boolean; rows: LookupTsvRow[] } {
   const cleaned = tsvContent.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
-  const lines = cleaned
-    .split("\n")
-    .map((line) => line.replace(/\r/g, ""))
-    .filter((line) => line.trim().length > 0);
+  const lines = cleaned.split("\n").filter((line) => line.trim().length > 0);
   if (lines.length < 2) {
     return { isLookupMode: false, rows: [] };
   }
@@ -132,10 +129,10 @@ export function parseLookupTsv(
     const vol =
       colVol >= 0 ? unescapeTsvCell(parts[colVol]) || fallbackVol : fallbackVol;
     const lesRaw = colLes >= 0 ? unescapeTsvCell(parts[colLes]) : "1";
-    const lesDigits = lesRaw.replace(/\D+/g, "");
+    const lesMatch = lesRaw.match(/\d+/);
     const lesson = Math.max(
       1,
-      Number.parseInt(lesDigits || lesRaw || "1", 10) || 1,
+      Number.parseInt(lesMatch ? lesMatch[0] : "1", 10) || 1,
     );
     const pos = colPos >= 0 ? unescapeTsvCell(parts[colPos]) : "";
     const rawTags = colTag >= 0 ? unescapeTsvCell(parts[colTag]) : "";

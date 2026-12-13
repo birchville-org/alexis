@@ -1534,10 +1534,14 @@ class StorageService {
     extraNotes: string,
   ): boolean {
     let changed = false;
-    const cleanNotes = extraNotes.trim();
-    let attachedNotes =
-      !cleanNotes ||
-      existing.definitions.some((d) => d.notes?.trim() === cleanNotes);
+    const splitNoteParts = (val?: string | null) =>
+      (val ? val.split(" · ") : []).map((p) => p.trim()).filter(Boolean);
+    const knownNoteParts = new Set(
+      existing.definitions.flatMap((d) => splitNoteParts(d.notes)),
+    );
+    const incomingNoteParts = splitNoteParts(extraNotes);
+    const getRemainingNotes = () =>
+      incomingNoteParts.filter((p) => !knownNoteParts.has(p)).join(" · ");
 
     for (const rawDef of incomingDefs) {
       const lang = (rawDef.lang || "de").toLowerCase().trim() || "de";
@@ -1550,31 +1554,34 @@ class StorageService {
           d.meaning.trim() === meaning,
       );
       if (!matchingDef) {
-        const noteToUse =
-          defNote || (cleanNotes && !attachedNotes ? cleanNotes : "");
-        if (noteToUse === cleanNotes && cleanNotes) {
-          attachedNotes = true;
-        }
+        const noteToUse = defNote || getRemainingNotes();
         existing.definitions.push({
           lang,
           meaning,
           ...(noteToUse ? { notes: noteToUse } : {}),
         });
+        for (const part of splitNoteParts(noteToUse)) {
+          knownNoteParts.add(part);
+        }
         changed = true;
       } else if (!matchingDef.notes) {
-        const noteToUse =
-          defNote || (cleanNotes && !attachedNotes ? cleanNotes : "");
+        const noteToUse = defNote || getRemainingNotes();
         if (noteToUse) {
           matchingDef.notes = noteToUse;
-          if (noteToUse === cleanNotes) attachedNotes = true;
+          for (const part of splitNoteParts(noteToUse)) {
+            knownNoteParts.add(part);
+          }
           changed = true;
         }
       }
     }
 
-    if (cleanNotes && !attachedNotes && existing.definitions.length > 0) {
+    const remainingNotes = getRemainingNotes();
+    if (remainingNotes && existing.definitions.length > 0) {
       const first = existing.definitions[0];
-      first.notes = first.notes ? `${first.notes} · ${cleanNotes}` : cleanNotes;
+      first.notes = first.notes
+        ? `${first.notes} · ${remainingNotes}`
+        : remainingNotes;
       changed = true;
     }
 

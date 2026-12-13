@@ -36,7 +36,7 @@ const {
   formatUnmatchedAsTsvTemplate,
 } = lookupMod;
 const { parseEnabledLanguageCodes } = langMod;
-const { storage } = storageMod;
+const { TSV_EXPORT_HEADER, formatStandardTsvRow, storage } = storageMod;
 
 function readCoreEntries(relPath) {
   const raw = fs.readFileSync(path.join(rootDir, relPath), "utf8");
@@ -73,19 +73,24 @@ const saEntries = readCoreEntries("data/corpora/payer_sanskrit.json");
 
 {
   const fiveColTsv =
-    "volume\tlesson\tlemma\tpos\ttags\tnotes\nv2\t4\tαυτος\tadj\tchapter4;core\tLektion 4\n";
+    "volume\tlesson\tlemma\tpos\ttags\tnotes\nv2\t4\tαυτος\tadj\tchapter4;core\tLektion 4\nv2\t3.1\tκαί\t\t\t\n";
   const parsed = parseLookupTsv(fiveColTsv);
   assert.equal(
     parsed.isLookupMode,
     true,
     "Extended lookup TSV with lemma column must trigger lookup mode",
   );
-  assert.equal(parsed.rows.length, 1);
+  assert.equal(parsed.rows.length, 2);
   assert.equal(parsed.rows[0].volume, "v2");
   assert.equal(parsed.rows[0].lesson, 4);
   assert.equal(parsed.rows[0].pos, "adj");
   assert.deepEqual(parsed.rows[0].tags, ["chapter4", "core"]);
   assert.equal(parsed.rows[0].notes, "Lektion 4");
+  assert.equal(
+    parsed.rows[1].lesson,
+    3,
+    "Sub-section lesson numbers like 3.1 must parse leading integer 3, not 31",
+  );
 }
 
 {
@@ -288,6 +293,37 @@ assert.deepEqual(parseEnabledLanguageCodes("xx,unknown"), ["sa", "hi", "grc"]);
   assert.ok(mergedHo.tags.includes("wiederholt"));
   assert.ok(
     mergedHo.definitions.some((d) => (d.notes || "").includes("Zweitnotiz")),
+  );
+
+  // Repeating identical copy must be idempotent (0 changes, no duplicate note parts)
+  const repeatCopy = await storage.copyEntriesToCorpus(created.id, [
+    {
+      sourceEntry: hoSource,
+      volumeId: targetVolumeId,
+      lessonNumber: 1,
+      extraTags: ["wiederholt"],
+      extraNotes: "Zweitnotiz",
+    },
+  ]);
+  assert.deepEqual(repeatCopy, { added: 0, merged: 0 });
+  const afterRepeat = await storage.getCorpusBundleAsync(created.id);
+  const repeatHo = afterRepeat.entries.find((e) => e.lemma_native === "ὁ");
+  assert.equal(
+    (repeatHo.definitions[0].notes || "").match(/Zweitnotiz/g)?.length,
+    1,
+    "Identical repeat copy must not duplicate notes",
+  );
+
+  // Exporting multi-note entry and re-importing via importTSV must also be idempotent
+  const exportedRow = formatStandardTsvRow(repeatHo, 1);
+  const reimportCount = await storage.importTSV(
+    `${TSV_EXPORT_HEADER}\n${exportedRow}\n`,
+    created.id,
+  );
+  assert.equal(
+    reimportCount,
+    0,
+    "Re-importing an unmodified exported multi-note TSV row must report 0 changes",
   );
 }
 

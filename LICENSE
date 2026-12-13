@@ -50,4 +50,4 @@ Licensed under the **Creative Commons Attribution-ShareAlike 4.0 International L
 
 ### 2.3 Payer Sanskrit Course Corpus (`data/corpora/payer_sanskrit.json`) & Audio Pack (`public/audio/sa/`)
 - **Lexical Corpus (`data/corpora/payer_sanskrit.json`):** Derived and structured from the Sanskrit course by **Prof. Alois Payer** and the canonical glossary compiled by **Simone Dünneisen** (http://www.payer.de), designated as public domain (*"gemeinfrei"*) by the original author in the `payer.de` imprint.
-- **Pre-rendered Audio Clips (`public/audio/sa/*.m4a`):** Synthesized offline from the Payer Sanskrit lemma list using `ai4bharat/indic-parler-tts` (speaker `Aryan`, Apache-2.0).
+- **Pre-rendered Audio Clips (`public/audio/sa/*.m4a`):** Synthesized offline from the Payer Sanskrit lemma list using `ai4bharat/indic-parler-tts` (speaker `Aryan`) and distributed under the **Apache License 2.0** (matching the upstream model license), separate from the MIT software block in Section 1.

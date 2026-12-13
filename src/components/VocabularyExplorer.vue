@@ -4492,19 +4492,7 @@ async function submitCopyToCorpus() {
   }
   .col-translit,
   .col-origin,
-  .col-select {
-  width: 34px;
-  text-align: center;
-}
-
-.col-select input[type="checkbox"] {
-  cursor: pointer;
-  width: 1rem;
-  height: 1rem;
-  accent-color: var(--accent-gold);
-}
-
-.col-num {
+  .col-num {
     display: none;
   }
 }
