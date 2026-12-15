@@ -3,12 +3,16 @@ import { type UiLocale, getUiLocale } from "../i18n";
 import type { DictionaryLink } from "../types";
 import {
   type CustomDictionaryLinksMap,
+  DCS_HOME_URL,
   DICTIONARY_LINKS_STORAGE_KEY,
   type DictionaryLinkTemplate,
   type DictionaryQueryTokens,
+  adaptDictionaryUrlForRuntime,
+  getDcsFallbackHint,
   getDefaultDictionaryLinks,
   getExampleTokensForLang,
   getPlaceholdersForLang,
+  isDcsDeepLinkUrl,
   isValidDictionaryUrlTemplate,
   renderDictionaryUrl,
   resolveDictionaryLinksFromTemplates,
@@ -17,9 +21,13 @@ import {
 
 export {
   DICTIONARY_LINKS_STORAGE_KEY,
+  DCS_HOME_URL,
+  adaptDictionaryUrlForRuntime,
+  getDcsFallbackHint,
   getDefaultDictionaryLinks,
   getExampleTokensForLang,
   getPlaceholdersForLang,
+  isDcsDeepLinkUrl,
   isValidDictionaryUrlTemplate,
   renderDictionaryUrl,
   resolveDictionaryLinksFromTemplates,
@@ -142,11 +150,18 @@ export function importCustomDictionaryLinks(
   return importedCount;
 }
 
+export function isDesktopRuntime(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
 export function resolveDictionaryLinks(
   langCode: string,
   tokens: Partial<DictionaryQueryTokens>,
   locale: UiLocale = getUiLocale(),
 ): DictionaryLink[] {
   const templates = getDictionaryLinkTemplates(langCode, locale);
-  return resolveDictionaryLinksFromTemplates(templates, tokens);
+  return resolveDictionaryLinksFromTemplates(templates, tokens, {
+    isDesktopRuntime: isDesktopRuntime(),
+    locale,
+  });
 }

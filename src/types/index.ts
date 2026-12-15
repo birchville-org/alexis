@@ -107,6 +107,7 @@ export interface DeckStats {
 export interface DictionaryLink {
   label: string;
   url: string;
+  title?: string;
 }
 
 export interface DictionaryResult {

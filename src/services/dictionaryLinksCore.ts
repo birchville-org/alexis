@@ -23,6 +23,51 @@ export interface DictionaryQueryTokens {
 export interface RenderedDictionaryLink {
   label: string;
   url: string;
+  title?: string;
+}
+
+export const DCS_HOME_URL = "https://www.sanskrit-linguistics.org/dcs/";
+
+export function isDcsDeepLinkUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url.trim());
+    const host = parsed.hostname.toLowerCase();
+    return (
+      (host === "www.sanskrit-linguistics.org" ||
+        host === "sanskrit-linguistics.org") &&
+      parsed.pathname.startsWith("/dcs/") &&
+      parsed.searchParams.has("contents")
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function getDcsFallbackHint(locale: DictUiLocale = "de"): {
+  labelSuffix: string;
+  title: string;
+} {
+  return locale === "en"
+    ? {
+        labelSuffix: "(Home – manual search)",
+        title:
+          "DCS blocks direct links without an HTTP Referer from desktop apps; opens the DCS home page for manual search.",
+      }
+    : {
+        labelSuffix: "(Startseite – manuelle Suche)",
+        title:
+          "DCS blockiert Direktlinks ohne HTTP-Referer aus Desktop-Apps; öffnet die DCS-Startseite zur manuellen Suche.",
+      };
+}
+
+export function adaptDictionaryUrlForRuntime(
+  url: string,
+  isDesktopRuntime: boolean,
+): { url: string; usedDcsFallback: boolean } {
+  if (isDesktopRuntime && isDcsDeepLinkUrl(url)) {
+    return { url: DCS_HOME_URL, usedDcsFallback: true };
+  }
+  return { url, usedDcsFallback: false };
 }
 
 export const DICTIONARY_LINKS_STORAGE_KEY = "alexis_custom_dict_links_v1";
@@ -263,18 +308,32 @@ export function renderDictionaryUrl(
 export function resolveDictionaryLinksFromTemplates(
   templates: DictionaryLinkTemplate[],
   tokens: Partial<DictionaryQueryTokens>,
+  options?: { isDesktopRuntime?: boolean; locale?: DictUiLocale },
 ): RenderedDictionaryLink[] {
+  const isDesktop = Boolean(options?.isDesktopRuntime);
+  const locale = options?.locale ?? "de";
   const resolved: RenderedDictionaryLink[] = [];
   for (const tpl of templates) {
     if (!tpl.enabled) continue;
-    const label = tpl.label.trim();
-    if (!label) continue;
-    const url = renderDictionaryUrl(tpl.urlTemplate, tokens);
-    if (!url) continue;
-    resolved.push({
-      label: label.startsWith("↗") ? label : `↗ ${label}`,
-      url,
-    });
+    const rawLabel = tpl.label.trim();
+    if (!rawLabel) continue;
+    const renderedUrl = renderDictionaryUrl(tpl.urlTemplate, tokens);
+    if (!renderedUrl) continue;
+    const adapted = adaptDictionaryUrlForRuntime(renderedUrl, isDesktop);
+    const baseLabel = rawLabel.startsWith("↗") ? rawLabel : `↗ ${rawLabel}`;
+    if (adapted.usedDcsFallback) {
+      const hint = getDcsFallbackHint(locale);
+      resolved.push({
+        label: `${baseLabel} ${hint.labelSuffix}`,
+        url: adapted.url,
+        title: hint.title,
+      });
+    } else {
+      resolved.push({
+        label: baseLabel,
+        url: adapted.url,
+      });
+    }
   }
   return resolved;
 }

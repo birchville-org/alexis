@@ -895,6 +895,7 @@
                       target="_blank"
                       rel="noopener"
                       referrerpolicy="origin"
+                      :title="item.lookupTitle"
                       class="audit-ext-link"
                     >
                       {{ item.lookupLabel }}

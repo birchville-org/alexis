@@ -9,6 +9,11 @@ import {
 } from "../providers/hindiDictionary";
 import { iastToSlp1 } from "../providers/monierWilliams";
 import type { StudyCardItem } from "../types";
+import {
+  adaptDictionaryUrlForRuntime,
+  getDcsFallbackHint,
+  isDesktopRuntime,
+} from "./dictionaryLinks";
 import { greekToLatinTranslit } from "./greekTransliteration";
 import {
   devanagariHindiToIastSync,
@@ -34,6 +39,7 @@ export interface AuditFinding {
   suggestedGender?: string;
   lookupUrl: string;
   lookupLabel: string;
+  lookupTitle?: string;
 }
 
 export interface AuditOptions {
@@ -306,7 +312,17 @@ async function auditSanskritEntry(
 
   const derivedIast = devanagariToIastSync(headword);
   const cleanTranslit = normalizeLookupHeadword(entry.lemma_translit);
-  const dcsUrl = `https://www.sanskrit-linguistics.org/dcs/index.php?contents=abfrage&word=${encodeURIComponent(cleanTranslit || derivedIast)}&query_type=1&sort_by=alpha`;
+  const rawDcsUrl = `https://www.sanskrit-linguistics.org/dcs/index.php?contents=abfrage&word=${encodeURIComponent(cleanTranslit || derivedIast)}&query_type=1&sort_by=alpha`;
+  const dcsAdapted = adaptDictionaryUrlForRuntime(
+    rawDcsUrl,
+    isDesktopRuntime(),
+  );
+  const dcsUrl = dcsAdapted.url;
+  const dcsHint = dcsAdapted.usedDcsFallback
+    ? getDcsFallbackHint(isEn ? "en" : "de")
+    : null;
+  const dcsLabel = dcsHint ? `↗ DCS ${dcsHint.labelSuffix}` : "↗ DCS";
+  const dcsTitle = dcsHint?.title;
 
   if (
     isSimpleSingleWord(headword) &&
@@ -328,7 +344,8 @@ async function auditSanskritEntry(
           : `Umschrift fehlt (Vorschlag: „${derivedIast}“).`,
       suggestedTranslit: derivedIast,
       lookupUrl: dcsUrl,
-      lookupLabel: "↗ DCS",
+      lookupLabel: dcsLabel,
+      ...(dcsTitle ? { lookupTitle: dcsTitle } : {}),
     });
   }
 
@@ -352,7 +369,8 @@ async function auditSanskritEntry(
           ? `“${cleanTranslit || headword}” (SLP1: ${slp1Key}) not directly found in Monier-Williams.`
           : `„${cleanTranslit || headword}“ (SLP1: ${slp1Key}) nicht direkt in Monier-Williams gefunden.`,
         lookupUrl: dcsUrl,
-        lookupLabel: "↗ DCS",
+        lookupLabel: dcsLabel,
+        ...(dcsTitle ? { lookupTitle: dcsTitle } : {}),
       });
       return findings;
     }

@@ -26,9 +26,12 @@ const compiled = ts.transpileModule(source, {
 }).outputText;
 
 const {
+  DCS_HOME_URL,
+  adaptDictionaryUrlForRuntime,
   getDefaultDictionaryLinks,
   getExampleTokensForLang,
   getPlaceholdersForLang,
+  isDcsDeepLinkUrl,
   isValidDictionaryUrlTemplate,
   renderDictionaryUrl,
   resolveDictionaryLinksFromTemplates,
@@ -257,6 +260,75 @@ for (const { file, markers } of dictAnchors) {
     );
   }
 }
+
+// 7. Desktop runtime fallback and label hint for DCS deep links
+assert.equal(
+  isDcsDeepLinkUrl(
+    "https://www.sanskrit-linguistics.org/dcs/index.php?contents=abfrage&word=drutavilambita",
+  ),
+  true,
+);
+assert.equal(
+  isDcsDeepLinkUrl(
+    "https://sanskrit-linguistics.org/dcs/index.php?contents=abfrage",
+  ),
+  true,
+);
+assert.equal(isDcsDeepLinkUrl(DCS_HOME_URL), false);
+assert.equal(
+  isDcsDeepLinkUrl("https://nws.uzi.uni-halle.de/search?q=drutavilambita"),
+  false,
+);
+
+const sampleDcsDeep =
+  "https://www.sanskrit-linguistics.org/dcs/index.php?contents=abfrage&word=drutavilambita&query_type=1&sort_by=alpha";
+assert.deepEqual(adaptDictionaryUrlForRuntime(sampleDcsDeep, true), {
+  url: DCS_HOME_URL,
+  usedDcsFallback: true,
+});
+assert.deepEqual(adaptDictionaryUrlForRuntime(sampleDcsDeep, false), {
+  url: sampleDcsDeep,
+  usedDcsFallback: false,
+});
+assert.deepEqual(
+  adaptDictionaryUrlForRuntime("https://logeion.uchicago.edu/logos", true),
+  {
+    url: "https://logeion.uchicago.edu/logos",
+    usedDcsFallback: false,
+  },
+);
+
+const saWebResolved = resolveDictionaryLinksFromTemplates(
+  saDefaults,
+  { translit: "drutavilambita", hk: "drutavilambita" },
+  { isDesktopRuntime: false, locale: "de" },
+);
+assert.ok(
+  saWebResolved[0].url.includes("?contents=abfrage&word=drutavilambita"),
+  "Web/PWA runtime must keep DCS deep link",
+);
+assert.equal(saWebResolved[0].title, undefined);
+
+const saDesktopDe = resolveDictionaryLinksFromTemplates(
+  saDefaults,
+  { translit: "drutavilambita", hk: "drutavilambita" },
+  { isDesktopRuntime: true, locale: "de" },
+);
+assert.equal(saDesktopDe[0].url, DCS_HOME_URL);
+assert.ok(saDesktopDe[0].label.includes("(Startseite – manuelle Suche)"));
+assert.ok(saDesktopDe[0].title?.includes("HTTP-Referer"));
+assert.ok(
+  saDesktopDe[1].url.includes("nws.uzi.uni-halle.de"),
+  "Non-DCS links must remain deep links on desktop",
+);
+
+const saDesktopEn = resolveDictionaryLinksFromTemplates(
+  saDefaults,
+  { translit: "drutavilambita", hk: "drutavilambita" },
+  { isDesktopRuntime: true, locale: "en" },
+);
+assert.equal(saDesktopEn[0].url, DCS_HOME_URL);
+assert.ok(saDesktopEn[0].label.includes("(Home – manual search)"));
 
 console.log(
   `Dictionary links tests passed: defaults (grc=${grcDefaultsDe.length}, hi=${hiDefaults.length}, sa=${saDefaults.length}), validation, rendering & sanitization verified.`,

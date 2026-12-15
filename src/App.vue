@@ -1116,6 +1116,7 @@
                 target="_blank"
                 rel="noopener"
                 referrerpolicy="origin"
+                :title="link.title"
                 class="dict-link"
               >
                 {{ link.label }}
@@ -2007,6 +2008,7 @@ import {
 import {
   type DictionaryLinkTemplate,
   type DictionaryQueryTokens,
+  adaptDictionaryUrlForRuntime,
   dictionaryLinksVersion,
   getDictionaryLinkTemplates,
   getExampleTokensForLang,
@@ -3874,7 +3876,12 @@ function buildDictTestTokens(langCode: string): Partial<DictionaryQueryTokens> {
 }
 
 function getDraftTestUrl(urlTemplate: string): string | null {
-  return renderDictionaryUrl(urlTemplate, buildDictTestTokens(dictLang.value));
+  const rendered = renderDictionaryUrl(
+    urlTemplate,
+    buildDictTestTokens(dictLang.value),
+  );
+  if (!rendered) return null;
+  return adaptDictionaryUrlForRuntime(rendered, isTauri.value).url;
 }
 
 function saveDraftDictLinks() {
