@@ -11,12 +11,12 @@
   --header-bg: rgba(252, 249, 242, 0.88);
   --card-shadow: 0 4px 14px rgba(3, 25, 46, 0.06);
 
-  --font-serif: "Iowan Old Style", "Palatino Linotype", "Palatino", "Georgia",
-    serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter",
+  --font-serif: "STIX Two Text", "Iowan Old Style", "Palatino Linotype",
+    "Palatino", "Georgia", serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     sans-serif;
-  --font-deva: "Noto Serif Devanagari", "Kohinoor Devanagari", "Gentium Plus",
-    "Charis SIL", serif;
+  --font-deva: "STIX Two Text", "Murty Sanskrit", "Noto Serif Devanagari",
+    "Kohinoor Devanagari", "Gentium Plus", "Charis SIL", serif;
   --font-grek: "Gentium Plus", "Noto Serif", "Palatino Linotype", "Palatino",
     "Georgia", serif;
 
