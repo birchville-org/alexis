@@ -1,5 +1,10 @@
 # Release Notes — Alexis (Ἀλέξις / Lexis)
 
+## v1.0.2 (2026-12-15)
+
+- **`STIX Two Text` & `Inter` für IAST-Diakritika (`index.html`, `src/styles/birchville.css`):** Lädt neu `STIX Two Text` (`400`, `600`, `700`, kursiv `400`) zusammen mit `Inter` (`400`, `500`, `600`) und richtet die Typografie-Stacks konsequent auf einheitliche IAST-Sonderzeichen (`ṣ`, `ṭ`, `ḍ`, `ṇ`, `ṛ`, `ṃ`, `ḥ`) aus: `--font-serif` und `--font-deva` priorisieren `STIX Two Text` (vor Devanāgarī-Schriften), `--font-sans` setzt `Inter` vor `-apple-system`, sodass Suchfeld (`.dict-input`) und Kartenüberschriften (`.dict-head`) keine abweichenden Fallback-Glyphen mehr mischen.
+- **Dokumentation (`docs/ROADMAP.md`):** Backlog-Eintrag zum Webfont-Self-Hosting von `Newsreader` auf `STIX Two Text` aktualisiert.
+
 ## v1.0.1 (2026-12-15)
 
 - **DCS-Wörterbuch-Links (`Web/PWA` & `Desktop-App`):** `www.sanskrit-linguistics.org` weist Deep-Links unter `/dcs/` (`?contents=...`) ohne HTTP-`Referer` serverseitig ab (`HTTP/2 502`). Alle externen Wörterbuch- und Audit-Anker (`src/App.vue`, `src/components/VocabularyExplorer.vue`) verwenden deshalb neu `rel="noopener" referrerpolicy="origin"`, sodass DCS-Abfragen im Browser und in der PWA direkt auf den Suchtreffer öffnen.

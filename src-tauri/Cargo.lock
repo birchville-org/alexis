@@ -19,7 +19,7 @@ dependencies = [
 
 [[package]]
 name = "alexis"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "rusqlite",
  "serde",
