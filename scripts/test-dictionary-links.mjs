@@ -209,6 +209,55 @@ assert.ok(getPlaceholdersForLang("grc").includes("{beta}"));
 assert.ok(getPlaceholdersForLang("sa").includes("{slp1}"));
 assert.ok(getPlaceholdersForLang("hi").includes("{hk}"));
 
+// 6. Dictionary/audit anchor tags must keep rel="noopener" with referrerpolicy="origin" (no noreferrer)
+// so referer-checking hosts such as DCS accept deep-links opened from Alexis.
+const dictAnchors = [
+  {
+    file: path.join(ROOT_DIR, "src", "App.vue"),
+    markers: [
+      ':href="getDraftTestUrl(draft.urlTemplate)!"',
+      ':href="link.url"',
+      ':href="res.externalUrl"',
+    ],
+  },
+  {
+    file: path.join(ROOT_DIR, "src", "components", "VocabularyExplorer.vue"),
+    markers: [
+      ':href="item.lookupUrl"',
+      ':href="addGlosbeUrl"',
+      ':href="addGreekLogeionUrl"',
+      ':href="mcgregorResult.sourceUrl"',
+    ],
+  },
+];
+
+for (const { file, markers } of dictAnchors) {
+  const content = fs.readFileSync(file, "utf8");
+  for (const marker of markers) {
+    const idx = content.indexOf(marker);
+    assert.ok(idx !== -1, `Missing anchor marker ${marker} in ${file}`);
+    const tagStart = content.lastIndexOf("<a", idx);
+    const tagEnd = content.indexOf(">", idx);
+    assert.ok(
+      tagStart !== -1 && tagEnd !== -1 && tagStart < idx,
+      `Malformed <a> tag around ${marker} in ${file}`,
+    );
+    const openTag = content.slice(tagStart, tagEnd + 1);
+    assert.ok(
+      openTag.includes('rel="noopener"'),
+      `Anchor ${marker} in ${file} must include rel="noopener"`,
+    );
+    assert.ok(
+      !openTag.includes("noreferrer"),
+      `Anchor ${marker} in ${file} must not include noreferrer (breaks DCS)`,
+    );
+    assert.ok(
+      openTag.includes('referrerpolicy="origin"'),
+      `Anchor ${marker} in ${file} must include referrerpolicy="origin"`,
+    );
+  }
+}
+
 console.log(
   `Dictionary links tests passed: defaults (grc=${grcDefaultsDe.length}, hi=${hiDefaults.length}, sa=${saDefaults.length}), validation, rendering & sanitization verified.`,
 );

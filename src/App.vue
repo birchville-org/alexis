@@ -1058,7 +1058,8 @@
                 v-if="getDraftTestUrl(draft.urlTemplate)"
                 :href="getDraftTestUrl(draft.urlTemplate)!"
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener"
+                referrerpolicy="origin"
                 class="btn-outline dict-link-icon-btn"
                 :title="t('dict.testLinkTitle')"
               >
@@ -1113,14 +1114,15 @@
                 :key="lIdx"
                 :href="link.url"
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener"
+                referrerpolicy="origin"
                 class="dict-link"
               >
                 {{ link.label }}
               </a>
             </div>
             <div v-else-if="res.externalUrl" class="dict-foot">
-              <a :href="res.externalUrl" target="_blank" rel="noopener noreferrer" class="dict-link">
+              <a :href="res.externalUrl" target="_blank" rel="noopener" referrerpolicy="origin" class="dict-link">
                 {{ res.externalLabel || t("dict.openExternal") }}
               </a>
             </div>

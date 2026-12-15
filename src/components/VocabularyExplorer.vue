@@ -893,7 +893,8 @@
                     <a
                       :href="item.lookupUrl"
                       target="_blank"
-                      rel="noopener noreferrer"
+                      rel="noopener"
+                      referrerpolicy="origin"
                       class="audit-ext-link"
                     >
                       {{ item.lookupLabel }}
@@ -1096,7 +1097,8 @@
                 v-if="isHindi && addGlosbeUrl"
                 :href="addGlosbeUrl"
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener"
+                referrerpolicy="origin"
                 class="btn-outline add-lookup-btn"
                 :title="t('addWord.glosbeTitle')"
               >
@@ -1115,7 +1117,8 @@
                 v-if="isGreek && addGreekLogeionUrl"
                 :href="addGreekLogeionUrl"
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener"
+                referrerpolicy="origin"
                 class="btn-outline add-lookup-btn"
                 :title="t('addWord.logeionTitle')"
               >
@@ -1153,7 +1156,8 @@
                   v-if="mcgregorResult?.sourceUrl"
                   :href="mcgregorResult.sourceUrl"
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="noopener"
+                  referrerpolicy="origin"
                   class="audit-ext-link"
                 >
                   {{ t("addWord.mcgregorOpen") }}
