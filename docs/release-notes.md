@@ -1,5 +1,10 @@
 # Release Notes — Alexis (Ἀλέξις / Lexis)
 
+## v1.0.1 (2026-12-15)
+
+- **DCS-Wörterbuch-Links (`Web/PWA` & `Desktop-App`):** `www.sanskrit-linguistics.org` weist Deep-Links unter `/dcs/` (`?contents=...`) ohne HTTP-`Referer` serverseitig ab (`HTTP/2 502`). Alle externen Wörterbuch- und Audit-Anker (`src/App.vue`, `src/components/VocabularyExplorer.vue`) verwenden deshalb neu `rel="noopener" referrerpolicy="origin"`, sodass DCS-Abfragen im Browser und in der PWA direkt auf den Suchtreffer öffnen.
+- **Automatischer Desktop-Fallback & Link-Hinweis (`src/services/dictionaryLinksCore.ts`, `src/services/corpusAudit.ts`):** Da Desktop-Systemaufrufe keinen HTTP-`Referer` senden, leitet `adaptDictionaryUrlForRuntime` DCS-Deep-Links in Tauri-Desktop-Builds automatisch auf die DCS-Startseite (`https://www.sanskrit-linguistics.org/dcs/`) um und ergänzt das Link-Label um einen lokalisierten Hinweis samt Tooltip (`Startseite – manuelle Suche` bzw. `Home – manual search`).
+
 ## v1.0.0 (2026-12-13)
 
 - **Wechsel auf lizenzfreie und offene Wortlisten:** Ab `v1.0.0` liefert Alexis statt verlagsgebundener Lehrbuchlisten ausschliesslich offene, lizenzrechtlich geklärte Bestände aus: die lehrbuchunabhängigen Grund- und Aufbauwortschätze **Altgriechisch** (`grc-core`, `2'500` Einträge, `CC BY-SA 4.0`) und **Hindi** (`hi-core`, `1'276` Einträge, `CC BY-SA 4.0`) sowie den gemäss Autor gemeinfreien Sanskrit-Lehrgang **Sanskrit** (`payer-sanskrit`, `880` Einträge; vorproduzierte Audio-Clips unter `public/audio/sa/` gemäss `Apache-2.0`).

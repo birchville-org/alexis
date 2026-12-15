@@ -1,6 +1,6 @@
 [package]
 name = "alexis"
-version = "1.0.0"
+version = "1.0.1"
 description = "Vocabulary trainer, corpus reader, and dictionary hub for Hindi, Sanskrit, and Ancient Greek"
 authors = ["Marco Demarmels"]
 edition = "2021"
