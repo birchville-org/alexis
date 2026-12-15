@@ -121,7 +121,7 @@ Im Reiter **Korpora & Gliederung** bestimmen Sie, welche Lehrwerke und Lektionen
 
 Der Reiter **Wörterbuch** bündelt Online-Wörterbücher für beide Korpussprachen und wählt standardmässig die Sprache des aktiven Lehrwerks:
 - **Hindi (Wiktionary & DSAL)**: Inline-Definitionen über die Wiktionary REST API (inkl. Hybrid-Hindi-Transliteration mit Ohala-Schwa-Tilgung, voller Nukta-Unterstützung und einheitlichem IAST `ṃ`, z. B. `kitāb` -> `किताब`) sowie Direktlinks zu *McGregor (Oxford Hindi-English Dictionary)*, *Glosbe (Hindi–Deutsch)* (`de.glosbe.com/hi/de`) und *Platts (Classical Hindi & Urdu)* auf DSAL Chicago.
-- **Sanskrit (MW, PW, DCS & NWS)**: Parallele Inline-Abfrage von *Monier-Williams (EN)* und *Böhtlingk Petersburger Wörterbuch (DE)* über das *Cologne Sanskrit Lexicon* (inkl. IAST-/HK-/Devanāgarī-zu-SLP1-Normalisierung) sowie Direktlinks zum *Digital Corpus of Sanskrit (DCS)* und zum *Nachtragswörterbuch des Sanskrit (NWS Halle)*.
+- **Sanskrit (MW, PW, DCS & NWS)**: Parallele Inline-Abfrage von *Monier-Williams (EN)* und *Böhtlingk Petersburger Wörterbuch (DE)* über das *Cologne Sanskrit Lexicon* (inkl. IAST-/HK-/Devanāgarī-zu-SLP1-Normalisierung) sowie Links zum *Digital Corpus of Sanskrit (DCS)* (im Browser / in der PWA direkt auf den Suchtreffer via `referrerpolicy="origin"`; in der Desktop-App öffnet sich wegen fehlendem HTTP-Referer die DCS-Startseite zur manuellen Suche mit entsprechendem Hinweis) und zum *Nachtragswörterbuch des Sanskrit (NWS Halle)*.
 
 ---
 

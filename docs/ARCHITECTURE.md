@@ -84,7 +84,7 @@ export interface DictionaryProvider {
 ### Registry & Language Providers (`src/config/languages.ts`, `src/providers/registry.ts`)
 - **Language Registry (`src/config/languages.ts`)**: Defines `LanguageProfile` metadata (`code`, `label`, `script`, `scriptClass`, `genders`, `inputModes` with shortcuts, `normalizeForSearch`, `supportsInterlinearRuby`, `hasMorphologyPanel`, `speech`, `dictionary`, `auditLabel`) for `"sa"` (Sanskrit), `"hi"` (Hindi), and `"grc"` (Altgriechisch). `App.vue` and `VocabularyExplorer.vue` consume profiles instead of hardcoding `sa`/`hi` branches.
 - **Provider Registry (`src/providers/registry.ts`)**: Maps language codes to `DictionaryProvider` implementations:
-  - `"sa"` -> `MonierWilliamsProvider` (Cologne MW & PW REST endpoints + DCS/NWS links).
+  - `"sa"` -> `MonierWilliamsProvider` (Cologne MW & PW REST endpoints + DCS/NWS links via `dictionaryLinks.ts`; external dictionary/audit anchors use `rel="noopener" referrerpolicy="origin"`, while `dictionaryLinksCore.adaptDictionaryUrlForRuntime` rewrites DCS `?contents=` deep links to `DCS_HOME_URL` with a localized hint label in Tauri desktop builds where no HTTP Referer is sent).
   - `"hi"` -> `HindiDictionaryProvider` (Wiktionary REST `hi` + DSAL McGregor/Platts + Glosbe).
   - `"grc"` -> `AncientGreekDictionaryProvider` (`src/providers/greekDictionary.ts`, querying English Wiktionary REST `Ancient Greek` sections with accent-folding search fallback and configurable external links via `dictionaryLinks.ts`, defaulting to Logeion [LSJ/Pape], LSJ.gr, Perseus Morpheus, `de.wiktionary.org`, and Gottwein).
 

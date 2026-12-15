@@ -35,7 +35,7 @@ export function isDcsDeepLinkUrl(url: string): boolean {
     return (
       (host === "www.sanskrit-linguistics.org" ||
         host === "sanskrit-linguistics.org") &&
-      parsed.pathname.startsWith("/dcs/") &&
+      (parsed.pathname === "/dcs" || parsed.pathname.startsWith("/dcs/")) &&
       parsed.searchParams.has("contents")
     );
   } catch {
